@@ -1,0 +1,218 @@
+import 'package:flutter/material.dart';
+import '../../core/theme.dart';
+import '../../data/models.dart';
+import '../../data/repo.dart';
+
+class ProductFormScreen extends StatefulWidget {
+  const ProductFormScreen({super.key, this.product, required this.categories});
+  final Product? product;
+  final List<Category> categories;
+  @override
+  State<ProductFormScreen> createState() => _ProductFormScreenState();
+}
+
+String _n(num? v) {
+  if (v == null) return '';
+  final d = v.toDouble();
+  return d == d.roundToDouble() ? d.toStringAsFixed(0) : d.toString();
+}
+
+class _ProductFormScreenState extends State<ProductFormScreen> {
+  final _form = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.product?.name ?? '');
+  late final _brand = TextEditingController(text: widget.product?.brand ?? '');
+  late final _barcode = TextEditingController(text: widget.product?.barcode ?? '');
+  late final _hsn = TextEditingController(text: widget.product?.hsn ?? '');
+  late final _purchase = TextEditingController(text: _n(widget.product?.purchasePrice));
+  late final _mrp = TextEditingController(text: _n(widget.product?.mrp));
+  late final _retail = TextEditingController(text: _n(widget.product?.retailPrice));
+  late final _wholesale = TextEditingController(text: _n(widget.product?.wholesalePrice));
+  late final _stock = TextEditingController(text: widget.product == null ? '0' : '${widget.product!.stock}');
+  late final _minStock = TextEditingController(text: '${widget.product?.minStock ?? 0}');
+  late final _unit = TextEditingController(text: widget.product?.unit ?? 'pcs');
+  late String? _cat = widget.product?.categoryId;
+  late double _gst = widget.product?.gstRate ?? 0;
+  late bool _web = widget.product?.visibleOnWeb ?? true;
+  late bool _active = widget.product?.active ?? true;
+  bool _saving = false;
+  String? _err;
+
+  static const _gstRates = [0.0, 5.0, 12.0, 18.0, 28.0];
+
+  @override
+  void dispose() {
+    for (final c in [_name, _brand, _barcode, _hsn, _purchase, _mrp, _retail, _wholesale, _stock, _minStock, _unit]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String? _nz(TextEditingController c) {
+    final t = c.text.trim();
+    return t.isEmpty ? null : t;
+  }
+
+  double? _num(TextEditingController c) => double.tryParse(c.text.trim());
+
+  String? _optNum(String? v) {
+    if (v == null || v.trim().isEmpty) return null;
+    return double.tryParse(v.trim()) == null ? 'Number daalo' : null;
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() {
+      _saving = true;
+      _err = null;
+    });
+    final data = <String, dynamic>{
+      'name': _name.text.trim(),
+      'category_id': _cat,
+      'brand': _nz(_brand),
+      'barcode': _nz(_barcode),
+      'hsn': _nz(_hsn),
+      'gst_rate': _gst,
+      'purchase_price': _num(_purchase) ?? 0,
+      'mrp': _num(_mrp),
+      'retail_price': _num(_retail),
+      'wholesale_price': _num(_wholesale),
+      'min_stock': int.tryParse(_minStock.text.trim()) ?? 0,
+      'unit': _unit.text.trim().isEmpty ? 'pcs' : _unit.text.trim(),
+      'visible_on_web': _web,
+      'active': _active,
+    };
+    if (widget.product == null) data['stock'] = int.tryParse(_stock.text.trim()) ?? 0;
+    try {
+      await Repo.saveProduct(data, id: widget.product?.id);
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _err = errText(e);
+          _saving = false;
+        });
+      }
+    }
+  }
+
+  Widget _field(String label, TextEditingController c, {TextInputType? kb, String? Function(String?)? v, String? hint}) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: TextFormField(
+          controller: c,
+          keyboardType: kb,
+          validator: v,
+          decoration: InputDecoration(labelText: label, hintText: hint, border: const OutlineInputBorder(), filled: true, fillColor: Colors.white),
+        ),
+      );
+
+  Widget _dd<T>(String label, T value, List<DropdownMenuItem<T>> items, void Function(T?) onChanged) => Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: InputDecorator(
+          decoration: InputDecoration(labelText: label, border: const OutlineInputBorder(), filled: true, fillColor: Colors.white),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<T>(value: value, isExpanded: true, items: items, onChanged: onChanged),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final isNew = widget.product == null;
+    return Scaffold(
+      appBar: AppBar(title: Text(isNew ? 'Naya product' : 'Product edit')),
+      body: Form(
+        key: _form,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: ListView(padding: const EdgeInsets.all(16), children: [
+              _field('Product ka naam *', _name, v: (v) => (v == null || v.trim().isEmpty) ? 'Naam zaruri hai' : null),
+              _dd<String?>(
+                'Category',
+                _cat,
+                [
+                  const DropdownMenuItem<String?>(value: null, child: Text('Koi nahi')),
+                  for (final c in widget.categories) DropdownMenuItem<String?>(value: c.id, child: Text(c.name)),
+                ],
+                (v) => setState(() => _cat = v),
+              ),
+              Row(children: [
+                Expanded(child: _field('Brand', _brand)),
+                const SizedBox(width: 12),
+                Expanded(child: _field('Barcode', _barcode)),
+              ]),
+              Row(children: [
+                Expanded(child: _field('HSN code', _hsn, kb: TextInputType.number)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _dd<double>(
+                    'GST %',
+                    _gst,
+                    [for (final g in _gstRates) DropdownMenuItem(value: g, child: Text('${g.toStringAsFixed(0)}%'))],
+                    (v) => setState(() => _gst = v ?? 0),
+                  ),
+                ),
+              ]),
+              if (_gst == 0)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 14),
+                  child: Text('0% = Non-GST item. Ye bill of supply me jaayega.', style: TextStyle(color: Color(0xFF6B7688), fontSize: 12)),
+                ),
+              Row(children: [
+                Expanded(child: _field('Kharid rate', _purchase, kb: TextInputType.number, v: _optNum)),
+                const SizedBox(width: 12),
+                Expanded(child: _field('MRP', _mrp, kb: TextInputType.number, v: _optNum)),
+              ]),
+              Row(children: [
+                Expanded(
+                  child: _field('Retail rate *', _retail, kb: TextInputType.number, v: (v) {
+                    final n = double.tryParse((v ?? '').trim());
+                    return (n == null || n <= 0) ? 'Rate daalo' : null;
+                  }),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: _field('Wholesale rate', _wholesale, kb: TextInputType.number, v: _optNum)),
+              ]),
+              Row(children: [
+                if (isNew)
+                  Expanded(
+                    child: _field('Shuru ka stock', _stock, kb: TextInputType.number, v: (v) {
+                      final n = int.tryParse((v ?? '').trim());
+                      return (n == null || n < 0) ? 'Poora number daalo' : null;
+                    }),
+                  ),
+                if (isNew) const SizedBox(width: 12),
+                Expanded(
+                  child: _field('Min stock (alert)', _minStock, kb: TextInputType.number, v: (v) {
+                    final n = int.tryParse((v ?? '').trim());
+                    return (n == null || n < 0) ? 'Poora number daalo' : null;
+                  }),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: _field('Unit', _unit, hint: 'pcs, box, dozen')),
+              ]),
+              if (!isNew)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 10),
+                  child: Text('Stock badalne ke liye Stock list me stock wale box par tap karo (record rehta hai).', style: TextStyle(color: Color(0xFF6B7688), fontSize: 12)),
+                ),
+              SwitchListTile(value: _web, onChanged: (v) => setState(() => _web = v), title: const Text('Website par dikhao')),
+              SwitchListTile(value: _active, onChanged: (v) => setState(() => _active = v), title: const Text('Product chalu hai')),
+              if (_err != null) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(_err!, style: const TextStyle(color: kRed))),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 52,
+                child: FilledButton(
+                  onPressed: _saving ? null : _save,
+                  child: _saving
+                      ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+                      : const Text('Save', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}

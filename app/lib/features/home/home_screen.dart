@@ -1,19 +1,131 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../core/connection_check.dart';
 import '../../core/theme.dart';
+import '../../data/repo.dart';
+import '../dashboard/dashboard_screen.dart';
+import '../more/more_screen.dart';
+import '../stock/stock_screen.dart';
 import 'settings_screen.dart';
 
-/// Placeholder home. Dashboard, billing and stock screens come in the next steps.
-class HomeScreen extends StatelessWidget {
+/// App shell: phone = bottom tabs, tablet = icon rail, laptop = full side menu.
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.pinOn, required this.onLockNow, required this.onPinChanged});
   final bool pinOn;
   final VoidCallback onLockNow;
   final VoidCallback onPinChanged;
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int _tab = 0;
+  Map<String, dynamic>? _profile;
+  bool _loading = true;
+  String? _err;
+
+  static const _dests = [
+    (Icons.home_outlined, Icons.home, 'Home'),
+    (Icons.receipt_long_outlined, Icons.receipt_long, 'Billing'),
+    (Icons.inventory_2_outlined, Icons.inventory_2, 'Stock'),
+    (Icons.shopping_cart_outlined, Icons.shopping_cart, 'Orders'),
+    (Icons.grid_view_outlined, Icons.grid_view, 'More'),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    setState(() {
+      _loading = true;
+      _err = null;
+    });
+    try {
+      final p = await Repo.myProfile();
+      if (!mounted) return;
+      setState(() {
+        _profile = p;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _err = errText(e);
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _claim() async {
+    try {
+      await Repo.claimOwner(null);
+      await _loadProfile();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Nahi hua: ${errText(e)}')));
+    }
+  }
+
+  void _goTab(int i) => setState(() => _tab = i);
+
+  void _openSettings() {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => SettingsScreen(onPinChanged: widget.onPinChanged)));
+  }
+
+  Widget _pages() {
+    return IndexedStack(index: _tab, children: [
+      DashboardScreen(onGoTab: _goTab),
+      const ComingSoon(title: 'New bill', icon: Icons.receipt_long),
+      const StockScreen(),
+      const ComingSoon(title: 'Orders', icon: Icons.shopping_cart),
+      MoreScreen(onGoTab: _goTab, onPinChanged: widget.onPinChanged),
+    ]);
+  }
+
+  Widget _body() {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_err != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('Profile load nahi hua:\n$_err', textAlign: TextAlign.center),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: _loadProfile, child: const Text('Dobara try karo')),
+          ]),
+        ),
+      );
+    }
+    if (_profile == null) return _OwnerSetup(onClaim: _claim);
+    return LayoutBuilder(builder: (ctx, c) {
+      final wide = c.maxWidth >= 700;
+      final content = Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 960), child: _pages()),
+      );
+      if (!wide) return content;
+      final full = c.maxWidth >= 1100;
+      return Row(children: [
+        NavigationRail(
+          selectedIndex: _tab,
+          onDestinationSelected: _goTab,
+          extended: full,
+          labelType: full ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+          destinations: [
+            for (final d in _dests)
+              NavigationRailDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: Text(d.$3)),
+          ],
+        ),
+        const VerticalDivider(width: 1),
+        Expanded(child: content),
+      ]);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    final email = Supabase.instance.client.auth.currentUser?.email ?? '';
+    final phone = MediaQuery.of(context).size.width < 700;
     return Scaffold(
       appBar: AppBar(
         title: const Row(children: [
@@ -22,35 +134,48 @@ class HomeScreen extends StatelessWidget {
           Text('Disha Stationery', style: TextStyle(color: kBlue, fontWeight: FontWeight.w800)),
         ]),
         actions: [
-          if (pinOn) IconButton(tooltip: 'Lock', icon: const Icon(Icons.lock_outline), onPressed: onLockNow),
-          IconButton(
-            tooltip: 'Settings',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => SettingsScreen(onPinChanged: onPinChanged)),
-            ),
-          ),
+          if (widget.pinOn) IconButton(tooltip: 'Lock', icon: const Icon(Icons.lock_outline), onPressed: widget.onLockNow),
+          IconButton(tooltip: 'Settings', icon: const Icon(Icons.settings_outlined), onPressed: _openSettings),
         ],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: ListView(padding: const EdgeInsets.all(16), children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Namaste', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 4),
-                  Text(email, style: const TextStyle(color: Color(0xFF6B7688))),
-                  const SizedBox(height: 12),
-                  const Text('Dashboard, billing aur stock screens agle steps me aayengi.'),
-                ]),
+      body: _body(),
+      bottomNavigationBar: (phone && _profile != null)
+          ? NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: _goTab,
+              destinations: [
+                for (final d in _dests)
+                  NavigationDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),
+              ],
+            )
+          : null,
+    );
+  }
+}
+
+class _OwnerSetup extends StatelessWidget {
+  const _OwnerSetup({required this.onClaim});
+  final VoidCallback onClaim;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Card(
+          margin: const EdgeInsets.all(24),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Pehla owner setup', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              const Text(
+                'Ye account is shop ka owner banega. Ye sirf ek baar hota hai. Owner baad me staff add kar sakta hai.',
               ),
-            ),
-            const SizedBox(height: 8),
-            const ConnectionCheck(),
-          ]),
+              const SizedBox(height: 16),
+              FilledButton(onPressed: onClaim, child: const Text('Mujhe owner banao')),
+            ]),
+          ),
         ),
       ),
     );

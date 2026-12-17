@@ -1,0 +1,254 @@
+import 'package:flutter/material.dart';
+import '../../core/fmt.dart';
+import '../../core/theme.dart';
+import '../../data/models.dart';
+import '../../data/repo.dart';
+import 'product_form_screen.dart';
+
+class StockScreen extends StatefulWidget {
+  const StockScreen({super.key});
+  @override
+  State<StockScreen> createState() => _StockScreenState();
+}
+
+class _StockScreenState extends State<StockScreen> {
+  List<Product> _all = [];
+  List<Category> _cats = [];
+  bool _loading = true;
+  String? _err;
+  String _q = '';
+  String _filter = 'all';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _err = null;
+    });
+    try {
+      final p = await Repo.products();
+      final c = await Repo.categories();
+      if (!mounted) return;
+      setState(() {
+        _all = p;
+        _cats = c;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _err = errText(e);
+        _loading = false;
+      });
+    }
+  }
+
+  List<Product> get _shown {
+    final q = _q.trim().toLowerCase();
+    return _all.where((p) {
+      if (_filter == 'low' && !p.isLow) return false;
+      if (_filter == 'hidden' && (p.visibleOnWeb || !p.active)) return false;
+      if (_filter == 'inactive' && p.active) return false;
+      if (_filter == 'all' && !p.active) return false;
+      if (q.isEmpty) return true;
+      return p.name.toLowerCase().contains(q) ||
+          (p.brand ?? '').toLowerCase().contains(q) ||
+          (p.barcode ?? '').toLowerCase().contains(q);
+    }).toList();
+  }
+
+  String _catName(String? id) {
+    for (final c in _cats) {
+      if (c.id == id) return c.name;
+    }
+    return '';
+  }
+
+  Future<void> _openForm(Product? p) async {
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => ProductFormScreen(product: p, categories: _cats)),
+    );
+    if (saved == true) _load();
+  }
+
+  Future<void> _adjust(Product p) async {
+    final qty = TextEditingController();
+    var mode = 'add';
+    var reason = 'Purchase';
+    String? err;
+    var busy = false;
+    final ok = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setS) => Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(ctx).viewInsets.bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 4),
+            Text('Abhi stock: ${p.stock} ${p.unit}', style: const TextStyle(color: Color(0xFF6B7688))),
+            const SizedBox(height: 14),
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'add', label: Text('Stock badhao')),
+                ButtonSegment(value: 'remove', label: Text('Stock ghatao')),
+              ],
+              selected: {mode},
+              onSelectionChanged: (s) => setS(() => mode = s.first),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: qty,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Quantity', border: OutlineInputBorder()),
+            ),
+            const SizedBox(height: 12),
+            InputDecorator(
+              decoration: const InputDecoration(labelText: 'Wajah', border: OutlineInputBorder()),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: reason,
+                  isExpanded: true,
+                  items: const ['Purchase', 'Return', 'Damage', 'Count correction', 'Other']
+                      .map((r) => DropdownMenuItem(value: r, child: Text(r)))
+                      .toList(),
+                  onChanged: (v) => setS(() => reason = v ?? reason),
+                ),
+              ),
+            ),
+            if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: kRed))),
+            const SizedBox(height: 14),
+            FilledButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      final n = int.tryParse(qty.text.trim());
+                      if (n == null || n <= 0) {
+                        setS(() => err = 'Sahi quantity daalo');
+                        return;
+                      }
+                      setS(() {
+                        busy = true;
+                        err = null;
+                      });
+                      try {
+                        await Repo.adjustStock(p.id, mode == 'add' ? n : -n, reason);
+                        if (ctx.mounted) Navigator.pop(ctx, true);
+                      } catch (e) {
+                        setS(() {
+                          err = errText(e);
+                          busy = false;
+                        });
+                      }
+                    },
+              child: const Text('Save'),
+            ),
+          ]),
+        ),
+      ),
+    );
+    if (ok == true) _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _shown;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openForm(null),
+        icon: const Icon(Icons.add),
+        label: const Text('Product'),
+      ),
+      body: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          child: TextField(
+            onChanged: (v) => setState(() => _q = v),
+            decoration: InputDecoration(
+              hintText: 'Naam, brand ya barcode search karo',
+              prefixIcon: const Icon(Icons.search),
+              filled: true,
+              fillColor: Colors.white,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+            ),
+          ),
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(children: [
+            for (final f in const [('all', 'Sab'), ('low', 'Low stock'), ('hidden', 'Website pe hidden'), ('inactive', 'Band')])
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: ChoiceChip(
+                  label: Text(f.$2),
+                  selected: _filter == f.$1,
+                  onSelected: (_) => setState(() => _filter = f.$1),
+                ),
+              ),
+          ]),
+        ),
+        Expanded(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _err != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text('Stock load nahi hua:\n$_err', textAlign: TextAlign.center, style: const TextStyle(color: kRed)),
+                          const SizedBox(height: 12),
+                          FilledButton(onPressed: _load, child: const Text('Dobara try karo')),
+                        ]),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: _load,
+                      child: items.isEmpty
+                          ? ListView(children: const [
+                              SizedBox(height: 120),
+                              Center(child: Text('Koi product nahi mila.\nNeeche + Product se add karo.', textAlign: TextAlign.center)),
+                            ])
+                          : ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(12, 8, 12, 90),
+                              itemCount: items.length,
+                              itemBuilder: (c, i) {
+                                final p = items[i];
+                                final cat = _catName(p.categoryId);
+                                final sub = [if ((p.brand ?? '').isNotEmpty) p.brand!, if (cat.isNotEmpty) cat, inr(p.retailPrice)].join(' · ');
+                                return Card(
+                                  child: ListTile(
+                                    onTap: () => _openForm(p),
+                                    title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                    subtitle: Text('$sub · GST ${p.gstRate.toStringAsFixed(0)}%'),
+                                    trailing: InkWell(
+                                      onTap: () => _adjust(p),
+                                      borderRadius: BorderRadius.circular(10),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                        decoration: BoxDecoration(
+                                          color: p.isLow ? const Color(0xFFFDE8EA) : const Color(0xFFEAF0FB),
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                          Text('${p.stock}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: p.isLow ? kRed : kBlue)),
+                                          Text(p.unit, style: const TextStyle(fontSize: 10, color: Color(0xFF6B7688))),
+                                        ]),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+        ),
+      ]),
+    );
+  }
+}
