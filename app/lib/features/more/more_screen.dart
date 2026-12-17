@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
+import '../billing/bills_screen.dart';
 import '../home/settings_screen.dart';
 import '../stock/categories_screen.dart';
+import '../udhar/udhar_screen.dart';
+import 'shop_profile_screen.dart';
 
 class ComingSoon extends StatelessWidget {
   const ComingSoon({super.key, required this.title, required this.icon});
@@ -68,9 +71,10 @@ class MoreScreen extends StatelessWidget {
       const Text('Sab features', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
       _group('SALE AUR UDHAR', [
         _tile(context, Icons.receipt_long, 'New Bill', () => onGoTab(1)),
+        _tile(context, Icons.history, 'Bills', () => _push(context, const BillsScreen())),
+        _tile(context, Icons.menu_book_outlined, 'Udhar khata', () => _push(context, const UdharScreen(dueOnly: false))),
+        _tile(context, Icons.currency_rupee, 'Payment lo', () => _push(context, const UdharScreen())),
         _tile(context, Icons.point_of_sale, 'Counter order', null),
-        _tile(context, Icons.menu_book_outlined, 'Udhar khata', null),
-        _tile(context, Icons.currency_rupee, 'Payment lo', null),
       ]),
       _group('STOCK AUR KHARIDI', [
         _tile(context, Icons.inventory_2_outlined, 'Stock', () => onGoTab(2)),
@@ -85,6 +89,7 @@ class MoreScreen extends StatelessWidget {
         _tile(context, Icons.shopping_cart_outlined, 'Orders', () => onGoTab(3)),
       ]),
       _group('SETTINGS', [
+        _tile(context, Icons.storefront_outlined, 'Shop info', () => _push(context, const ShopProfileScreen())),
         _tile(context, Icons.group_outlined, 'Users', null),
         _tile(context, Icons.settings_outlined, 'Settings', () => _push(context, SettingsScreen(onPinChanged: onPinChanged))),
         _tile(context, Icons.cloud_sync_outlined, 'Sync', null),

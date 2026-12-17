@@ -3,6 +3,7 @@ import '../../core/fmt.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repo.dart';
+import '../udhar/udhar_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key, required this.onGoTab});
@@ -59,6 +60,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   void _soon() => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ye feature agle step me aayega')));
 
+  Future<void> _openUdhar() async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const UdharScreen()));
+    if (mounted) _reload();
+  }
+
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
@@ -100,7 +106,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               _qa(Icons.receipt_long, 'New Bill', kRed, () => widget.onGoTab(1)),
               _qa(Icons.document_scanner_outlined, 'Scan Bill', kBlue, _soon),
               _qa(Icons.inventory_2_outlined, 'Stock', kBlue, () => widget.onGoTab(2)),
-              _qa(Icons.menu_book_outlined, 'Udhar', kBlue, _soon),
+              _qa(Icons.menu_book_outlined, 'Udhar', kBlue, _openUdhar),
             ]),
             const SizedBox(height: 16),
             const Text('Alerts', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
@@ -143,14 +149,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               Expanded(
                 child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Total udhar baaki', style: TextStyle(color: Color(0xFF6B7688), fontSize: 13)),
-                      const SizedBox(height: 4),
-                      Text(inr(d.totalDue), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: kRed)),
-                      Text('${d.dueCustomers} customers', style: const TextStyle(color: Color(0xFF6B7688), fontSize: 12)),
-                    ]),
+                  child: InkWell(
+                    onTap: _openUdhar,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        const Text('Total udhar baaki', style: TextStyle(color: Color(0xFF6B7688), fontSize: 13)),
+                        const SizedBox(height: 4),
+                        Text(inr(d.totalDue), style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: kRed)),
+                        Text('${d.dueCustomers} customers', style: const TextStyle(color: Color(0xFF6B7688), fontSize: 12)),
+                      ]),
+                    ),
                   ),
                 ),
               ),

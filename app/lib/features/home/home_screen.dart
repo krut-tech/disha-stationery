@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/repo.dart';
+import '../billing/billing_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../more/more_screen.dart';
 import '../stock/stock_screen.dart';
@@ -18,6 +19,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
+  int _dashVer = 0;
   Map<String, dynamic>? _profile;
   bool _loading = true;
   String? _err;
@@ -67,7 +69,11 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  void _goTab(int i) => setState(() => _tab = i);
+  // Visiting Home again reloads the dashboard numbers (new key = fresh load).
+  void _goTab(int i) => setState(() {
+        if (i == 0 && _tab != 0) _dashVer++;
+        _tab = i;
+      });
 
   void _openSettings() {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => SettingsScreen(onPinChanged: widget.onPinChanged)));
@@ -75,8 +81,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _pages() {
     return IndexedStack(index: _tab, children: [
-      DashboardScreen(onGoTab: _goTab),
-      const ComingSoon(title: 'New bill', icon: Icons.receipt_long),
+      DashboardScreen(key: ValueKey(_dashVer), onGoTab: _goTab),
+      const BillingScreen(),
       const StockScreen(),
       const ComingSoon(title: 'Orders', icon: Icons.shopping_cart),
       MoreScreen(onGoTab: _goTab, onPinChanged: widget.onPinChanged),
