@@ -1,0 +1,70 @@
+import 'package:flutter/material.dart';
+import '../../core/theme.dart';
+import '../../data/bill_models.dart';
+import '../../data/bill_repo.dart';
+import '../../data/repo.dart' show errText;
+import 'bill_preview_screen.dart';
+
+/// Last 100 bills, searchable by bill number.
+class BillsScreen extends StatefulWidget {
+  const BillsScreen({super.key});
+  @override
+  State<BillsScreen> createState() => _BillsScreenState();
+}
+
+class _BillsScreenState extends State<BillsScreen> {
+  late Future<List<BillRow>> _f = BillRepo.recentBills();
+
+  void _search(String q) => setState(() => _f = BillRepo.recentBills(search: q));
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Bills')),
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: Column(children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: TextField(
+                decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Bill number (jaise INV-00001)', border: OutlineInputBorder(), isDense: true),
+                onSubmitted: _search,
+              ),
+            ),
+            Expanded(
+              child: FutureBuilder<List<BillRow>>(
+                future: _f,
+                builder: (context, snap) {
+                  if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+                  if (snap.hasError) return Center(child: Text(errText(snap.error!), style: const TextStyle(color: kRed)));
+                  final list = snap.data!;
+                  if (list.isEmpty) return const Center(child: Text('Koi bill nahi mila'));
+                  return ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                    itemCount: list.length,
+                    itemBuilder: (_, i) {
+                      final b = list[i];
+                      return Card(
+                        child: ListTile(
+                          title: Text('${b.billNo}  ·  ${b.customerName ?? 'Walk-in'}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: Text('${fmtDateTime(b.createdAt)} · ${b.isGst ? 'GST' : 'Non-GST'}'),
+                          trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                            Text(money(b.total), style: const TextStyle(fontWeight: FontWeight.w800)),
+                            if (b.due > 0) Text('baaki ${money(b.due)}', style: const TextStyle(color: kRed, fontSize: 11, fontWeight: FontWeight.w700)),
+                          ]),
+                          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BillPreviewScreen(billId: b.id))),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
