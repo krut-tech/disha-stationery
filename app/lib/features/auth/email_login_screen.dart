@@ -1,0 +1,143 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../core/theme.dart';
+
+/// First login on a device: owner or staff email and password (Supabase Auth).
+class EmailLoginScreen extends StatefulWidget {
+  const EmailLoginScreen({super.key});
+  @override
+  State<EmailLoginScreen> createState() => _EmailLoginScreenState();
+}
+
+class _EmailLoginScreenState extends State<EmailLoginScreen> {
+  final _email = TextEditingController();
+  final _pass = TextEditingController();
+  bool _hide = true;
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _pass.dispose();
+    super.dispose();
+  }
+
+  Future<void> _login() async {
+    final email = _email.text.trim();
+    final pass = _pass.text;
+    if (email.isEmpty || pass.isEmpty) {
+      setState(() => _error = 'Email aur password dono daalo');
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await Supabase.instance.client.auth.signInWithPassword(email: email, password: pass);
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Network ya server ki dikkat. Internet check karke dobara try karo.');
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _forgot() async {
+    final email = _email.text.trim();
+    if (email.isEmpty) {
+      setState(() => _error = 'Pehle email daalo, phir Password bhool gaye dabao');
+      return;
+    }
+    try {
+      await Supabase.instance.client.auth.resetPasswordForEmail(email);
+    } catch (_) {}
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Agar ye email registered hai to reset link bhej diya gaya hai.')),
+    );
+  }
+
+  InputDecoration _dec(String label, IconData icon, {Widget? suffix}) => InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon),
+        suffixIcon: suffix,
+        filled: true,
+        fillColor: Colors.white,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Center(child: DishaLogo(size: 64)),
+                const SizedBox(height: 16),
+                const Text('Login karo', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 6),
+                const Text(
+                  'Is device par pehli baar: email aur password daalo',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xFF6B7688)),
+                ),
+                const SizedBox(height: 28),
+                TextField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  decoration: _dec('Email', Icons.person_outline),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _pass,
+                  obscureText: _hide,
+                  onSubmitted: (_) => _login(),
+                  autofillHints: const [AutofillHints.password],
+                  decoration: _dec(
+                    'Password',
+                    Icons.lock_outline,
+                    suffix: IconButton(
+                      icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                      onPressed: () => setState(() => _hide = !_hide),
+                    ),
+                  ),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(onPressed: _forgot, child: const Text('Password bhool gaye?')),
+                ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(_error!, style: const TextStyle(color: kRed)),
+                  ),
+                SizedBox(
+                  height: 52,
+                  child: FilledButton(
+                    onPressed: _loading ? null : _login,
+                    child: _loading
+                        ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+                        : const Text('Login', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                const Text(
+                  'Owner account sirf shop owner banata hai. Public signup band hai.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xFF6B7688), fontSize: 12),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
