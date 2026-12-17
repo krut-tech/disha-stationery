@@ -1,0 +1,162 @@
+import 'package:flutter/material.dart';
+import '../../core/theme.dart';
+import '../../data/bill_models.dart';
+import '../../data/bill_repo.dart';
+import '../../data/repo.dart' show errText;
+
+/// Bottom sheet to choose a customer (or add a new one). Returns null if closed.
+Future<Customer?> pickCustomer(BuildContext context) => showModalBottomSheet<Customer>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => const _CustomerPicker(),
+    );
+
+Future<Customer?> showCustomerForm(BuildContext context, {Customer? edit}) =>
+    showDialog<Customer>(context: context, builder: (_) => _CustomerFormDialog(edit: edit));
+
+class _CustomerPicker extends StatefulWidget {
+  const _CustomerPicker();
+  @override
+  State<_CustomerPicker> createState() => _CustomerPickerState();
+}
+
+class _CustomerPickerState extends State<_CustomerPicker> {
+  late final Future<List<Customer>> _f = BillRepo.customers();
+  String _q = '';
+
+  Future<void> _add() async {
+    final c = await showCustomerForm(context);
+    if (c != null && mounted) Navigator.of(context).pop(c);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          child: Row(children: [
+            const Expanded(child: Text('Customer chuno', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+            FilledButton.tonalIcon(onPressed: _add, icon: const Icon(Icons.person_add_alt_1), label: const Text('Naya')),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: TextField(
+            decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Naam ya phone', border: OutlineInputBorder()),
+            onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
+          ),
+        ),
+        Expanded(
+          child: FutureBuilder<List<Customer>>(
+            future: _f,
+            builder: (context, snap) {
+              if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+              if (snap.hasError) return Center(child: Text(errText(snap.error!), style: const TextStyle(color: kRed)));
+              final list = snap.data!
+                  .where((c) => _q.isEmpty || c.name.toLowerCase().contains(_q) || (c.phone ?? '').contains(_q))
+                  .toList();
+              if (list.isEmpty) return const Center(child: Text('Koi customer nahi mila'));
+              return ListView.builder(
+                itemCount: list.length,
+                itemBuilder: (_, i) {
+                  final c = list[i];
+                  return ListTile(
+                    title: Text(c.name),
+                    subtitle: Text([if (c.phone != null) c.phone!, if (c.wholesale) 'Wholesale'].join(' · ')),
+                    trailing: c.balance > 0 ? Text(money(c.balance), style: const TextStyle(color: kRed, fontWeight: FontWeight.w700)) : null,
+                    onTap: () => Navigator.of(context).pop(c),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _CustomerFormDialog extends StatefulWidget {
+  const _CustomerFormDialog({this.edit});
+  final Customer? edit;
+  @override
+  State<_CustomerFormDialog> createState() => _CustomerFormDialogState();
+}
+
+class _CustomerFormDialogState extends State<_CustomerFormDialog> {
+  late final _name = TextEditingController(text: widget.edit?.name ?? '');
+  late final _phone = TextEditingController(text: widget.edit?.phone ?? '');
+  late final _limit = TextEditingController(
+      text: (widget.edit?.creditLimit ?? 0) > 0 ? widget.edit!.creditLimit.toStringAsFixed(0) : '');
+  late bool _wholesale = widget.edit?.wholesale ?? false;
+  bool _saving = false;
+  String? _err;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _phone.dispose();
+    _limit.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_name.text.trim().isEmpty) {
+      setState(() => _err = 'Naam daalo');
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _err = null;
+    });
+    try {
+      final c = await BillRepo.saveCustomer(
+        id: widget.edit?.id,
+        name: _name.text,
+        phone: _phone.text,
+        creditLimit: double.tryParse(_limit.text.trim()) ?? 0,
+        wholesale: _wholesale,
+      );
+      if (mounted) Navigator.of(context).pop(c);
+    } catch (e) {
+      if (!mounted) return;
+      final t = errText(e);
+      setState(() {
+        _saving = false;
+        _err = t.contains('duplicate') ? 'Ye phone number pehle se kisi customer ka hai' : t;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.edit == null ? 'Naya customer' : 'Customer edit'),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Naam')),
+          TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone (optional)')),
+          TextField(
+            controller: _limit,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Udhar limit ₹ (khali = koi limit nahi)'),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Wholesale customer'),
+            value: _wholesale,
+            onChanged: (v) => setState(() => _wholesale = v),
+          ),
+          if (_err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_err!, style: const TextStyle(color: kRed))),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: _saving ? null : () => Navigator.of(context).pop(), child: const Text('Cancel')),
+        FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Save ho raha...' : 'Save')),
+      ],
+    );
+  }
+}

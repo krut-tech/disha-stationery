@@ -1,0 +1,121 @@
+import 'package:flutter/material.dart';
+import '../../core/theme.dart';
+import '../../data/bill_models.dart';
+import '../../data/bill_repo.dart';
+import '../../data/repo.dart' show errText;
+import 'customer_account_screen.dart';
+import 'customer_picker.dart';
+
+/// Udhar khata: all customers with what they owe.
+class UdharScreen extends StatefulWidget {
+  const UdharScreen({super.key, this.dueOnly = true});
+  final bool dueOnly;
+  @override
+  State<UdharScreen> createState() => _UdharScreenState();
+}
+
+class _UdharScreenState extends State<UdharScreen> {
+  late Future<List<Customer>> _f = BillRepo.customers();
+  late bool _dueOnly = widget.dueOnly;
+  String _q = '';
+
+  void _reload() => setState(() => _f = BillRepo.customers());
+
+  Future<void> _open(Customer c) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerAccountScreen(customerId: c.id)));
+    if (mounted) _reload();
+  }
+
+  Future<void> _add() async {
+    final c = await showCustomerForm(context);
+    if (c != null && mounted) _reload();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Udhar khata')),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.person_add_alt_1), label: const Text('Naya customer')),
+      body: FutureBuilder<List<Customer>>(
+        future: _f,
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+          if (snap.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text(errText(snap.error!), style: const TextStyle(color: kRed)),
+                  const SizedBox(height: 12),
+                  FilledButton(onPressed: _reload, child: const Text('Dobara try karo')),
+                ]),
+              ),
+            );
+          }
+          final all = snap.data!;
+          final due = all.where((c) => c.balance > 0).fold<double>(0, (s, c) => s + c.balance);
+          final q = _q.trim().toLowerCase();
+          final list = all.where((c) {
+            if (_dueOnly && c.balance <= 0) return false;
+            return q.isEmpty || c.name.toLowerCase().contains(q) || (c.phone ?? '').contains(q);
+          }).toList()
+            ..sort((a, b) => b.balance.compareTo(a.balance));
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(children: [
+                Container(
+                  margin: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(16),
+                  width: double.infinity,
+                  decoration: BoxDecoration(color: kRed, borderRadius: BorderRadius.circular(18)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Total udhar baaki', style: TextStyle(color: Color(0xDDFFFFFF))),
+                    Text(money(due), style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800)),
+                    Text('${all.where((c) => c.balance > 0).length} customers', style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 12)),
+                  ]),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(children: [
+                    Expanded(
+                      child: TextField(
+                        decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Naam ya phone', border: OutlineInputBorder(), isDense: true),
+                        onChanged: (v) => setState(() => _q = v),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilterChip(label: const Text('Sirf udhar'), selected: _dueOnly, onSelected: (v) => setState(() => _dueOnly = v)),
+                  ]),
+                ),
+                Expanded(
+                  child: list.isEmpty
+                      ? Center(child: Text(_dueOnly ? 'Kisi ka udhar baaki nahi' : 'Koi customer nahi'))
+                      : ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+                          itemCount: list.length,
+                          itemBuilder: (_, i) {
+                            final c = list[i];
+                            return Card(
+                              child: ListTile(
+                                title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                subtitle: Text([if (c.phone != null) c.phone!, if (c.wholesale) 'Wholesale'].join(' · ')),
+                                trailing: Text(
+                                  c.balance > 0 ? money(c.balance) : 'Clear',
+                                  style: TextStyle(fontWeight: FontWeight.w800, color: c.balance > 0 ? kRed : const Color(0xFF16A34A)),
+                                ),
+                                onTap: () => _open(c),
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ]),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
