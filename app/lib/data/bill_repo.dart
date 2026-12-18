@@ -44,6 +44,7 @@ class BillRepo {
     required List<CartLine> lines,
     required double paid,
     required String mode,
+    String priceType = 'retail',
   }) async {
     final r = await _db.rpc('create_bill', params: {
       'p_customer': customerId,
@@ -54,7 +55,21 @@ class BillRepo {
       'p_paid': paid,
       'p_mode': mode,
     });
-    return r as String;
+    final id = r as String;
+    // Only a label on the bill (retail/wholesale); the bill itself is already saved.
+    try {
+      await _db.rpc('set_bill_price_type', params: {'p_bill': id, 'p_type': priceType});
+    } catch (_) {}
+    return id;
+  }
+
+  static Future<String> priceType(String billId) async {
+    try {
+      final r = await _db.from('bills').select('price_type').eq('id', billId).maybeSingle();
+      return (r?['price_type'] as String?) ?? 'retail';
+    } catch (_) {
+      return 'retail';
+    }
   }
 
   static Future<List<BillRow>> recentBills({String search = ''}) async {

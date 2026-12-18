@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:printing/printing.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme.dart';
 import '../../data/bill_models.dart';
 import '../../data/bill_repo.dart';
 import '../../data/repo.dart' show errText;
+import 'bill_pdf.dart';
 
-/// Saved bill as a paper-style preview. Copy-as-text works now; PDF/print comes later.
+/// Saved bill as a paper-style preview, with print, PDF share and WhatsApp.
 class BillPreviewScreen extends StatefulWidget {
   const BillPreviewScreen({super.key, required this.billId});
   final String billId;
@@ -14,9 +16,10 @@ class BillPreviewScreen extends StatefulWidget {
 }
 
 class _BillPreviewScreenState extends State<BillPreviewScreen> {
-  late final Future<(BillFull, ShopInfo)> _f = _load();
+  late final Future<(BillFull, ShopInfo, String)> _f = _load();
+  bool _busy = false;
 
-  Future<(BillFull, ShopInfo)> _load() async {
+  Future<(BillFull, ShopInfo, String)> _load() async {
     final b = await BillRepo.billFull(widget.billId);
     ShopInfo s;
     try {
@@ -24,13 +27,63 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> {
     } catch (_) {
       s = ShopInfo();
     }
-    return (b, s);
+    final pt = await BillRepo.priceType(widget.billId);
+    return (b, s, pt);
   }
 
-  Future<void> _copy(BillFull b, ShopInfo s) async {
-    await Clipboard.setData(ClipboardData(text: billText(b, s)));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Bill text copy ho gaya. WhatsApp me paste kar sakte ho.')));
+  void _msg(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+
+  Future<void> _run(Future<void> Function() job) async {
+    setState(() => _busy = true);
+    try {
+      await job();
+    } catch (e) {
+      if (mounted) _msg('Nahi hua: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String? _waNumber(String? p) {
+    if (p == null) return null;
+    final d = p.replaceAll(RegExp(r'\D'), '');
+    if (d.length == 10) return '91$d';
+    if (d.length > 10) return d;
+    return null;
+  }
+
+  Future<void> _whatsapp(BillFull b, ShopInfo s, String pt) async {
+    final text = '${billText(b, s)}Rate: ${pt == 'wholesale' ? 'Wholesale' : 'Retail'}\n';
+    final num = _waNumber(b.custPhone);
+    final uri = Uri.parse('https://wa.me/${num ?? ''}?text=${Uri.encodeComponent(text)}');
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && mounted) _msg('WhatsApp khul nahi paaya');
+  }
+
+  Future<void> _print(BillFull b, ShopInfo s, String pt) async {
+    final paper = await showModalBottomSheet<BillPaper>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Padding(padding: EdgeInsets.all(16), child: Text('Kis size me print karna hai?', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
+          ListTile(leading: const Icon(Icons.description_outlined), title: const Text('A4 (poora page)'), onTap: () => Navigator.of(ctx).pop(BillPaper.a4)),
+          ListTile(leading: const Icon(Icons.receipt_long), title: const Text('Thermal 80 mm (receipt)'), onTap: () => Navigator.of(ctx).pop(BillPaper.thermal)),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+    if (paper == null) return;
+    await _run(() async {
+      final bytes = await buildBillPdf(b, s, paper, pt);
+      await Printing.layoutPdf(onLayout: (_) async => bytes, name: b.bill.billNo);
+    });
+  }
+
+  Future<void> _sharePdf(BillFull b, ShopInfo s, String pt) async {
+    await _run(() async {
+      final bytes = await buildBillPdf(b, s, BillPaper.a4, pt);
+      await Printing.sharePdf(bytes: bytes, filename: '${b.bill.billNo}.pdf');
+    });
   }
 
   Widget _cell(String t, {TextAlign a = TextAlign.left, bool bold = false, double size = 13}) => Padding(
@@ -47,7 +100,7 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> {
         ]),
       );
 
-  Widget _paper(BillFull b, ShopInfo s) {
+  Widget _paper(BillFull b, ShopInfo s, String pt) {
     final gst = b.bill.isGst;
     final tax = b.taxBreakup;
     return Container(
@@ -69,13 +122,14 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> {
                 : const Text('Shop ka GSTIN set nahi hai (More > Shop info me daalo)', style: TextStyle(fontSize: 12, color: kRed)),
           ),
         const Divider(height: 20),
-        Center(child: Text(gst ? 'TAX INVOICE' : 'BILL', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 1))),
+        Center(child: Text(gst ? 'TAX INVOICE' : 'BILL (Non-GST)', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, letterSpacing: 1))),
         const SizedBox(height: 8),
         _kv('Bill no', b.bill.billNo, bold: true),
         _kv('Date', fmtDateTime(b.bill.createdAt)),
         _kv('Customer', b.custName ?? 'Walk-in'),
         if (b.custPhone != null) _kv('Phone', b.custPhone!),
         if (gst && b.custGstin != null && b.custGstin!.isNotEmpty) _kv('Customer GSTIN', b.custGstin!),
+        _kv('Rate type', pt == 'wholesale' ? 'Wholesale' : 'Retail'),
         const SizedBox(height: 10),
         Table(
           columnWidths: const {0: FixedColumnWidth(24), 1: FlexColumnWidth(), 2: FixedColumnWidth(36), 3: FixedColumnWidth(64), 4: FixedColumnWidth(74)},
@@ -127,9 +181,50 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> {
     );
   }
 
+  Widget _actions(BillFull b, ShopInfo s, String pt) {
+    final hasPhone = _waNumber(b.custPhone) != null;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        FilledButton.icon(
+          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF25D366), foregroundColor: Colors.white, minimumSize: const Size.fromHeight(48)),
+          onPressed: _busy ? null : () => _whatsapp(b, s, pt),
+          icon: const Icon(Icons.send),
+          label: Text(hasPhone ? 'WhatsApp pe bhejo (${b.custName ?? 'customer'})' : 'WhatsApp pe bhejo (number chuno)'),
+        ),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+              onPressed: _busy ? null : () => _print(b, s, pt),
+              icon: const Icon(Icons.print_outlined),
+              label: const Text('Print'),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
+              onPressed: _busy ? null : () => _sharePdf(b, s, pt),
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              label: const Text('PDF share'),
+            ),
+          ),
+        ]),
+        if (_busy) const Padding(padding: EdgeInsets.only(top: 10), child: LinearProgressIndicator()),
+        if (!hasPhone)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text('Customer ka number nahi hai, isliye WhatsApp khulega aur tum contact chun sakte ho.', style: TextStyle(fontSize: 12, color: Color(0xFF6B7688))),
+          ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<(BillFull, ShopInfo)>(
+    return FutureBuilder<(BillFull, ShopInfo, String)>(
       future: _f,
       builder: (context, snap) {
         final ready = snap.connectionState == ConnectionState.done && !snap.hasError;
@@ -137,26 +232,19 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> {
           appBar: AppBar(
             title: Text(ready ? snap.data!.$1.bill.billNo : 'Bill'),
             actions: [
-              if (ready) IconButton(tooltip: 'Text copy', icon: const Icon(Icons.copy), onPressed: () => _copy(snap.data!.$1, snap.data!.$2)),
+              if (ready)
+                IconButton(tooltip: 'Print', icon: const Icon(Icons.print_outlined), onPressed: _busy ? null : () => _print(snap.data!.$1, snap.data!.$2, snap.data!.$3)),
             ],
           ),
           body: () {
             if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
             if (snap.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Bill load nahi hua:\n${errText(snap.error!)}', style: const TextStyle(color: kRed))));
-            final (b, s) = snap.data!;
+            final (b, s, pt) = snap.data!;
             return ListView(padding: const EdgeInsets.all(16), children: [
-              Center(child: _paper(b, s)),
+              Center(child: _paper(b, s, pt)),
               const SizedBox(height: 16),
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
-                  child: FilledButton.icon(
-                    onPressed: () => _copy(b, s),
-                    icon: const Icon(Icons.copy),
-                    label: const Text('Bill text copy karo (WhatsApp ke liye)'),
-                  ),
-                ),
-              ),
+              Center(child: _actions(b, s, pt)),
+              const SizedBox(height: 24),
             ]);
           }(),
         );
