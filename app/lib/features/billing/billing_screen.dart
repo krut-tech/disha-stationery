@@ -348,7 +348,7 @@ class _BillingScreenState extends State<BillingScreen> {
         const Text('Bill ke items', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
         if (_cart.isEmpty)
-          const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Center(child: Text('Abhi koi item nahi. Upar se search karke add karo.')))
+          const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Center(child: Text('Abhi koi item nahi. Upar se item chuno ya search karo.')))
         else
           for (final l in _cart) _lineCard(l),
         const Divider(height: 24),
@@ -424,7 +424,12 @@ class _BillingScreenState extends State<BillingScreen> {
         _topControls(),
         const SizedBox(height: 10),
         _searchBox(),
-        if (_q.trim().isNotEmpty) Card(margin: const EdgeInsets.only(top: 6), child: _resultsView(limit: 8)),
+        Card(margin: const EdgeInsets.only(top: 6), child: _resultsView(limit: _q.trim().isEmpty ? 5 : 8)),
+        if (_q.trim().isEmpty && _results.length > 5)
+          const Padding(
+            padding: EdgeInsets.only(top: 4),
+            child: Text('Aur items ke liye upar search karo', style: TextStyle(fontSize: 12, color: Color(0xFF6B7688))),
+          ),
         const SizedBox(height: 14),
         ..._cartWidgets(),
       ]);
