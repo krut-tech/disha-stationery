@@ -208,6 +208,7 @@ class _BillingScreenState extends State<BillingScreen> {
         lines: _cart,
         paid: _paid,
         mode: _mode,
+        priceType: _wsale ? 'wholesale' : 'retail',
       );
       if (!mounted) return;
       setState(() {
