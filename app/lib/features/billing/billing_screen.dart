@@ -19,6 +19,8 @@ class _BillingScreenState extends State<BillingScreen> {
   Customer? _cust;
   final List<CartLine> _cart = [];
   List<Product> _prods = [];
+  List<Category> _cats = [];
+  String? _catId; // null = all, '_none' = products without a category
   bool _loading = true;
   String? _err;
   String _q = '';
@@ -48,9 +50,12 @@ class _BillingScreenState extends State<BillingScreen> {
     });
     try {
       final p = await Repo.products();
+      final cats = await Repo.categories();
       if (!mounted) return;
       setState(() {
         _prods = p.where((x) => x.active).toList();
+        _cats = cats;
+        if (_catId != null && _catId != '_none' && !cats.any((c) => c.id == _catId)) _catId = null;
         _loading = false;
       });
     } catch (e) {
@@ -217,6 +222,11 @@ class _BillingScreenState extends State<BillingScreen> {
     final q = _q.trim().toLowerCase();
     return _prods.where((p) {
       if (!_gst && p.gstRate > 0) return false;
+      if (_catId == '_none') {
+        if (p.categoryId != null) return false;
+      } else if (_catId != null && p.categoryId != _catId) {
+        return false;
+      }
       if (q.isEmpty) return true;
       return p.name.toLowerCase().contains(q) ||
           (p.brand ?? '').toLowerCase().contains(q) ||
@@ -280,6 +290,22 @@ class _BillingScreenState extends State<BillingScreen> {
         IconButton(tooltip: 'Stock refresh', onPressed: _load, icon: const Icon(Icons.refresh)),
       ]);
 
+  Widget _catChips() {
+    final hasNone = _prods.any((p) => p.categoryId == null);
+    Widget chip(String label, String? id) => Padding(
+          padding: const EdgeInsets.only(right: 6),
+          child: ChoiceChip(label: Text(label), selected: _catId == id, onSelected: (_) => setState(() => _catId = id)),
+        );
+    return SizedBox(
+      height: 40,
+      child: ListView(scrollDirection: Axis.horizontal, children: [
+        chip('Sab', null),
+        for (final c in _cats) chip(c.name, c.id),
+        if (hasNone) chip('Bina category', '_none'),
+      ]),
+    );
+  }
+
   Widget _resultTile(Product p) => ListTile(
         dense: true,
         enabled: p.stock > 0,
@@ -289,16 +315,12 @@ class _BillingScreenState extends State<BillingScreen> {
         onTap: () => _add(p),
       );
 
-  Widget _resultsView({required int limit, bool scroll = false}) {
+  Widget _resultsView() {
     if (_loading) return const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()));
     if (_err != null) return Padding(padding: const EdgeInsets.all(12), child: Text(_err!, style: const TextStyle(color: kRed)));
     final r = _results;
     if (r.isEmpty) return const Padding(padding: EdgeInsets.all(16), child: Text('Koi item nahi mila'));
-    final shown = r.take(limit).toList();
-    if (scroll) {
-      return ListView.builder(itemCount: shown.length, itemBuilder: (_, i) => _resultTile(shown[i]));
-    }
-    return Column(children: [for (final p in shown) _resultTile(p)]);
+    return ListView.builder(itemCount: r.length, itemBuilder: (_, i) => _resultTile(r[i]));
   }
 
   Widget _lineCard(CartLine l) => Card(
@@ -348,7 +370,7 @@ class _BillingScreenState extends State<BillingScreen> {
         const Text('Bill ke items', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
         const SizedBox(height: 8),
         if (_cart.isEmpty)
-          const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Center(child: Text('Abhi koi item nahi. Upar se item chuno ya search karo.')))
+          const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: Center(child: Text('Abhi koi item nahi. Upar list se item pe tap karo.')))
         else
           for (final l in _cart) _lineCard(l),
         const Divider(height: 24),
@@ -412,7 +434,9 @@ class _BillingScreenState extends State<BillingScreen> {
                 const SizedBox(height: 10),
                 _searchBox(),
                 const SizedBox(height: 6),
-                Expanded(child: Card(margin: EdgeInsets.zero, child: _resultsView(limit: 200, scroll: true))),
+                _catChips(),
+                const SizedBox(height: 6),
+                Expanded(child: Card(margin: EdgeInsets.zero, child: _resultsView())),
               ]),
             ),
             const SizedBox(width: 16),
@@ -424,12 +448,10 @@ class _BillingScreenState extends State<BillingScreen> {
         _topControls(),
         const SizedBox(height: 10),
         _searchBox(),
-        Card(margin: const EdgeInsets.only(top: 6), child: _resultsView(limit: _q.trim().isEmpty ? 5 : 8)),
-        if (_q.trim().isEmpty && _results.length > 5)
-          const Padding(
-            padding: EdgeInsets.only(top: 4),
-            child: Text('Aur items ke liye upar search karo', style: TextStyle(fontSize: 12, color: Color(0xFF6B7688))),
-          ),
+        const SizedBox(height: 6),
+        _catChips(),
+        const SizedBox(height: 6),
+        SizedBox(height: 320, child: Card(margin: EdgeInsets.zero, child: _resultsView())),
         const SizedBox(height: 14),
         ..._cartWidgets(),
       ]);
