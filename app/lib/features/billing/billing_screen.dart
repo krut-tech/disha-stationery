@@ -16,6 +16,7 @@ class BillingScreen extends StatefulWidget {
 
 class _BillingScreenState extends State<BillingScreen> {
   bool _gst = false;
+  bool _wsale = false; // false = retail rate, true = wholesale rate
   Customer? _cust;
   final List<CartLine> _cart = [];
   List<Product> _prods = [];
@@ -73,7 +74,22 @@ class _BillingScreenState extends State<BillingScreen> {
   double get _paid => _full ? _total : r2(double.tryParse(_paidCtl.text.trim()) ?? 0);
   double get _due => r2(_total - _paid);
 
-  double _rateFor(Product p) => (_cust?.wholesale ?? false) && p.wholesalePrice != null ? p.wholesalePrice! : p.retailPrice;
+  double _rateFor(Product p) => _wsale && p.wholesalePrice != null ? p.wholesalePrice! : p.retailPrice;
+
+  void _repriceCart() {
+    for (final l in _cart) {
+      l.rate = _rateFor(l.product);
+    }
+  }
+
+  void _setWsale(bool v) {
+    if (v == _wsale) return;
+    setState(() {
+      _wsale = v;
+      _repriceCart();
+    });
+    if (_cart.isNotEmpty) _msg(v ? 'Wholesale rate lag gaye' : 'Retail rate lag gaye');
+  }
 
   void _add(Product p) {
     if (p.stock <= 0) {
@@ -110,11 +126,10 @@ class _BillingScreenState extends State<BillingScreen> {
     if (c == null || !mounted) return;
     setState(() {
       _cust = c;
-      for (final l in _cart) {
-        l.rate = _rateFor(l.product);
-      }
+      _wsale = c.wholesale;
+      _repriceCart();
     });
-    if (_cart.isNotEmpty) _msg('Rate ${c.name} ke hisaab se update hue');
+    if (_cart.isNotEmpty) _msg('${c.wholesale ? 'Wholesale' : 'Retail'} rate lag gaye');
   }
 
   void _setGst(bool v) {
@@ -201,6 +216,7 @@ class _BillingScreenState extends State<BillingScreen> {
         _full = true;
         _saving = false;
         _cust = null;
+        _wsale = false;
       });
       _load();
       await Navigator.of(context).push(MaterialPageRoute(builder: (_) => BillPreviewScreen(billId: id)));
@@ -249,6 +265,20 @@ class _BillingScreenState extends State<BillingScreen> {
             child: Text('Non-GST bill me sirf 0% GST wale items aate hain.', style: TextStyle(fontSize: 12, color: Color(0xFF6B7688))),
           ),
         const SizedBox(height: 10),
+        SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(value: false, label: Text('Retail rate'), icon: Icon(Icons.storefront_outlined)),
+            ButtonSegment(value: true, label: Text('Wholesale rate'), icon: Icon(Icons.inventory_2_outlined)),
+          ],
+          selected: {_wsale},
+          onSelectionChanged: (s) => _setWsale(s.first),
+        ),
+        if (_wsale)
+          const Padding(
+            padding: EdgeInsets.only(top: 6),
+            child: Text('Jis item ka wholesale price set nahi, usme retail price lagega.', style: TextStyle(fontSize: 12, color: Color(0xFF6B7688))),
+          ),
+        const SizedBox(height: 10),
         Card(
           margin: EdgeInsets.zero,
           child: ListTile(
@@ -256,16 +286,15 @@ class _BillingScreenState extends State<BillingScreen> {
             title: Text(_cust?.name ?? 'Walk-in customer'),
             subtitle: Text(_cust == null
                 ? 'Udhar ya wholesale ke liye customer chuno'
-                : [if (_cust!.phone != null) _cust!.phone!, if (_cust!.wholesale) 'Wholesale rate', if (_cust!.balance > 0) 'Baaki ${money(_cust!.balance)}'].join(' · ')),
+                : [if (_cust!.phone != null) _cust!.phone!, if (_cust!.wholesale) 'Wholesale customer', if (_cust!.balance > 0) 'Baaki ${money(_cust!.balance)}'].join(' · ')),
             trailing: _cust == null
                 ? const Icon(Icons.chevron_right)
                 : IconButton(
                     icon: const Icon(Icons.close),
                     onPressed: () => setState(() {
                       _cust = null;
-                      for (final l in _cart) {
-                        l.rate = _rateFor(l.product);
-                      }
+                      _wsale = false;
+                      _repriceCart();
                     }),
                   ),
             onTap: _pickCustomer,
