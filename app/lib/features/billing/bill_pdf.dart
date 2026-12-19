@@ -3,130 +3,358 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../../data/bill_models.dart';
+import 'bill_calc.dart';
 
 enum BillPaper { a4, thermal }
 
-/// Builds the bill as a PDF. A4 = full page, thermal = 80 mm roll.
+final _blue = PdfColor.fromInt(0xFF0B4AA8);
+final _red = PdfColor.fromInt(0xFFD3142A);
+final _ink = PdfColor.fromInt(0xFF1B2430);
+final _line = PdfColor.fromInt(0xFFCFD8E6);
+final _soft = PdfColor.fromInt(0xFFE6ECF5);
+final _head = PdfColor.fromInt(0xFFEAF1FC);
+final _grey = PdfColor.fromInt(0xFF777788);
+
+/// Builds the bill PDF in the approved Disha design. A4 = full page, thermal = 80 mm roll.
 /// Uses a Google font for the rupee sign (needs internet once); falls back to "Rs." if it cannot load.
 Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String priceType) async {
-  pw.Font? regular;
-  pw.Font? bold;
+  pw.Font? fReg;
+  pw.Font? fBold;
   var symbol = true;
   try {
-    regular = await PdfGoogleFonts.notoSansRegular();
-    bold = await PdfGoogleFonts.notoSansBold();
+    fReg = await PdfGoogleFonts.notoSansRegular();
+    fBold = await PdfGoogleFonts.notoSansBold();
   } catch (_) {
     symbol = false;
   }
-  String m(num v) => symbol ? money(v) : money(v).replaceAll('₹', 'Rs. ');
+  final rs = symbol ? '₹' : 'Rs.';
   final doc = pw.Document(
-    theme: (regular != null && bold != null) ? pw.ThemeData.withFont(base: regular, bold: bold) : pw.ThemeData(),
+    theme: (fReg != null && fBold != null) ? pw.ThemeData.withFont(base: fReg, bold: fBold) : pw.ThemeData(),
   );
 
-  final thermal = paper == BillPaper.thermal;
-  final fs = thermal ? 8.5 : 10.5;
   final gst = b.bill.isGst;
-  final tax = b.taxBreakup;
+  final c = BillCalc.of(b);
+  final wholesale = priceType == 'wholesale';
+  final due = b.bill.due;
 
-  pw.Widget txt(String t, {bool bold = false, double? size, pw.TextAlign? align}) =>
-      pw.Text(t, textAlign: align, style: pw.TextStyle(fontSize: size ?? fs, fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal));
-  pw.Widget kv(String k, String v, {bool bold = false, double? size}) => pw.Padding(
-        padding: const pw.EdgeInsets.symmetric(vertical: 1.5),
-        child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [txt(k, bold: bold, size: size), txt(v, bold: bold, size: size)]),
+  pw.Widget t(String text, {double size = 9.5, bool bold = false, PdfColor? color, pw.TextAlign? align, double? ls}) => pw.Text(
+        text,
+        textAlign: align,
+        style: pw.TextStyle(fontSize: size, fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal, color: color ?? _ink, letterSpacing: ls),
       );
-  pw.Widget line() => pw.Padding(padding: const pw.EdgeInsets.symmetric(vertical: 4), child: pw.Divider(thickness: 0.5, height: 1));
 
-  String rateText(double r) => r.toStringAsFixed(r % 1 == 0 ? 0 : 1);
-
-  List<pw.Widget> content() {
+  if (paper == BillPaper.thermal) {
+    pw.Widget kv(String k, String v, {bool bold = false, double size = 8.5}) => pw.Padding(
+          padding: const pw.EdgeInsets.symmetric(vertical: 1.2),
+          child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [t(k, bold: bold, size: size), t(v, bold: bold, size: size)]),
+        );
+    pw.Widget rule() => pw.Padding(padding: const pw.EdgeInsets.symmetric(vertical: 3), child: pw.Divider(thickness: 0.5, height: 1));
     final w = <pw.Widget>[
-      pw.Center(child: txt(s.name, bold: true, size: fs + (thermal ? 4 : 8))),
-      if (s.address.isNotEmpty) pw.Center(child: txt(s.address, align: pw.TextAlign.center)),
-      if (s.phone.isNotEmpty) pw.Center(child: txt('Ph: ${s.phone}')),
-      if (gst && s.gstin.isNotEmpty) pw.Center(child: txt('GSTIN: ${s.gstin}', bold: true)),
-      line(),
-      pw.Center(child: txt(gst ? 'TAX INVOICE' : 'BILL (Non-GST)', bold: true, size: fs + 1)),
+      pw.Center(child: t(s.name.toUpperCase(), bold: true, size: 12, color: _blue)),
+      if (s.address.isNotEmpty) pw.Center(child: t(s.address, size: 8, align: pw.TextAlign.center)),
+      if (s.phone.isNotEmpty) pw.Center(child: t('Ph: ${s.phone}', size: 8)),
+      if (gst && s.gstin.isNotEmpty) pw.Center(child: t('GSTIN: ${s.gstin}', size: 8, bold: true)),
       pw.SizedBox(height: 4),
-      kv('Bill no', b.bill.billNo, bold: true),
+      pw.Container(
+        width: double.infinity,
+        padding: const pw.EdgeInsets.symmetric(vertical: 3),
+        alignment: pw.Alignment.center,
+        color: _blue,
+        child: t(billTitle(gst), size: 8.5, bold: true, color: PdfColors.white, ls: 1),
+      ),
+      pw.SizedBox(height: 4),
+      kv('Bill No.', b.bill.billNo, bold: true),
       kv('Date', fmtDateTime(b.bill.createdAt)),
       kv('Customer', b.custName ?? 'Walk-in'),
-      if (b.custPhone != null) kv('Phone', b.custPhone!),
-      if (gst && (b.custGstin ?? '').isNotEmpty) kv('Customer GSTIN', b.custGstin!),
-      kv('Rate type', priceType == 'wholesale' ? 'Wholesale' : 'Retail'),
-      line(),
+      if ((b.custPhone ?? '').isNotEmpty) kv('Phone', b.custPhone!),
+      if (gst && (b.custGstin ?? '').isNotEmpty) kv('GSTIN', b.custGstin!),
+      kv('Type', wholesale ? 'Wholesale' : 'Retail'),
+      rule(),
     ];
-    if (thermal) {
-      for (var i = 0; i < b.items.length; i++) {
-        final it = b.items[i];
-        w.add(txt('${i + 1}. ${it.name}', bold: true));
-        w.add(kv('   ${it.qty} x ${m(it.rate)}', m(it.amount)));
-      }
-    } else {
-      w.add(pw.Table(
-        columnWidths: {
-          0: const pw.FixedColumnWidth(24),
-          1: const pw.FlexColumnWidth(),
-          2: const pw.FixedColumnWidth(40),
-          3: const pw.FixedColumnWidth(70),
-          4: const pw.FixedColumnWidth(80),
-        },
-        border: const pw.TableBorder(horizontalInside: pw.BorderSide(width: 0.4, color: PdfColors.grey500), bottom: pw.BorderSide(width: 0.4)),
-        children: [
-          pw.TableRow(
-            decoration: const pw.BoxDecoration(color: PdfColors.grey200),
-            children: [
-              for (final h in ['#', 'Item', 'Qty', 'Rate', 'Amount']) pw.Padding(padding: const pw.EdgeInsets.all(4), child: txt(h, bold: true)),
-            ],
-          ),
-          for (var i = 0; i < b.items.length; i++)
-            pw.TableRow(children: [
-              pw.Padding(padding: const pw.EdgeInsets.all(4), child: txt('${i + 1}')),
-              pw.Padding(
-                padding: const pw.EdgeInsets.all(4),
-                child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-                  txt(b.items[i].name),
-                  if (gst && b.items[i].gstRate > 0)
-                    txt('${(b.items[i].hsn ?? '').isNotEmpty ? 'HSN ${b.items[i].hsn}  ' : ''}GST ${rateText(b.items[i].gstRate)}%', size: fs - 2),
-                ]),
-              ),
-              pw.Padding(padding: const pw.EdgeInsets.all(4), child: txt('${b.items[i].qty}', align: pw.TextAlign.right)),
-              pw.Padding(padding: const pw.EdgeInsets.all(4), child: txt(m(b.items[i].rate), align: pw.TextAlign.right)),
-              pw.Padding(padding: const pw.EdgeInsets.all(4), child: txt(m(b.items[i].amount), align: pw.TextAlign.right, bold: true)),
-            ]),
-        ],
-      ));
+    for (var i = 0; i < c.lines.length; i++) {
+      final l = c.lines[i];
+      w.add(t('${i + 1}. ${l.name}', bold: true, size: 8.5));
+      w.add(kv('   ${l.qty} x ${fmt2(l.rate)}${gst && l.gstRate > 0 ? '  (GST ${rateText(l.gstRate)}%)' : ''}', fmt2(l.amount)));
     }
-    w.add(line());
-    if (gst && tax.isNotEmpty) {
-      w.add(txt('GST detail (rate me shamil)', bold: true));
-      for (final e in tax.entries) {
-        final half = e.key / 2;
-        final hs = half.toStringAsFixed(e.key % 2 == 0 ? 0 : 1);
-        w.add(kv('Taxable @${rateText(e.key)}%', m(e.value.taxable)));
-        w.add(kv('CGST $hs%', m(e.value.tax / 2)));
-        w.add(kv('SGST $hs%', m(e.value.tax / 2)));
+    w.add(rule());
+    w.add(kv('Sub Total', fmt2(c.subTotal)));
+    if (gst) {
+      for (final e in c.tax.entries) {
+        w.add(kv('CGST ${rateText(e.key / 2)}%', fmt2(e.value.tax / 2)));
+        w.add(kv('SGST ${rateText(e.key / 2)}%', fmt2(e.value.tax / 2)));
       }
-      w.add(line());
     }
-    w.add(kv('TOTAL', m(b.bill.total), bold: true, size: fs + 4));
-    w.add(kv('Paid${b.bill.mode != null ? ' (${b.bill.mode!.toUpperCase()})' : ''}', m(b.bill.paid)));
-    if (b.bill.due > 0) w.add(kv('Baaki (udhar)', m(b.bill.due), bold: true));
-    w.add(pw.SizedBox(height: 10));
-    w.add(pw.Center(child: txt('Dhanyavaad! Phir aaiyega.')));
-    return w;
-  }
-
-  if (thermal) {
+    w.add(kv('Round off', signed2(c.roundOff)));
+    w.add(pw.Container(
+      margin: const pw.EdgeInsets.symmetric(vertical: 3),
+      padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+      color: _blue,
+      child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+        t('GRAND TOTAL', bold: true, size: 10, color: PdfColors.white),
+        t('$rs ${fmt2(c.grand)}', bold: true, size: 10, color: PdfColors.white),
+      ]),
+    ));
+    w.add(kv(due > 0 ? 'Paid now' : 'Paid${b.bill.mode != null ? ' (${payModeLabel(b.bill.mode)})' : ''}', fmt2(b.bill.paid)));
+    if (due > 0) w.add(kv('Baaki (Udhar)', '$rs ${fmt2(due)}', bold: true, size: 9.5));
+    w.add(pw.SizedBox(height: 4));
+    w.add(t(rupeesInWords(c.grand), size: 7.5));
+    w.add(pw.SizedBox(height: 6));
+    w.add(pw.Center(child: t('Thank you for shopping with us!', size: 8, color: _grey)));
+    if (!gst) w.add(pw.Center(child: t('GST not charged. Goods once sold will not be taken back.', size: 7, color: _grey, align: pw.TextAlign.center)));
     doc.addPage(pw.Page(
       pageFormat: const PdfPageFormat(80 * PdfPageFormat.mm, double.infinity, marginAll: 4 * PdfPageFormat.mm),
-      build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: content()),
+      build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: w),
     ));
-  } else {
-    doc.addPage(pw.MultiPage(
-      pageFormat: PdfPageFormat.a4,
-      margin: const pw.EdgeInsets.all(32),
-      build: (_) => content(),
-    ));
+    return doc.save();
   }
+
+  // ---------- A4 ----------
+  pw.Widget pad(pw.Widget child) => pw.Padding(padding: const pw.EdgeInsets.symmetric(horizontal: 28), child: child);
+  pw.Widget gap(double h) => pw.SizedBox(height: h);
+
+  pw.Widget bar() => pw.Row(children: [
+        pw.Expanded(flex: 5, child: pw.Container(height: 7, color: _blue)),
+        pw.Expanded(flex: 1, child: pw.Container(height: 7, color: _red)),
+      ]);
+
+  pw.Widget logo() => pw.SizedBox(
+        width: 46,
+        height: 46,
+        child: pw.Stack(children: [
+          pw.Positioned(
+            left: 0,
+            top: 0,
+            child: pw.Container(
+              width: 40,
+              height: 40,
+              alignment: pw.Alignment.center,
+              decoration: pw.BoxDecoration(color: _blue, borderRadius: pw.BorderRadius.circular(10)),
+              child: t('D', size: 24, bold: true, color: PdfColors.white),
+            ),
+          ),
+          pw.Positioned(
+            right: 0,
+            bottom: 0,
+            child: pw.Container(
+              width: 12,
+              height: 12,
+              decoration: pw.BoxDecoration(color: _red, shape: pw.BoxShape.circle, border: pw.Border.all(color: PdfColors.white, width: 2)),
+            ),
+          ),
+        ]),
+      );
+
+  pw.Widget card(pw.Widget child) => pw.Expanded(
+        child: pw.Container(
+          padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+          decoration: pw.BoxDecoration(border: pw.Border.all(color: _line, width: 0.8), borderRadius: pw.BorderRadius.circular(6)),
+          child: child,
+        ),
+      );
+
+  pw.Widget kvr(String k, String v, {bool bold = false}) => pw.Padding(
+        padding: const pw.EdgeInsets.symmetric(vertical: 1.8),
+        child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [t(k), t(v, bold: bold)]),
+      );
+
+  pw.Widget cell(String text, {pw.TextAlign a = pw.TextAlign.left, bool bold = false, double size = 9.5, PdfColor? color, double ls = 0}) =>
+      pw.Padding(padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 5), child: t(text, align: a, bold: bold, size: size, color: color, ls: ls == 0 ? null : ls));
+
+  pw.Widget box(pw.Widget child, {PdfColor? fill}) => pw.Container(
+        width: double.infinity,
+        margin: const pw.EdgeInsets.only(top: 9),
+        padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+        decoration: pw.BoxDecoration(color: fill ?? PdfColor.fromInt(0xFFFAFCFF), border: pw.Border.all(color: PdfColor.fromInt(0xFF9DB4D8), width: 0.8), borderRadius: pw.BorderRadius.circular(6)),
+        child: child,
+      );
+
+  pw.Widget totalRow(String k, String v, {PdfColor? bg, PdfColor? fg, bool bold = false, double size = 9.5}) => pw.Container(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        decoration: pw.BoxDecoration(color: bg, border: bg == null ? pw.Border(bottom: pw.BorderSide(color: _soft, width: 0.8)) : null),
+        child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [t(k, bold: bold, size: size, color: fg), t(v, bold: bold, size: size, color: fg)]),
+      );
+
+  final heads = gst ? ['#', 'Item description', 'HSN', 'Qty', 'Rate ($rs)', 'GST', 'Amount ($rs)'] : ['#', 'Item description', 'Qty', 'Rate ($rs)', 'Amount ($rs)'];
+  final aligns = gst
+      ? [pw.TextAlign.center, pw.TextAlign.left, pw.TextAlign.center, pw.TextAlign.center, pw.TextAlign.right, pw.TextAlign.center, pw.TextAlign.right]
+      : [pw.TextAlign.center, pw.TextAlign.left, pw.TextAlign.center, pw.TextAlign.right, pw.TextAlign.right];
+  final widths = gst
+      ? <int, pw.TableColumnWidth>{0: const pw.FixedColumnWidth(24), 1: const pw.FlexColumnWidth(), 2: const pw.FixedColumnWidth(48), 3: const pw.FixedColumnWidth(36), 4: const pw.FixedColumnWidth(62), 5: const pw.FixedColumnWidth(38), 6: const pw.FixedColumnWidth(72)}
+      : <int, pw.TableColumnWidth>{0: const pw.FixedColumnWidth(24), 1: const pw.FlexColumnWidth(), 2: const pw.FixedColumnWidth(44), 3: const pw.FixedColumnWidth(74), 4: const pw.FixedColumnWidth(84)};
+  final emptyRows = (10 - c.lines.length).clamp(0, 10);
+
+  pw.TableRow itemRow(int i) {
+    final l = c.lines[i];
+    final cells = gst
+        ? [
+            cell('${i + 1}', a: pw.TextAlign.center),
+            cell(l.name),
+            cell(l.hsn ?? '', a: pw.TextAlign.center),
+            cell('${l.qty}', a: pw.TextAlign.center),
+            cell(fmt2(l.rate), a: pw.TextAlign.right),
+            cell(l.gstRate > 0 ? '${rateText(l.gstRate)}%' : '0%', a: pw.TextAlign.center),
+            cell(fmt2(l.amount), a: pw.TextAlign.right),
+          ]
+        : [
+            cell('${i + 1}', a: pw.TextAlign.center),
+            cell(l.name),
+            cell('${l.qty}', a: pw.TextAlign.center),
+            cell(fmt2(l.rate), a: pw.TextAlign.right),
+            cell(fmt2(l.amount), a: pw.TextAlign.right),
+          ];
+    return pw.TableRow(children: cells);
+  }
+
+  final itemsTable = pw.Table(
+    columnWidths: widths,
+    border: pw.TableBorder.all(color: _line, width: 0.6),
+    children: [
+      pw.TableRow(
+        decoration: pw.BoxDecoration(color: _head),
+        children: [for (var i = 0; i < heads.length; i++) cell(heads[i], a: aligns[i], bold: true, size: 8.5, color: _blue, ls: 0.4)],
+      ),
+      for (var i = 0; i < c.lines.length; i++) itemRow(i),
+      for (var i = 0; i < emptyRows; i++) pw.TableRow(children: [for (var k = 0; k < heads.length; k++) pw.SizedBox(height: 19)]),
+    ],
+  );
+
+  final left = pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+    if (gst && c.tax.isNotEmpty)
+      pw.Table(
+        border: pw.TableBorder.all(color: _line, width: 0.6),
+        children: [
+          pw.TableRow(
+            decoration: pw.BoxDecoration(color: PdfColor.fromInt(0xFFF4F6FA)),
+            children: [for (final h in ['GST %', 'Taxable', 'CGST', 'SGST', 'Total tax']) cell(h, a: pw.TextAlign.center, bold: true, size: 8.5)],
+          ),
+          for (final e in c.tax.entries)
+            pw.TableRow(children: [
+              cell('${rateText(e.key)}%', a: pw.TextAlign.center, size: 9),
+              cell(fmt2(e.value.taxable), a: pw.TextAlign.right, size: 9),
+              cell(fmt2(e.value.tax / 2), a: pw.TextAlign.right, size: 9),
+              cell(fmt2(e.value.tax / 2), a: pw.TextAlign.right, size: 9),
+              cell(fmt2(e.value.tax), a: pw.TextAlign.right, size: 9),
+            ]),
+        ],
+      ),
+    if (!gst)
+      pw.Container(
+        padding: const pw.EdgeInsets.symmetric(horizontal: 9, vertical: 7),
+        decoration: pw.BoxDecoration(border: pw.Border.all(color: _line, width: 0.8), borderRadius: pw.BorderRadius.circular(6)),
+        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          t('NOTE', size: 8, bold: true, color: _blue, ls: 1),
+          gap(2),
+          t('GST is not charged on this bill. Goods once sold will not be taken back without the bill.', size: 9),
+        ]),
+      ),
+    box(pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [t('Amount in words:', bold: true), t(rupeesInWords(c.grand))])),
+    box(
+      pw.Wrap(crossAxisAlignment: pw.WrapCrossAlignment.center, spacing: 6, runSpacing: 3, children: [
+        t('Payment: ${paymentText(b)}'),
+        pw.Container(
+          padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: pw.BoxDecoration(color: _red, borderRadius: pw.BorderRadius.circular(10)),
+          child: t(due > 0 ? 'UDHAR DUE' : 'PAID', size: 8, bold: true, color: PdfColors.white),
+        ),
+      ]),
+      fill: PdfColors.white,
+    ),
+  ]);
+
+  final right = pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
+    totalRow('Sub Total', fmt2(c.subTotal)),
+    if (gst) totalRow('CGST', fmt2(c.cgst)),
+    if (gst) totalRow('SGST', fmt2(c.sgst)),
+    totalRow('Round off', signed2(c.roundOff)),
+    totalRow('GRAND TOTAL', '$rs ${fmt2(c.grand)}', bg: _blue, fg: PdfColors.white, bold: true, size: 12),
+    totalRow(due > 0 ? 'Paid now' : 'Paid${b.bill.mode != null ? ' (${payModeLabel(b.bill.mode)})' : ''}', fmt2(b.bill.paid)),
+    if (due > 0) totalRow('Baaki (Udhar)', '$rs ${fmt2(due)}', bg: PdfColor.fromInt(0xFFFDECEE), fg: _red, bold: true, size: 11),
+  ]);
+
+  pw.Widget sigLine(String label) => pw.Container(
+        width: 150,
+        padding: const pw.EdgeInsets.only(top: 3),
+        decoration: pw.BoxDecoration(border: pw.Border(top: pw.BorderSide(width: 0.7))),
+        child: t(label, size: 9, align: pw.TextAlign.center),
+      );
+
+  final body = <pw.Widget>[
+    gap(16),
+    pad(pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+      pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        logo(),
+        pw.SizedBox(width: 8),
+        pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          t(s.name.toUpperCase(), size: 19, bold: true, color: _blue),
+          t('BOOKS • PENS • OFFICE • SCHOOL', size: 8, bold: true, color: _red, ls: 0.8),
+        ]),
+      ]),
+      pw.Container(
+        width: 200,
+        child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
+          if (s.address.isNotEmpty) t(s.address, size: 8.8, align: pw.TextAlign.right),
+          if (s.phone.isNotEmpty) t('Phone: ${s.phone}', size: 8.8),
+          if (gst && s.gstin.isNotEmpty) t('GSTIN: ${s.gstin}', size: 8.8, bold: true),
+          if (!gst) t('Bill of Supply - GST not charged', size: 8.8, bold: true),
+        ]),
+      ),
+    ])),
+    gap(12),
+    pad(pw.Container(
+      width: double.infinity,
+      padding: const pw.EdgeInsets.symmetric(vertical: 6),
+      alignment: pw.Alignment.center,
+      decoration: pw.BoxDecoration(color: _blue, borderRadius: pw.BorderRadius.circular(5)),
+      child: t(billTitle(gst), size: 11, bold: true, color: PdfColors.white, ls: 2),
+    )),
+    gap(10),
+    pad(pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+      card(pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        t('BILL TO', size: 8, bold: true, color: _blue, ls: 1),
+        gap(3),
+        t(b.custName ?? 'Walk-in customer', size: 10.5, bold: true),
+        if ((b.custPhone ?? '').isNotEmpty) t('Ph: ${b.custPhone}'),
+        if (gst && (b.custGstin ?? '').isNotEmpty) t('GSTIN: ${b.custGstin}'),
+      ])),
+      pw.SizedBox(width: 10),
+      card(pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        t(gst ? 'INVOICE DETAILS' : 'BILL DETAILS', size: 8, bold: true, color: _blue, ls: 1),
+        gap(3),
+        kvr('Bill No.', b.bill.billNo, bold: true),
+        kvr('Date', fmtDateTime(b.bill.createdAt)),
+        kvr('Customer type', wholesale ? 'Wholesale' : 'Retail'),
+        if (gst) kvr('Place of supply', placeOfSupply(s)),
+      ])),
+    ])),
+    gap(10),
+    pad(itemsTable),
+    gap(10),
+    pad(pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+      pw.Expanded(flex: 5, child: left),
+      pw.SizedBox(width: 10),
+      pw.Expanded(flex: 4, child: right),
+    ])),
+    gap(30),
+    pad(pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+      pw.Column(children: [pw.SizedBox(height: 34), sigLine('Customer signature')]),
+      pw.Column(children: [
+        t('For ${s.name.toUpperCase()}', size: 9, bold: true),
+        pw.SizedBox(height: 34),
+        sigLine('Authorised signatory'),
+      ]),
+    ])),
+  ];
+
+  doc.addPage(pw.MultiPage(
+    pageFormat: PdfPageFormat.a4,
+    margin: const pw.EdgeInsets.only(bottom: 24),
+    header: (_) => bar(),
+    footer: (_) => pad(pw.Column(mainAxisSize: pw.MainAxisSize.min, children: [
+      pw.Container(height: 1.5, color: _blue),
+      gap(4),
+      t('Thank you for shopping with us! Goods once sold will not be taken back.', size: 8, color: _grey, align: pw.TextAlign.center),
+    ])),
+    build: (_) => body,
+  ));
   return doc.save();
 }
