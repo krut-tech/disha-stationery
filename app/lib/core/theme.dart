@@ -36,6 +36,13 @@ ThemeData buildTheme([bool dark = false]) {
     useMaterial3:true,colorScheme:scheme,
     scaffoldBackgroundColor:dark?const Color(0xFF0C192E):kBg,
     dividerColor:stroke,
+    snackBarTheme:SnackBarThemeData(behavior:SnackBarBehavior.floating,
+      shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(14))),
+    pageTransitionsTheme:const PageTransitionsTheme(builders:{
+      TargetPlatform.android:FadeUpwardsPageTransitionsBuilder(),
+      TargetPlatform.windows:FadeUpwardsPageTransitionsBuilder(),
+      TargetPlatform.iOS:CupertinoPageTransitionsBuilder(),
+    }),
     appBarTheme:AppBarTheme(backgroundColor:surface,foregroundColor:scheme.onSurface,
       centerTitle:false,elevation:0,scrolledUnderElevation:0,
       titleTextStyle:TextStyle(fontSize:20,fontWeight:FontWeight.w800,color:scheme.onSurface)),

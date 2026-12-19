@@ -14,7 +14,13 @@ class BillDraft extends ChangeNotifier {
   final walkInCtl = TextEditingController(); // optional name printed on a walk-in bill
   String mode = 'cash';
 
-  double get total => r2(cart.fold<double>(0, (s, l) => s + l.amount));
+  double percent = 0;
+  final upiCtl = TextEditingController();
+  double get upi => mode == 'split' ? double.tryParse(upiCtl.text.trim()) ?? -1 : 0;
+  List<CartLine> get netLines => [for(final l in cart)
+    CartLine(l.product,l.qty,r2(l.rate*(100-percent)/100))];
+  double get discount => r2(cart.fold<double>(0,(sum,l)=>sum+l.amount)-total);
+  double get total => r2(netLines.fold<double>(0,(sum,l)=>sum+l.amount));
   double get paid => full ? total : r2(double.tryParse(paidCtl.text.trim()) ?? 0);
   double get due => r2(total - paid);
 
@@ -121,6 +127,7 @@ class BillDraft extends ChangeNotifier {
   void touch() => notifyListeners();
 
   void clearCart() {
+    percent=0;
     cart.clear();
     notifyListeners();
   }
@@ -128,6 +135,7 @@ class BillDraft extends ChangeNotifier {
   /// After a bill is saved: back to a fresh draft (GST choice stays).
   void reset() {
     cart.clear();
+    percent=0; upiCtl.clear();
     paidCtl.clear();
     walkInCtl.clear();
     full = true;
@@ -139,6 +147,7 @@ class BillDraft extends ChangeNotifier {
 
   @override
   void dispose() {
+    upiCtl.dispose();
     paidCtl.dispose();
     walkInCtl.dispose();
     super.dispose();

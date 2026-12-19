@@ -10,7 +10,7 @@ List<List<Object>> reportRows(Map data) {
   final profit = ((items['taxable_with_cost'] ?? 0) as num) - ((items['cost'] ?? 0) as num);
   return [
     ['Disha Stationery',data['period'],'INR'],
-    for (final key in ['count','sale','paid','gst_sale','non_gst_sale','cash','online'])
+    for (final key in ['count','sale','paid','gst_sale','non_gst_sale','cash','online','refunds'])
       [key,b[key] ?? 0],
     ['Expenses',data['expenses'] ?? 0],
     ['Gross profit (known costs)',profit],

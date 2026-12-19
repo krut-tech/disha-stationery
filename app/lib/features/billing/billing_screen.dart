@@ -1,3 +1,5 @@
+import 'dart:convert';
+import '../../data/bill_repo.dart';
 import '../../data/shop_sync.dart';
 import 'dart:io' show Platform;
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -184,6 +186,42 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     }
   }
 
+  bool holding=false;
+  Future<void> _hold() async {
+    if(holding)return;
+    setState(()=>holding=true);
+    try{
+      final key='hold_${BillQueue.prefix}';
+      final saved=await BillQueue.storage.read(key:key);
+      if(!mounted)return;
+      if(_d.cart.isNotEmpty){
+        if(saved!=null){_msg('One bill already held. Finish current bill to resume.');return;}
+        await BillQueue.storage.write(key:key,value:jsonEncode({
+          'gst':_d.gst,'customer':_d.cust?.id,'name':_d.walkInCtl.text,'wholesale':_d.wsale,
+          'discount':_d.percent,'mode':_d.mode,'paid':_d.paidCtl.text,'upi':_d.upiCtl.text,'full':_d.full,
+          'items':[for(final l in _d.cart)[l.product.id,l.qty,l.rate]],
+        }));
+        if(mounted){_d.reset();_msg('Bill held. Tap Resume on an empty cart.');}
+      }else{
+        if(saved==null){_msg('No held bill');return;}
+        final data=jsonDecode(saved);
+        final customer=data['customer']==null?null:await BillRepo.customer(data['customer']);
+        if(!mounted)return;
+        final items=<CartLine>[];
+        for(final l in data['items']){
+          final p=_prods.where((p)=>p.id==l[0]).firstOrNull;
+          if(p==null){_msg('Held product unavailable. Check stock.');return;}
+          items.add(CartLine(p,l[1],numD(l[2])));
+        }
+        _d.gst=data['gst'];_d.cust=customer;_d.wsale=data['wholesale'];_d.percent=numD(data['discount']);
+        _d.walkInCtl.text=data['name'];_d.full=data['full'];_d.mode=data['mode'];_d.paidCtl.text=data['paid'];_d.upiCtl.text=data['upi'];
+        _d.cart.addAll(items);_d.touch();
+        await BillQueue.storage.delete(key:key);
+        if(mounted)_msg('Bill resumed. Check stock and rates before saving.');
+      }
+    }catch(e){if(mounted)_msg(errText(e));}finally{if(mounted)setState(()=>holding=false);}
+  }
+
   Future<void> _confirmClear() async {
     if (_d.cart.isEmpty) return;
     final ok = await showDialog<bool>(
@@ -328,6 +366,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
 
   Widget _picker(bool wide) {
     final n = _d.cart.length;
+    if(holding)return const Center(child:CircularProgressIndicator());
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.f2): _focus.requestFocus,
@@ -400,7 +439,8 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
               onSelectionChanged: (s) => _msg(_d.setGst(s.first)),
             ),
           ),
-          IconButton(tooltip: 'Stock refresh', onPressed: _load, icon: const Icon(Icons.refresh)),
+          IconButton(tooltip:n==0?'Resume held bill':'Hold bill',onPressed:holding?null:_hold,
+            icon:Icon(n==0?Icons.play_circle_outline:Icons.pause_circle_outline)),
           IconButton(tooltip: 'Saare items hatao', onPressed: n == 0 ? null : _confirmClear, icon: const Icon(Icons.delete_sweep_outlined)),
         ]),
       ),

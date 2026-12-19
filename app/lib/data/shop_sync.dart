@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// One foreground poll per signed-in shell. Only a change token crosses the wire.
 class ShopSync {
+  static final online=ValueNotifier<bool?>(null);
   static final version = ValueNotifier<int>(0);
   static Timer? _debounce;
   static void changed() {
@@ -28,8 +29,10 @@ class ShopSync {
         _checked = now;
         changed();
       }
+      online.value=token!=null;
       _offline = false;
     } catch (_) {
+      online.value=false;
       _offline = true;
     } finally {
       _checking = false;

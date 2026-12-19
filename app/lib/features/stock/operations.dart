@@ -1,0 +1,189 @@
+import 'dart:math';
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import '../../data/bill_models.dart';
+import '../../data/models.dart';
+import '../../data/repo.dart';
+import '../../data/shop_sync.dart';
+import '../../core/theme.dart';
+
+SupabaseClient get _db => Supabase.instance.client;
+
+class ShopOperations extends StatefulWidget {
+  const ShopOperations({super.key,this.bill,this.activity=false});
+  final BillFull? bill;
+  final bool activity;
+  @override
+  State<ShopOperations> createState()=>_ShopOperationsState();
+}
+
+class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOperations> {
+  late String kind=widget.bill==null?'Purchase':'Return';
+  String? product, vendor, line;
+  final qty=TextEditingController(text:'1'), rate=TextEditingController(), note=TextEditingController();
+  bool busy=false;
+  List<Product> products=[];
+  List<Map<String,dynamic>> suppliers=[],history=[];
+  String? error;
+  bool loading=true;
+  String? lastPayload, request;
+  bool get buying=>kind=='Purchase'||kind=='Supplier return';
+  bool get afterSale=>widget.bill!=null;
+  @override
+  void dispose(){qty.dispose();rate.dispose();note.dispose();super.dispose();}
+  @override
+  void initState(){super.initState();_load();}
+  @override
+  void refreshShop(){if(!busy&&!loading) _load();}
+
+  Future<void> _load() async {
+    try{
+      if(widget.activity){
+        if(!await _db.rpc('is_owner')) throw StateError('Owner access required');
+        history=await _db.from('counter_activity').select().order('id',ascending:false).limit(200);
+      }else{
+        products=await Repo.products();
+        if(!afterSale) suppliers=await _db.from('suppliers').select().eq('active',true).order('name',ascending:true);
+        var query=_db.from('shop_entries').select();
+        if(afterSale) query=query.inFilter('line',widget.bill!.items.map((i)=>i.id!).toList());
+        history=await query.order('created_at',ascending:false).limit(100);
+      }
+      error=null;
+    }catch(e){error=errText(e);}
+    if(mounted)setState((){loading=false;});
+  }
+  void message(String s){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(s)));}
+  Future<void> _vendor([Map? old])async{
+    final name=TextEditingController(text:old?['name']), phone=TextEditingController(text:old?['phone']);
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Supplier'),content:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:name,decoration:const InputDecoration(labelText:'Name')),
+        TextField(controller:phone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'Phone')),
+      ]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save'))]));
+    if(ok!=true || name.text.trim().isEmpty || !mounted)return;
+    try{
+      final data={'name':name.text.trim(),'phone':phone.text.trim()};
+      final row=old==null?await _db.from('suppliers').insert(data).select().single():
+        await _db.from('suppliers').update(data).eq('id',old['id']).select().single();
+      vendor=row['id']; await _load();
+    }catch(e){message(errText(e));}
+  }
+
+  Future<void> _submit()async{
+    if(busy)return;
+    final count=int.tryParse(qty.text), cost=double.tryParse(rate.text);
+    if(count==null||count<1||(buying&&(vendor==null||cost==null||!cost.isFinite||cost<0))||
+       (kind!='Return'&&product==null)||(afterSale&&line==null)){
+      message('Select details and check quantity / rate');return;
+    }
+    final item=products.where((p)=>p.id==product).firstOrNull;
+    final old=widget.bill?.items.where((i)=>i.id==line).firstOrNull;
+    final body={'qty':count,'note':note.text.trim(),if(buying)'supplier':vendor,if(buying)'rate':cost,
+      if(!afterSale)'product':product,if(afterSale)'line':line,if(kind=='Exchange')'replacement':product};
+    final summary=[
+      if(old!=null)old.name,if(item!=null&&kind!='Return')item.name,'Qty $count',
+      if(buying)'${money(cost!*count)}',
+      if(kind=='Purchase')'Updates purchase rate',
+      if(kind=='Return')'Confirm refund of ${money(old!.rate*count)} handled separately. No money will be transferred.',
+      if(afterSale)'Returned items go back to saleable stock.',
+    ].join(' · ');
+    final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:Text('Confirm $kind'),
+      content:Text(summary),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
+      FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Confirm'))]));
+    if(yes!=true||!mounted)return;
+    setState(()=>busy=true);
+    try{
+      if(lastPayload!='$kind$body'){
+        request=List.generate(24,(_)=>Random.secure().nextInt(256).toRadixString(16).padLeft(2,'0')).join();
+        lastPayload='$kind$body';
+      }
+      await _db.rpc('shop_entry',params:{'p_request':request,'p_kind':kind,'p_body':body});
+      lastPayload=null;
+      ShopSync.changed();
+      if(!mounted)return;
+      message('$kind saved');
+      product=null;line=null;note.clear();qty.text='1';rate.clear();
+      await _load();
+    }catch(e){message(errText(e));}finally{if(mounted)setState(()=>busy=false);}
+  }
+
+  Widget choose(String label,String? value,Map<String,String> values,ValueChanged<String> change)=>
+    ListTile(contentPadding:EdgeInsets.zero,title:Text(label),subtitle:Text(values[value]??'Choose'),
+      trailing:const Icon(Icons.chevron_right),onTap:()async{
+        var q='';
+        final id=await showModalBottomSheet<String>(context:context,isScrollControlled:true,useSafeArea:true,
+          builder:(ctx)=>StatefulBuilder(builder:(_,update)=>FractionallySizedBox(heightFactor:.82,child:Scaffold(
+            appBar:AppBar(title:Text(label)),body:Column(children:[
+              Padding(padding:const EdgeInsets.all(12),child:TextField(decoration:const InputDecoration(hintText:'Search'),
+                onChanged:(v)=>update(()=>q=v.toLowerCase()))),
+              Expanded(child:ListView(children:[for(final e in values.entries)
+                if(e.value.toLowerCase().contains(q)) ListTile(title:Text(e.value),onTap:()=>Navigator.pop(ctx,e.key))])),
+            ])))));
+        if(id!=null&&mounted)setState(()=>change(id));
+      });
+
+  @override
+  Widget build(BuildContext context){
+    final names={for(final p in products)p.id:p.name};
+    final vendors={for(final v in suppliers)v['id'] as String:'${v["name"]} ${v["phone"]??""}'};
+    return Scaffold(appBar:AppBar(title:Text(widget.activity?'Staff activity':widget.bill?.bill.billNo??'Stock entries')),
+      body:loading?const Center(child:CircularProgressIndicator()):error!=null?
+        Center(child:TextButton(onPressed:_load,child:Text('Retry · $error'))):
+        AbsorbPointer(absorbing:busy,child:ListView(padding:const EdgeInsets.all(16),children:[
+        if(!widget.activity)...[
+          Wrap(spacing:6,children:[for(final k in afterSale?['Return','Exchange']:['Purchase','Supplier return','Damaged','Lost'])
+            ChoiceChip(label:Text(k),selected:k==kind,onSelected:(_)=>setState((){kind=k;product=null;rate.clear();}))]),
+          if(afterSale)...[
+            const Text('Owner only · settled bills · exchanges at same retail rate and GST'),
+            choose('Original item',line,{for(final i in widget.bill!.items)i.id!:'${i.name} · ${i.qty} × ${money(i.rate)}'},(id)=>line=id),
+          ],
+          if(buying)...[
+            choose('Supplier',vendor,vendors,(id)=>vendor=id),
+            Wrap(children:[TextButton.icon(onPressed:()=>_vendor(),icon:const Icon(Icons.add),label:const Text('Supplier')),
+              if(vendors.containsKey(vendor))TextButton(onPressed:()=>_vendor(suppliers.firstWhere((s)=>s['id']==vendor)),child:const Text('Edit supplier'))]),
+          ],
+          if(kind!='Return')choose(afterSale?'Replacement':'Product',product,
+            {for(final p in products)if(p.active)p.id:'${p.name} · stock ${p.stock} · ${money(p.retailPrice)}'},(id){
+              product=id;rate.text=products.firstWhere((p)=>p.id==id).purchasePrice.toString();
+            }),
+          Row(children:[Expanded(child:TextField(controller:qty,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Quantity'))),
+            if(buying)...[const SizedBox(width:10),Expanded(child:TextField(controller:rate,keyboardType:const TextInputType.numberWithOptions(decimal:true),
+              decoration:const InputDecoration(labelText:'Unit cost ₹')))] ]),
+          const SizedBox(height:10),TextField(controller:note,maxLength:200,decoration:const InputDecoration(labelText:'Reference / reason')),
+          FilledButton(onPressed:_submit,child:Text(busy?'Saving...':'Record $kind')),
+        ],
+        const SizedBox(height:20),Text(widget.activity?'Last 200 changes':'Recent entries',style:Theme.of(context).textTheme.titleMedium),
+        for(final h in history)Card(child:ListTile(
+          title:Text(widget.activity?'${h["staff"]} · ${h["action"]} ${h["entity"]}':
+            '${h["kind"]} · ${names[h["product"]]??""} × ${h["units"]}'),
+          subtitle:Text([fmtDateTime(DateTime.parse(h[widget.activity?'at_time':'created_at'])),
+            if(widget.activity)h['record_id']??'',if(vendors.containsKey(h['supplier']))vendors[h['supplier']],
+            if(h['replacement']!=null)'→ ${names[h["replacement"]]}',h['note']??''].join('  ')),
+          trailing:widget.activity?null:Text(money(h['units']*h['rate'])))),
+      ]))));
+  }
+}
+
+Future<void> barcodeLabel(BuildContext context,Product p)async{
+  try{
+    var code=p.barcode??'';
+    if(code.isEmpty){
+      code='DS${p.id.replaceAll("-","").substring(0,12).toUpperCase()}';
+      final row=await _db.from('products').update({'barcode':code}).eq('id',p.id)
+          .or('barcode.is.null,barcode.eq.""').select('barcode').single();
+      code=row['barcode'];ShopSync.changed();
+    }
+    final doc=pw.Document();
+    doc.addPage(pw.Page(build:(_)=>pw.Wrap(spacing:12,runSpacing:12,children:[
+      for(var i=0;i<12;i++)pw.Column(mainAxisSize:pw.MainAxisSize.min,children:[
+        pw.Text(p.name,maxLines:1),pw.BarcodeWidget(barcode:pw.Barcode.code128(),data:code,width:200,height:48),
+        pw.Text('Rs. ${p.retailPrice.toStringAsFixed(2)}'),
+      ]),
+    ])));
+    final bytes=await doc.save();
+    if(context.mounted)await Printing.layoutPdf(onLayout:(_)async=>bytes);
+  }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(errText(e))));}
+}

@@ -1,6 +1,8 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../billing/bills_screen.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
-import '../../data/bill_models.dart' show money;
+import '../../data/bill_models.dart' show money,fmtDateTime;
 import '../reports/reports_screen.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -21,6 +23,15 @@ class _DashboardScreenState extends State<DashboardScreen> with ShopWatch<Dashbo
   late Future<DashData> _f = Repo.dashboard();
 
   bool refreshing = false;
+  int? notified;
+  void _alert(DashData data){
+    if(notified==data.lowStock || !mounted)return;
+    notified=data.lowStock;
+    if(data.lowStock>0 && ModalRoute.isCurrentOf(context)==true){
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${data.lowStock} products need restocking'),
+        action:SnackBarAction(label:'Stock',onPressed:(){if(mounted)widget.onGoTab(2);})));
+    }
+  }
 
   Future<void> _reload() async {
     if (refreshing) return;
@@ -42,7 +53,12 @@ class _DashboardScreenState extends State<DashboardScreen> with ShopWatch<Dashbo
     child:FutureBuilder<DashData>(future:_f,builder:(context,snap) {
       if (snap.hasError) return Center(child:TextButton.icon(icon:const Icon(Icons.refresh),
         onPressed:_reload,label:Text('Retry · ${errText(snap.error!)}')));
-      if (!snap.hasData) return const Center(child:CircularProgressIndicator());
+      if (!snap.hasData) return ListView(padding:const EdgeInsets.all(18),children:[
+        const LinearProgressIndicator(),for(final h in [170.0,110.0,200.0])
+          Container(height:h,margin:const EdgeInsets.only(top:16),decoration:BoxDecoration(
+            color:context.line,borderRadius:BorderRadius.circular(20))),
+      ]);
+      if(notified!=snap.data!.lowStock) WidgetsBinding.instance.addPostFrameCallback((_){_alert(snap.data!);});
       return Overview(data:snap.data!,go:widget.onGoTab,credit:_openUdhar,reload:_reload);
     }));
 }
@@ -140,7 +156,7 @@ class Overview extends StatelessWidget {
               ]))),
           ]),
         ])),
-        Text('Estimated profit includes items with known costs. Refreshes every minute.',
+        Text('Gross profit uses known costs before returns. Updates automatically.',
           style:TextStyle(fontSize:12,color:context.hint)),
       ])));
   }
@@ -161,16 +177,82 @@ class Overview extends StatelessWidget {
         Expanded(flex:5,child:_tasks(context)),
       ]) else ...[_sales(context),const SizedBox(height:14),_tasks(context)],
       const SizedBox(height:18),
+      if(data.extra.isNotEmpty)_Insights(data.extra),
       if(data.chart.isNotEmpty) _chart(context),
       const SizedBox(height:18),
-      Wrap(spacing:10,runSpacing:10,children:[
-        for (final item in <(IconData,String,VoidCallback)>[
-          (Icons.qr_code_scanner,'Scan item',()=>go(1)),
-          (Icons.inventory_2_outlined,'Stock',()=>go(2)),
-          (Icons.menu_book_outlined,'Udhar',credit),
-          (Icons.local_shipping_outlined,'Orders',()=>go(3)),
-        ]) OutlinedButton.icon(onPressed:item.$3,icon:Icon(item.$1,size:18),label:Text(item.$2)),
-      ]),
+      _QuickLinks(go,credit),
     ]);
   });
+}
+
+class _QuickLinks extends StatefulWidget{
+  const _QuickLinks(this.go,this.credit);
+  final ValueChanged<int> go;
+  final VoidCallback credit;
+  @override
+  State<_QuickLinks> createState()=>_QuickState();
+}
+class _QuickState extends State<_QuickLinks>{
+  static const storage=FlutterSecureStorage();
+  Set<String> hidden={};
+  @override
+  void initState(){
+    super.initState();
+    storage.read(key:'quickLinks').then((v){if(mounted&&v!=null)setState(()=>hidden=v.split('|').toSet());}).catchError((Object _){});
+  }
+  @override
+  Widget build(BuildContext context){
+    final links=<(IconData,String,VoidCallback)>[
+      (Icons.receipt_outlined,'Bills',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const BillsScreen()))),
+      (Icons.inventory_2_outlined,'Stock',()=>widget.go(2)),
+      (Icons.menu_book_outlined,'Udhar',widget.credit),
+      (Icons.local_shipping_outlined,'Orders',()=>widget.go(3)),
+      (Icons.grid_view,'More',()=>widget.go(4)),
+    ];
+    return Wrap(spacing:8,children:[
+      for(final item in links) if(!hidden.contains(item.$2))OutlinedButton.icon(onPressed:item.$3,icon:Icon(item.$1,size:18),label:Text(item.$2)),
+      IconButton(tooltip:'Choose shortcuts',icon:const Icon(Icons.tune),onPressed:()async{
+        await showModalBottomSheet<void>(context:context,builder:(ctx)=>StatefulBuilder(builder:(_,update)=>SafeArea(
+          child:ListView(shrinkWrap:true,children:[
+            for(final item in links)CheckboxListTile(title:Text(item.$2),value:!hidden.contains(item.$2),
+              onChanged:(v)=>update((){if(v==true){hidden.remove(item.$2);}else{hidden.add(item.$2);}}))
+          ]))));
+        if(mounted)setState((){});
+        try{await storage.write(key:'quickLinks',value:hidden.join('|'));}catch(_){}
+      }),
+    ]);
+  }
+}
+
+class _Insights extends StatelessWidget {
+  const _Insights(this.data);
+  final Map data;
+  @override
+  Widget build(BuildContext context){
+    final m=data['metrics'] as Map?;
+    final speed=data['velocity'] as Map?;
+    final recent=data['recent'] as List? ?? [];
+    return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      if(m!=null)Card(margin:const EdgeInsets.only(bottom:14),child:Padding(padding:const EdgeInsets.all(16),
+        child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          const Text('Today · net profit',style:TextStyle(fontWeight:FontWeight.w700)),
+          Text(m['profit']==null?'Cost / exchange review needed':money(numD(m['profit'])),
+            style:TextStyle(fontSize:22,fontWeight:FontWeight.bold,color:numD(m['profit'])<0?kRed:context.accent)),
+          const Text('After recorded expenses, refunds and stock losses',style:TextStyle(fontSize:12)),
+          const Divider(height:24),
+          for(final row in [('Today','today','yesterday'),('Week','week','last_week'),('Month','month','last_month')])
+            Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[
+              Expanded(child:Text(row.$1)),Flexible(child:FittedBox(child:Text(money(numD(m[row.$2])),style:const TextStyle(fontWeight:FontWeight.bold)))),
+              const SizedBox(width:12),Flexible(child:FittedBox(child:Text('Prev ${money(numD(m[row.$3]))}'))),
+            ])),
+          Text('Net sales vs previous full period',style:TextStyle(fontSize:12,color:context.hint)),
+        ]))),
+      if(recent.isNotEmpty)Card(margin:const EdgeInsets.only(bottom:14),child:ExpansionTile(
+        title:const Text('Recent bills'),children:[for(final b in recent) ListTile(
+          title:Text(b['bill_no']),subtitle:Text(fmtDateTime(DateTime.parse(b['created_at']))),trailing:Text(money(numD(b['total']))))])),
+      if(speed!=null)for(final type in ['fast','slow'])Card(margin:const EdgeInsets.only(bottom:12),child:ExpansionTile(
+        title:Text(type=='fast'?'Top sellers · 30 days':'Slow sellers · 30 days'),
+        children:[for(final item in speed[type]??[]) ListTile(title:Text(item['name']),trailing:Text('${item["units"]} sold'))])),
+    ]);
+  }
 }

@@ -231,6 +231,7 @@ class BillPaperView extends StatelessWidget {
                     if (gst) _total('SGST', fmt2(c.sgst)),
                     _total('Round off', signed2(c.roundOff)),
                     _total('GRAND TOTAL', '₹ ${fmt2(c.grand)}', bg: _blue, fg: Colors.white, bold: true, size: 15),
+                    if(b.bill.discount>0) _total('Discount included',fmt2(b.bill.discount)),
                     _total('Received', fmt2(b.bill.collected)),
                     _total('Baaki (Udhar)', '₹ ${fmt2(due)}', bg: due > 0 ? const Color(0xFFFDECEE) : const Color(0xFFE8F5E9), fg: due > 0 ? _red : _blue, bold: true, size: 14),
                   ]),

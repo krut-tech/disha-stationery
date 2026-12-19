@@ -87,7 +87,7 @@ class DashData {
     required this.totalDue,
     required this.dueCustomers,
     required this.overdue,
-    required this.chart,
+    required this.chart, this.extra=const {},
   });
   final int bills;
   final double sale;
@@ -100,4 +100,5 @@ class DashData {
   final int dueCustomers;
   final int overdue;
   final List chart;
+  final Map extra;
 }

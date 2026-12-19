@@ -1,3 +1,4 @@
+import '../stock/operations.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
@@ -98,8 +99,11 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
           icon: const Icon(Icons.send),
           label: Text(hasPhone ? 'WhatsApp pe bhejo (${b.custName ?? 'customer'})' : 'WhatsApp pe bhejo (number chuno)'),
         ),
-        const SizedBox(height: 8),
-        Row(children: [
+        OutlinedButton.icon(onPressed:_busy?null:() => Navigator.push(context,MaterialPageRoute(
+            builder:(_)=>ShopOperations(bill:b))),icon:const Icon(Icons.assignment_return_outlined),
+            label:const Text('Return / Exchange history')),
+          const SizedBox(height: 8),
+          Row(children: [
           Expanded(
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),

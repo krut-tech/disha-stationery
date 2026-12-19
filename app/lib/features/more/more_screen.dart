@@ -1,3 +1,4 @@
+import '../stock/operations.dart';
 import 'package:flutter/material.dart';
 import '../auth/shop_security.dart';
 import 'sync_screen.dart';
@@ -81,6 +82,7 @@ class MoreScreen extends StatelessWidget {
         _tile(context, Icons.currency_rupee, 'Payment lo', () => _push(context, const UdharScreen())),
       ]),
       _group('INVENTORY', [
+        _tile(context, Icons.local_shipping_outlined, 'Suppliers & entries', () => _push(context,const ShopOperations())),
         _tile(context, Icons.inventory_2_outlined, 'Stock', () => onGoTab(2)),
         _tile(context, Icons.sell_outlined, 'Category', () => _push(context, const CategoriesScreen())),
       ]),
@@ -91,6 +93,7 @@ class MoreScreen extends StatelessWidget {
         _tile(context, Icons.shopping_cart_outlined, 'Orders', () => onGoTab(3)),
       ]),
       _group('SETTINGS', [
+        _tile(context, Icons.history_edu, 'Activity', () => _push(context,const ShopOperations(activity:true))),
         _tile(context, Icons.storefront_outlined, 'Shop info', () => _push(context, const ShopProfileScreen())),
         _tile(context, Icons.group_outlined, 'Users', () => _push(context, const UsersScreen())),
         _tile(context, Icons.settings_outlined, 'Settings', () => _push(context, SettingsScreen(onPinChanged: onPinChanged))),

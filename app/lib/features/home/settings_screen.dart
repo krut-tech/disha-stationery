@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import '../../core/theme.dart';
 import '../auth/shop_security.dart';
 import '../more/sync_screen.dart';
@@ -67,6 +68,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ));
   }
 
+  void _bio(bool value){
+    Navigator.push(context, MaterialPageRoute(builder:(ctx)=>PinLockScreen(
+      title:'Confirm PIN',onForgot:_logout,onUnlocked:()async{
+        if(!ctx.mounted)return;
+        Navigator.pop(ctx);
+        if(value && !await PinStore.authenticateBio()){
+          if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Biometrics unavailable or cancelled')));
+          return;
+        }
+        if(mounted){await PinStore.setBio(value);if(mounted)setState((){});}
+      })));
+  }
+
   void _change() {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (ctx) => PinLockScreen(
@@ -98,8 +112,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
           value: _pinOn,
           onChanged: !_loaded ? null : (v) => v ? _turnOn() : _turnOff(),
           title: const Text('PIN lock'),
-          subtitle: const Text('App kholne par PIN poochho. Sirf is device par lagu.'),
+          subtitle: const Text('Auto-lock after 5 min idle or 60 sec in background. Hold unfinished bills first.'),
         ),
+        if (_pinOn && Platform.isAndroid) FutureBuilder<bool>(future:PinStore.biometricEnabled(),
+          builder:(_,s)=>SwitchListTile(title:const Text('Fingerprint / biometric unlock'),
+            subtitle:const Text('Any biometric enrolled on this device can unlock the app.'),
+            value:s.data==true,onChanged:s.hasData?_bio:null)),
         if (_pinOn)
           ListTile(
             leading: const Icon(Icons.pin_outlined),

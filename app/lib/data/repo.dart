@@ -97,8 +97,8 @@ class Repo {
   }
 
   static Future<DashData> dashboard() async {
-    final d = await _db.rpc('shop_dashboard') as Map;
-    return DashData(
+    final d = await _db.rpc('shop_summary_v2') as Map;
+    return DashData(extra:d,
       bills: numD(d['bills']).toInt(), sale: numD(d['sale']),
       cash: numD(d['cash']), online: numD(d['online']), udhar: numD(d['udhar']),
       pendingOrders: numD(d['orders']).toInt(), lowStock: numD(d['low']).toInt(),

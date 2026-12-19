@@ -54,9 +54,10 @@ class BillRepo {
     required String mode,
     String priceType = 'retail',
     String? walkInName,
+    double upi=0, double discount=0,
   }) async {
     return BillQueue.submit({
-      'p_customer': customerId,
+      'p_customer': customerId, 'p_upi':upi, 'p_discount':discount,
       'p_is_gst': isGst,
       'p_items': [
         for (final l in lines) {'product_id': l.product.id, 'qty': l.qty, 'rate': l.rate}
@@ -78,7 +79,7 @@ class BillRepo {
   static Future<BillFull> billFull(String id) async {
     final (b, items) = await (
       _db.from('bill_status').select().eq('id', id).single().then((v) => v),
-      _db.from('bill_items').select('qty,rate,gst_rate,hsn_snapshot,products(name,hsn,unit)')
+      _db.from('bill_items').select('id,qty,rate,gst_rate,hsn_snapshot,products(name,hsn,unit)')
           .eq('bill_id', id).then((v) => v),
     ).wait;
     return BillFull(

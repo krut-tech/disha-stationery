@@ -3,11 +3,13 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app_gate.dart';
+import 'features/auth/splash_screen.dart';
 import 'core/supabase_config.dart';
 import 'core/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  runApp(const MaterialApp(debugShowCheckedModeBanner:false,home:SplashScreen()));
   await SupabaseConfig.loadWindowsConfig();
   if (SupabaseConfig.isSet) {
     await Supabase.initialize(url: SupabaseConfig.url, anonKey: SupabaseConfig.anonKey);

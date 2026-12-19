@@ -223,8 +223,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800))),
               if(!phone) TextButton.icon(onPressed:_search,icon:const Icon(Icons.search),label:const Text('Find a screen'))
               else IconButton(tooltip:'Find a screen',onPressed:_search,icon:const Icon(Icons.search)),
-              IconButton(tooltip:'Sync & pending entries',onPressed:()=>_open(const SyncScreen()),
-                icon:Badge(isLabelVisible:_pending,child:const Icon(Icons.cloud_sync_outlined))),
+              ValueListenableBuilder<bool?>(valueListenable:ShopSync.online,builder:(_,online,child)=>
+                IconButton(tooltip:_pending?'Pending entries':online==true?'Connected':online==false?'Offline / sync unavailable':'Checking connection',
+                  onPressed:()=>_open(const SyncScreen()),icon:Badge(isLabelVisible:_pending,
+                    child:Icon(online==false?Icons.cloud_off_outlined:Icons.cloud_sync_outlined,
+                      color:online==true?sea:online==false?kRed:null)))),
               if(!phone) IconButton(tooltip:'Switch theme',onPressed:()=>setNight(!context.night),
                 icon:Icon(context.night?Icons.light_mode_outlined:Icons.dark_mode_outlined)),
               if(widget.pinOn) IconButton(tooltip:'Lock',onPressed:widget.onLockNow,icon:const Icon(Icons.lock_outline)),

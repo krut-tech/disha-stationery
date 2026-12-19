@@ -17,9 +17,12 @@ class SplashScreen extends StatelessWidget {
           ),
         ),
         child: SafeArea(
-          child: Column(children: const [
+          child: Column(children: [
             Spacer(flex: 3),
-            DishaLogo(size: 104, light: true),
+            TweenAnimationBuilder<double>(tween:Tween(begin:.75,end:1.0),
+              duration:const Duration(milliseconds:420),curve:Curves.easeOutCubic,
+              builder:(_,v,child)=>Transform.scale(scale:v,child:child),
+              child:const DishaLogo(size:104,light:true)),
             SizedBox(height: 24),
             Text('Disha Stationery', style: TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800)),
             SizedBox(height: 8),

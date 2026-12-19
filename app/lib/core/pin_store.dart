@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
+import 'package:local_auth/local_auth.dart';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
@@ -19,7 +21,18 @@ class PinStore {
   static Future<bool> isEnabled() async =>
       (await _s.read(key: _kOn)) == '1' && (await _s.read(key: _kHash)) != null;
 
+  static Future<bool> biometricEnabled() async => Platform.isAndroid && await _s.read(key:'pin_bio')=='1';
+  static Future<bool> authenticateBio() async {
+    try {
+      if(!Platform.isAndroid || !await isEnabled()) return false;
+      return await LocalAuthentication().authenticate(localizedReason:'Unlock Disha Stationery',
+          options:const AuthenticationOptions(biometricOnly:true,stickyAuth:true));
+    } catch(_){return false;}
+  }
+  static Future<void> setBio(bool enabled) => _s.write(key:'pin_bio',value:enabled?'1':'0');
+
   static Future<void> setPin(String pin) async {
+    await setBio(false);
     final rnd = Random.secure();
     final salt = base64.encode(List<int>.generate(16, (_) => rnd.nextInt(256)));
     await _s.write(key: _kSalt, value: salt);
@@ -29,6 +42,7 @@ class PinStore {
   }
 
   static Future<void> disable() async {
+    await setBio(false);
     await _s.delete(key: _kHash);
     await _s.delete(key: _kSalt);
     await _s.write(key: _kOn, value: '0');

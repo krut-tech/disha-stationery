@@ -17,6 +17,14 @@ class BillReviewScreen extends StatefulWidget {
 
 class _BillReviewScreenState extends State<BillReviewScreen> {
   bool _saving = false;
+  late final _people=BillRepo.customers().catchError((Object _) => <Customer>[]);
+  Future<void> _discount([CartLine? item]) async {
+    final v=await askNumber(context,item==null?'Bill discount %':'Extra discount % on current rate',
+      item==null?d.percent.toString():'0',decimal:true);
+    if(v==null || !mounted) return;
+    if(!v.isFinite || v<0 || v>100) { _msg('Enter 0 to 100'); return; }
+    if(item==null){d.percent=v; d.touch();} else {d.setRate(item,item.rate*(100-v)/100);}
+  }
   BillDraft get d => widget.draft;
 
   void _msg(String? t) {
@@ -50,6 +58,9 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
       _msg('Pehle item add karo');
       return;
     }
+    if(d.mode=='split' && (!d.upi.isFinite || d.upi<=0 || d.upi>=d.paid || r2(d.upi)!=d.upi)){
+      _msg('UPI should be less than received and more than zero'); return;
+    }
     if (d.paid < 0 || d.paid > d.total) {
       _msg('Paid amount 0 se bill total ke beech hona chahiye');
       return;
@@ -63,9 +74,10 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
       final id = await BillRepo.createBill(
         customerId: d.cust?.id,
         isGst: d.gst,
-        lines: d.cart,
+        lines: d.netLines,
+        discount:d.discount, upi:d.upi,
         paid: d.paid,
-        mode: d.mode,
+        mode: d.mode=='split'?'cash':d.mode,
         priceType: d.wsale ? 'wholesale' : 'retail',
         walkInName: d.cust == null ? d.walkInCtl.text : null,
       );
@@ -106,6 +118,8 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(l.product.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                InkWell(onTap:()=>_discount(l),child:const Padding(padding:EdgeInsets.symmetric(vertical:6),
+                  child:Text('Item discount %',style:TextStyle(fontSize:12,color:sea)))),
                 InkWell(
                   onTap: () => _editRate(l),
                   child: Padding(
@@ -155,11 +169,23 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
                     child: TextField(
-                      controller: d.walkInCtl,
+                      controller: d.walkInCtl, onChanged:(_)=>d.touch(),
                       textCapitalization: TextCapitalization.words,
                       decoration: const InputDecoration(labelText: 'Customer ka naam (optional, bill pe chhapega)', prefixIcon: Icon(Icons.badge_outlined), border: OutlineInputBorder(), isDense: true),
                     ),
                   ),
+                if(d.cust==null) ...[
+                  FutureBuilder<List<Customer>>(future:_people,builder:(_,snap){
+                    final q=d.walkInCtl.text.trim().toLowerCase();
+                    if(q.isEmpty || !snap.hasData) return const SizedBox.shrink();
+                    return Column(children:[for(final c in snap.data!.where((c)=>c.name.toLowerCase().contains(q)||(c.phone??'').contains(q)).take(4))
+                      ListTile(title:Text(c.name),subtitle:Text(c.phone??''),trailing:Text(money(c.balance)),onTap:()=>_msg(d.setCustomer(c)))]);
+                  }),
+                  Align(alignment:Alignment.centerLeft,child:TextButton.icon(icon:const Icon(Icons.person_add_alt),label:const Text('Add customer'),onPressed:()async{
+                    final c=await showCustomerForm(context,initialName:d.walkInCtl.text);
+                    if(mounted && c!=null) _msg(d.setCustomer(c));
+                  })),
+                ],
                 _section('BILL TYPE'),
                 SegmentedButton<bool>(
                   segments: const [
@@ -199,6 +225,8 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   Text(money(d.total), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: kBlue)),
                 ]),
                 if (d.gst) const Text('Rate GST samet hai. Bill me CGST/SGST alag dikhega.', style: TextStyle(fontSize: 12, color: Color(0xFF6B7688))),
+                TextButton.icon(onPressed:()=>_discount(),icon:const Icon(Icons.percent),
+                  label:Text('Bill discount ${d.percent}%  ·  ${money(d.discount)}')),
                 _section('PAYMENT'),
                 SegmentedButton<bool>(
                   segments: const [
@@ -225,9 +253,12 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   ),
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, children: [
-                  for (final m in const ['cash', 'upi', 'card', 'bank'])
+                  for (final m in const ['cash', 'upi', 'card', 'bank','split'])
                     ChoiceChip(label: Text(m.toUpperCase()), selected: d.mode == m, onSelected: (_) => d.setMode(m)),
                 ]),
+                if(d.mode=='split') TextField(controller:d.upiCtl,onChanged:(_)=>d.touch(),
+                  keyboardType:const TextInputType.numberWithOptions(decimal:true),
+                  decoration:InputDecoration(labelText:'UPI amount',helperText:d.upi>0 && d.upi<d.paid?'Cash ${money(r2(d.paid-d.upi))}':'Cash + UPI')),
                 const SizedBox(height: 18),
                 const Text('Network band ho to bill device par pending rahega. Server confirmation ke baad hi final hoga.'),
                 SizedBox(

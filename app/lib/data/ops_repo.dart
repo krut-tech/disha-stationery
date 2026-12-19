@@ -127,7 +127,7 @@ class OpsRepo {
   }
 
   static Future<Map<String, dynamic>> salesReport(DateTime from, DateTime to) async {
-    final r = await _db.rpc('sales_report', params: {'p_from': from.toUtc().toIso8601String(), 'p_to': to.toUtc().toIso8601String()});
+    final r = await _db.rpc('shop_report_v2', params: {'p_from': from.toUtc().toIso8601String(), 'p_to': to.toUtc().toIso8601String()});
     return Map<String, dynamic>.from(r as Map);
   }
 

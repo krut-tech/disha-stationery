@@ -13,8 +13,8 @@ Future<Customer?> pickCustomer(BuildContext context) => showModalBottomSheet<Cus
       builder: (_) => const _CustomerPicker(),
     );
 
-Future<Customer?> showCustomerForm(BuildContext context, {Customer? edit}) =>
-    showDialog<Customer>(context: context, builder: (_) => _CustomerFormDialog(edit: edit));
+Future<Customer?> showCustomerForm(BuildContext context, {Customer? edit,String initialName='' }) =>
+    showDialog<Customer>(context: context, builder: (_) => _CustomerFormDialog(edit: edit,initialName:initialName));
 
 class _CustomerPicker extends StatefulWidget {
   const _CustomerPicker();
@@ -84,14 +84,15 @@ class _CustomerPickerState extends State<_CustomerPicker> with ShopWatch<_Custom
 }
 
 class _CustomerFormDialog extends StatefulWidget {
-  const _CustomerFormDialog({this.edit});
+  const _CustomerFormDialog({this.edit,this.initialName=''});
+  final String initialName;
   final Customer? edit;
   @override
   State<_CustomerFormDialog> createState() => _CustomerFormDialogState();
 }
 
 class _CustomerFormDialogState extends State<_CustomerFormDialog> {
-  late final _name = TextEditingController(text: widget.edit?.name ?? '');
+  late final _name = TextEditingController(text: widget.edit?.name ?? widget.initialName);
   late final _phone = TextEditingController(text: widget.edit?.phone ?? '');
   late final _address = TextEditingController(text: widget.edit?.address ?? '');
   late final _limit = TextEditingController(

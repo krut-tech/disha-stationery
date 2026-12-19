@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/pin_store.dart';
@@ -20,6 +22,22 @@ class AppGate extends StatefulWidget {
 class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
   final _auth = Supabase.instance.client.auth;
   StreamSubscription<AuthState>? _sub;
+  Timer? _idle;
+  void _arm(){
+    _idle?.cancel();
+    if(_pinOn && !_locked && _auth.currentSession!=null){
+      _idle=Timer(const Duration(minutes:5),_lock);
+    }
+  }
+  void _pointer(PointerEvent e){if(e is PointerDownEvent || e is PointerSignalEvent)_arm();}
+  bool _key(KeyEvent e){_arm();return false;}
+  void _lock(){
+    if(!mounted || !_pinOn || _locked || _auth.currentSession==null)return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    Navigator.of(context).popUntil((route)=>route.isFirst);
+    setState(()=>_locked=true);
+    _idle?.cancel();
+  }
   bool _ready = false;
   bool _pinOn = false;
   bool _locked = false;
@@ -32,12 +50,17 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_pointer);
+    HardwareKeyboard.instance.addHandler(_key);
     _boot();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _idle?.cancel();
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_pointer);
+    HardwareKeyboard.instance.removeHandler(_key);
     _sub?.cancel();
     super.dispose();
   }
@@ -59,6 +82,7 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
       _offerPin = true;
     }
     if (!has) {
+      Navigator.of(context).popUntil((route)=>route.isFirst);
       Repo.clearCatalog();
       await PinStore.clearAll();
       _pinOn = false;
@@ -76,7 +100,7 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
     } else if (state == AppLifecycleState.resumed) {
       final p = _pausedAt;
       if (_pinOn && _auth.currentSession != null && p != null && DateTime.now().difference(p) > _relockAfter) {
-        setState(() => _locked = true);
+        _lock();
       }
     }
   }
@@ -85,6 +109,7 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
     final on = await PinStore.isEnabled();
     if (!mounted) return;
     setState(() => _pinOn = on);
+    _arm();
   }
 
   Future<void> _logout() async {
@@ -101,19 +126,21 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
         onDone: () => setState(() {
           _offerPin = false;
           _pinOn = true;
+          _arm();
         }),
         onSkip: () => setState(() => _offerPin = false),
       );
     }
     if (_locked) {
       return PinLockScreen(
-        onUnlocked: () => setState(() => _locked = false),
+        biometric:true,
+        onUnlocked: () {if(mounted){setState(() => _locked = false);_arm();}},
         onForgot: _logout,
       );
     }
     return HomeScreen(
       pinOn: _pinOn,
-      onLockNow: () => setState(() => _locked = true),
+      onLockNow: _lock,
       onPinChanged: _refreshPin,
     );
   }

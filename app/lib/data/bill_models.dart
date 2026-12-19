@@ -103,6 +103,7 @@ class BillRow {
     required this.total,
     required this.paid,
     this.received,
+    this.upiPart=0, this.discount=0,
     this.mode,
     required this.createdAt,
     this.customerName,
@@ -119,6 +120,8 @@ class BillRow {
   final String priceType;
   // paid is immutable checkout history. received includes later khata payments.
   final double? received;
+  final double upiPart, discount;
+  String get splitLabel => 'Cash ${money(r2(paid-upiPart))} + UPI ${money(upiPart)}';
   double get collected => received ?? paid;
   double get due => r2(total - collected);
   String get status => due <= 0 ? 'Paid' : collected > 0 ? 'Partially paid' : 'Unpaid';
@@ -130,6 +133,7 @@ class BillRow {
         isGst: m['is_gst'] as bool,
         total: numD(m['total']),
         paid: numD(m['paid']),
+        upiPart:numD(m['upi_part']),discount:numD(m['discount']),
         received: m['received'] == null ? null : numD(m['received']),
         mode: m['payment_mode'] as String?,
         createdAt: DateTime.parse(m['created_at'] as String),
@@ -138,18 +142,20 @@ class BillRow {
 }
 
 class BillItemRow {
-  BillItemRow({required this.name, this.hsn, required this.unit, required this.qty, required this.rate, required this.gstRate});
+  BillItemRow({this.id, required this.name, this.hsn, required this.unit, required this.qty, required this.rate, required this.gstRate});
   final String name;
   final String? hsn;
   final String unit;
   final int qty;
   final double rate;
+  final String? id;
   final double gstRate;
   double get amount => r2(rate * qty);
 
   factory BillItemRow.fromMap(Map<String, dynamic> m) {
     final p = (m['products'] as Map?) ?? const {};
     return BillItemRow(
+      id:m['id'] as String?,
       name: (p['name'] as String?) ?? 'Item',
       hsn: (m['hsn_snapshot'] ?? p['hsn']) as String?,
       unit: (p['unit'] as String?) ?? 'pcs',
@@ -227,6 +233,8 @@ String billText(BillFull b, ShopInfo s) {
     w.writeln('GST ${e.key.toStringAsFixed(e.key % 1 == 0 ? 0 : 1)}%: taxable ${money(e.value.taxable)}, CGST ${money(half)}, SGST ${money(half)}');
   }
   w.writeln('TOTAL: ${money(b.bill.total)}');
+  if (b.bill.upiPart>0) w.writeln(b.bill.splitLabel);
+  if (b.bill.discount>0) w.writeln('Discount included: ${money(b.bill.discount)}');
   w.writeln('Payment: ${b.bill.status}');
   if (b.bill.collected > b.bill.paid) w.writeln('At checkout: ${money(b.bill.paid)}');
   w.writeln('Received: ${money(b.bill.collected)}');

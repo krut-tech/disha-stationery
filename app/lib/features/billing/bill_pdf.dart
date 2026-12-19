@@ -97,6 +97,8 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
         t('$rs ${fmt2(c.grand)}', bold: true, size: 10, color: PdfColors.white),
       ]),
     ));
+    if (b.bill.discount>0) w.add(kv('Discount included',fmt2(b.bill.discount)));
+    if (b.bill.upiPart>0) w.add(t(b.bill.splitLabel.replaceAll('₹',rs)));
     w.add(kv('Received', fmt2(b.bill.collected)));
     w.add(kv('Status', b.bill.status));
     w.add(kv('Baaki (Udhar)', '$rs ${fmt2(due)}', bold: true, size: 9.5));
@@ -229,7 +231,7 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
     box(pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [t('Amount in words:', bold: true), t(rupeesInWords(c.grand))])),
     box(
       pw.Wrap(crossAxisAlignment: pw.WrapCrossAlignment.center, spacing: 6, runSpacing: 3, children: [
-        t('Payment: ${paymentText(b)}'),
+        t('Payment: ${paymentText(b).replaceAll("₹",rs)}'),
         pw.Container(
           padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           decoration: pw.BoxDecoration(color: _red, borderRadius: pw.BorderRadius.circular(10)),
@@ -246,6 +248,7 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
     if (gst) totalRow('SGST', fmt2(c.sgst)),
     totalRow('Round off', signed2(c.roundOff)),
     totalRow('GRAND TOTAL', '$rs ${fmt2(c.grand)}', bg: _blue, fg: PdfColors.white, bold: true, size: 12),
+    if(b.bill.discount>0) totalRow('Discount included',fmt2(b.bill.discount)),
     totalRow('Received', fmt2(b.bill.collected)),
     totalRow('Baaki (Udhar)', '$rs ${fmt2(due)}', bg: PdfColor.fromInt(due > 0 ? 0xFFFDECEE : 0xFFE8F5E9), fg: due > 0 ? _red : _blue, bold: true, size: 11),
   ]);

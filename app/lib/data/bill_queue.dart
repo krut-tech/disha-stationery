@@ -51,7 +51,8 @@ class BillQueue {
 
   static Future<String> _send(String key, Map<String,dynamic> request) async {
     if (!key.startsWith(prefix)) throw StateError('Login changed');
-    final rpc = request.containsKey('p_kind') ? 'counter_change' : 'save_bill';
+    final rpc = request.containsKey('p_kind') ? 'counter_change'
+        : request.containsKey('p_upi') ? 'checkout_v2' : 'save_bill';
     final id = await db.rpc(rpc, params:request) as String;
     await storage.delete(key:key);
     conflicts.remove(key);

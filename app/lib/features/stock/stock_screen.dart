@@ -1,3 +1,4 @@
+import 'operations.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import '../../core/fmt.dart';
@@ -59,6 +60,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
   List<Product> get _shown {
     final q = _q.trim().toLowerCase();
     return _all.where((p) {
+      if (_filter == 'empty' && (!p.active || p.stock>0)) return false;
       if (_filter == 'low' && !p.isLow) return false;
       if (_filter == 'hidden' && (p.visibleOnWeb || !p.active)) return false;
       if (_filter == 'inactive' && p.active) return false;
@@ -199,7 +201,9 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(children: [
-            for (final f in const [('all', 'Sab'), ('low', 'Low stock'), ('hidden', 'Website pe hidden'), ('inactive', 'Band')])
+            TextButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ShopOperations())),
+              icon:const Icon(Icons.move_to_inbox_outlined),label:const Text('Entries')),
+            for (final f in const [('all', 'Sab'), ('empty','Out of stock'), ('low', 'Low stock'), ('hidden', 'Website pe hidden'), ('inactive', 'Band')])
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: ChoiceChip(
@@ -241,10 +245,8 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                                 return Card(
                                   child: ListTile(
                                     onTap: () => _openForm(p),
-                                    leading: CircleAvatar(
-                                      foregroundImage: (p.imageUrl ?? '').startsWith('https://') ? NetworkImage(p.imageUrl!) : null,
-                                      backgroundColor: p.isLow ? const Color(0xffffebea) : const Color(0xffdfecff),
-                                      child: Icon(p.isLow ? Icons.warning_amber_rounded : Icons.inventory_2_outlined,color:p.isLow?kRed:kBlue)),
+                                    leading: IconButton(tooltip:'Generate / print barcode',icon:const Icon(Icons.qr_code_2),
+                                      onPressed:()=>barcodeLabel(context,p)),
 
                                     title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                                     subtitle: Text(p.isLow && p.active

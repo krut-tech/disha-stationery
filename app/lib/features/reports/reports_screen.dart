@@ -139,6 +139,8 @@ class _ReportsScreenState extends State<ReportsScreen> with ShopWatch<ReportsScr
         ]))),
       _card('BIKRI', [
         _kv('Kul bikri', money(sale), bold: true, color: kBlue),
+        _kv('Refunds',money(numD(b['refunds']))),
+        _kv('Sales after refunds',money(sale-numD(b['refunds']))),
         _kv('Bills', '$cnt'),
         _kv('GST bills ki bikri', money(numD(b['gst_sale']))),
         _kv('Non-GST bills ki bikri', money(numD(b['non_gst_sale']))),
@@ -149,7 +151,7 @@ class _ReportsScreenState extends State<ReportsScreen> with ShopWatch<ReportsScr
         _kv('Kul mila', money(paid), bold: true),
         _kv('Udhar diya (is period me)', money(r2(sale - paid)), color: kRed),
       ]),
-      _card('KHARCHA AUR MUNAFA (andaaza)', [
+      _card('MUNAFA · BEFORE RETURNS (estimate)', [
         _kv('Kharcha', money(exp), color: kRed),
         _kv('Munafa (bina kharcha)', tWithCost > 0 ? money(profit) : '—'),
         _kv('Munafa (kharcha ghata ke)', tWithCost > 0 ? money(profit - exp) : '—', bold: true),

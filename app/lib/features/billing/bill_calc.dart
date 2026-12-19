@@ -117,6 +117,7 @@ String payModeLabel(String? m) {
 }
 
 String paymentText(BillFull b) {
+  if (b.bill.upiPart>0) return b.bill.splitLabel;
   if (b.bill.collected > b.bill.paid) return 'Khata updated (oldest dues first)';
   final mode = payModeLabel(b.bill.mode);
   if (b.bill.due > 0 && b.bill.paid > 0) return 'Part ${mode.isEmpty ? 'paid' : mode}, rest on Udhar';

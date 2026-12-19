@@ -73,9 +73,10 @@ class _PinSetScreenState extends State<PinSetScreen> {
 
 /// Ask for the existing PIN. 5 wrong tries log the user out.
 class PinLockScreen extends StatelessWidget {
-  const PinLockScreen({super.key, required this.onUnlocked, required this.onForgot, this.title = 'PIN daalo'});
+  const PinLockScreen({super.key, required this.onUnlocked, required this.onForgot, this.biometric=false,this.title = 'PIN daalo'});
   final VoidCallback onUnlocked;
   final VoidCallback onForgot;
+  final bool biometric;
   final String title;
 
   Future<void> _confirmForgot(BuildContext context) async {
@@ -121,6 +122,11 @@ class PinLockScreen extends StatelessWidget {
                   return 'Galat PIN. ${r.left} try bache';
                 }),
                 const SizedBox(height: 16),
+                if(biometric)FutureBuilder<bool>(future:PinStore.biometricEnabled(),builder:(_,s)=>
+                  s.data!=true?const SizedBox.shrink():OutlinedButton.icon(icon:const Icon(Icons.fingerprint),
+                    label:const Text('Biometric unlock'),onPressed:()async{
+                      if(await PinStore.authenticateBio() && context.mounted)onUnlocked();
+                    })),
                 TextButton(onPressed: () => _confirmForgot(context), child: const Text('PIN bhool gaye?')),
               ]),
             ),
