@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import 'package:flutter/services.dart';
 import '../../core/theme.dart';
 import '../../data/bill_models.dart';
@@ -34,7 +35,7 @@ class OrdersScreen extends StatefulWidget {
 }
 
 class _OrdersScreenState extends State<OrdersScreen> {
-  static const _filters = ['New', 'Packed', 'Shipped', 'Delivered', 'Cancelled'];
+  static const _filters = ['New', 'Packed', 'Shipped', 'Delivered', 'Cancelled', 'Return requested', 'Returned'];
   String? _status = 'New'; // null = all
   List<OrderRow> _rows = [];
   bool _loading = true;
@@ -159,6 +160,7 @@ class OrderDetailScreen extends StatefulWidget {
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
   late String _status = widget.order.status;
   List<OrderItem> _items = [];
+  List _history = [];
   bool _loading = true;
   bool _busy = false;
   bool _changed = false;
@@ -172,10 +174,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   Future<void> _load() async {
     try {
-      final r = await OpsRepo.orderItems(widget.order.id);
+      final (r, history) = await (
+        OpsRepo.orderItems(widget.order.id),
+        Supabase.instance.client.from('order_history').select('status,changed_at').eq('order_id',widget.order.id).order('id').then((rows) => rows),
+      ).wait;
       if (!mounted) return;
       setState(() {
         _items = r;
+        _history = history;
+        _err = null;
         _loading = false;
       });
     } catch (e) {
@@ -195,21 +202,25 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         return ['Shipped', 'Cancelled'];
       case 'Shipped':
         return ['Delivered'];
+      case 'Delivered':
+        return ['Return requested'];
+      case 'Return requested':
+        return ['Returned'];
       default:
         return [];
     }
   }
 
   Future<void> _set(String s) async {
-    if (s == 'Cancelled') {
+    if (s == 'Cancelled' || s == 'Returned') {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Order cancel karein?'),
-          content: const Text('Cancel karne se stock wapas jud jayega.'),
+          title: Text(s == 'Returned' ? 'All items received back?' : 'Order cancel karein?'),
+          content: const Text('Stock wapas jud jayega. Refund alag se record karein.'),
           actions: [
             TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Nahi')),
-            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Haan, cancel')),
+            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Confirm')),
           ],
         ),
       );
@@ -224,6 +235,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         _busy = false;
         _changed = true;
       });
+      _load();
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -306,8 +318,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             label: const Text('Parcel slip copy karo'),
           ),
           const SizedBox(height: 8),
+          for (final event in _history)
+            ListTile(dense:true, leading: const Icon(Icons.history),title: Text(event['status']),
+              subtitle: Text(fmtDateTime(DateTime.parse(event['changed_at'])))),
           if (_next.isEmpty)
-            Center(child: Text(_status == 'Delivered' ? 'Order deliver ho chuka' : 'Order cancel ho chuka', style: const TextStyle(color: Color(0xFF6B7688))))
+            Center(child: Text(_status == 'Returned' ? 'Items returned to stock' : _status, style: const TextStyle(color: Color(0xFF6B7688))))
           else
             for (final s in _next)
               Padding(

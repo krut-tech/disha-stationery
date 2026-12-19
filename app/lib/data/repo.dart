@@ -1,8 +1,9 @@
-import 'dart:math';
+
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models.dart';
+import 'bill_queue.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
 
@@ -13,11 +14,9 @@ class Repo {
   Repo._();
 
   static Future<Map<String, dynamic>?> myProfile() async {
-    final uid = _db.auth.currentUser?.id;
-    if (uid == null) return null;
-    return await _db.from('profiles').select().eq('id', uid).maybeSingle();
+    final result = await _db.rpc('counter_access');
+    return result == null ? null : Map<String,dynamic>.from(result);
   }
-
 
   static Future<List<Category>> categories() async {
     final r = await _db.from('categories').select().order('name');
@@ -41,8 +40,12 @@ class Repo {
   }
 
   static Future<List<Product>> products() async {
-    final r = await _db.from('products').select().order('name');
-    return r.map(Product.fromMap).toList();
+    final all = <Product>[];
+    for (var offset = 0; ; offset += 500) {
+      final rows = await _db.from('products').select().order('name').order('id').range(offset,offset+499);
+      all.addAll(rows.map(Product.fromMap));
+      if (rows.length < 500) return all;
+    }
   }
 
   static Future<void> saveProduct(Map<String, dynamic> data, {String? id}) async {
@@ -53,54 +56,22 @@ class Repo {
     }
   }
 
-  static Future<int> adjustStock(String productId, int delta, String reason) async {
-    final r = await _db.rpc('adjust_stock', params: {
-      'p_product': productId,
-      'p_delta': delta,
-      'p_reason': reason,
+  static Future<bool> adjustStock(Product p, int delta, String reason) async {
+    final r = await BillQueue.submit({
+      'p_kind':'stock',
+      'p_body':{'product':p.id,'name':p.name,'expected':p.stock,'delta':delta,'reason':reason},
     });
-    return (r as num).toInt();
+    return r != null;
   }
 
   static Future<DashData> dashboard() async {
-    final now = DateTime.now();
-    final start = DateTime(now.year, now.month, now.day).toUtc().toIso8601String();
-    final bills = await _db.from('bills').select('total,paid,payment_mode').gte('created_at', start);
-    double sale = 0, cash = 0, online = 0, udhar = 0;
-    for (final b in bills) {
-      final t = numD(b['total']);
-      final p = numD(b['paid']);
-      sale += t;
-      udhar += max(0.0, t - p);
-      if ('${b['payment_mode']}'.toLowerCase() == 'cash') {
-        cash += p;
-      } else {
-        online += p;
-      }
-    }
-    final orders = await _db.from('orders').select('id').eq('status', 'New');
-    final prods = await _db.from('products').select('stock,min_stock').eq('active', true);
-    var low = 0;
-    for (final p in prods) {
-      final s = (p['stock'] as num?) ?? 0;
-      final m = (p['min_stock'] as num?) ?? 0;
-      if (s <= m) low++;
-    }
-    final custs = await _db.from('customers').select('balance').gt('balance', 0);
-    double due = 0;
-    for (final c in custs) {
-      due += numD(c['balance']);
-    }
+    final d = await _db.rpc('shop_dashboard') as Map;
     return DashData(
-      bills: bills.length,
-      sale: sale,
-      cash: cash,
-      online: online,
-      udhar: udhar,
-      pendingOrders: orders.length,
-      lowStock: low,
-      totalDue: due,
-      dueCustomers: custs.length,
+      bills: numD(d['bills']).toInt(), sale: numD(d['sale']),
+      cash: numD(d['cash']), online: numD(d['online']), udhar: numD(d['udhar']),
+      pendingOrders: numD(d['orders']).toInt(), lowStock: numD(d['low']).toInt(),
+      totalDue: numD(d['due']), dueCustomers: numD(d['customers']).toInt(),
+      chart: (d['chart'] as List?) ?? [], overdue: numD(d['overdue']).toInt(),
     );
   }
 }

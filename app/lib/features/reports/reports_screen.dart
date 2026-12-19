@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'export.dart';
 import '../../core/theme.dart';
 import '../../data/bill_models.dart';
 import '../../data/models.dart' show numD;
@@ -45,7 +46,27 @@ class _ReportsScreenState extends State<ReportsScreen> {
     }
   }
 
+  int _request = 0;
+  bool _exporting = false;
+
+  Future<void> _export(String format) async {
+    final (a,b) = _range();
+    String date(DateTime time) => time.add(const Duration(hours:5,minutes:30)).toIso8601String().split('T').first;
+    final label = '${date(a)} to ${date(b.subtract(const Duration(days:1)))}';
+    setState(() => _exporting = true);
+    try {
+      if (await exportReport(_r!,label,format) && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Report saved')));
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errText(e))));
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
   Future<void> _load() async {
+    final request = ++_request;
     setState(() {
       _loading = true;
       _err = null;
@@ -53,13 +74,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
     try {
       final (a, b) = _range();
       final r = await OpsRepo.salesReport(a, b);
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
       setState(() {
         _r = r;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
       setState(() {
         _err = errText(e);
         _loading = false;
@@ -139,7 +160,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
           _kv('Kul GST', money(gst.fold<double>(0, (s, g) => s + numD(g['tax']))), bold: true),
         ],
       ]),
-      _card('TOP 5 ITEMS', [
+      _card('HSN • GST bills', [
+        for (final h in r['hsn']) ...[
+          _kv("${h['hsn']} · ${h['rate']}% · Qty ${h['qty']}",money(numD(h['taxable']))),
+          _kv('Tax',money(numD(h['tax']))),
+        ],
+      ]),
+      _card('TOP 10 ITEMS', [
         if (top.isEmpty) const Text('Koi bikri nahi'),
         for (final t in top) _kv('${t['name']}  × ${numD(t['qty']).round()}', money(numD(t['amount']))),
       ]),
@@ -149,7 +176,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Reports'), actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
+      appBar: AppBar(title: const Text('Reports'), actions: [
+        if (_exporting) const Center(child: CircularProgressIndicator())
+        else if (!_loading && _err == null && _r != null)
+          PopupMenuButton<String>(icon: const Icon(Icons.download),tooltip:'Export report',
+            onSelected: _export,itemBuilder: (_) => const [
+              PopupMenuItem(value:'pdf',child: Text('PDF')),
+              PopupMenuItem(value:'xlsx',child: Text('Excel (.xlsx)')),
+            ]),
+        IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+      ]),
       body: Column(children: [
         SizedBox(
           height: 52,

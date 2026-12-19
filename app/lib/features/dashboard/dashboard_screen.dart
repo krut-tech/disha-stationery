@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/fmt.dart';
 import '../../core/theme.dart';
@@ -15,12 +16,31 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   late Future<DashData> _f = Repo.dashboard();
 
+  Timer? timer;
+  bool refreshing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    timer = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (ModalRoute.of(context)?.isCurrent == true && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) _reload();
+    });
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    super.dispose();
+  }
+
   Future<void> _reload() async {
+    if (refreshing) return;
+    refreshing = true;
     final f = Repo.dashboard();
     setState(() => _f = f);
     try {
       await f;
-    } catch (_) {}
+    } catch (_) {} finally { refreshing = false; }
   }
 
   Widget _stat(String label, String value, Color bg) => Expanded(
@@ -58,6 +78,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       );
 
+  Widget _chart(List days) {
+    const colors = {'sale': kBlue,'profit': Color(0xff16836b),'expense': kRed};
+    final peak = [1.0, for (final day in days) for (final key in colors.keys) numD(day[key]).abs()]
+        .reduce((a,b) => a>b?a:b);
+    return Card(child: Padding(padding: const EdgeInsets.all(12), child: Column(children: [
+      const Text('7 days · refresh every minute'),
+      const Text('Sales / estimated gross profit (known costs) / expenses'),
+      for (final day in days)
+        Row(children: [
+          SizedBox(width: 50,child: Text(day['day'].toString().substring(5))),
+          for (final key in colors.keys)
+            Expanded(child: Padding(padding: const EdgeInsets.all(3),child: Column(children: [
+              FittedBox(child: Text(inr(numD(day[key])),style: TextStyle(color: colors[key]))),
+              LinearProgressIndicator(value: numD(day[key]).abs()/peak,color: colors[key]),
+            ]))),
+        ]),
+    ])));
+  }
+
   void _soon() => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ye feature agle step me aayega')));
 
   Future<void> _openUdhar() async {
@@ -72,7 +111,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: FutureBuilder<DashData>(
         future: _f,
         builder: (context, snap) {
-          if (snap.connectionState != ConnectionState.done) {
+          if (!snap.hasData && snap.connectionState != ConnectionState.done) {
             return ListView(children: const [SizedBox(height: 200), Center(child: CircularProgressIndicator())]);
           }
           if (snap.hasError) {
@@ -109,6 +148,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               _qa(Icons.menu_book_outlined, 'Udhar', kBlue, _openUdhar),
             ]),
             const SizedBox(height: 16),
+            if (d.chart.isNotEmpty) _chart(d.chart),
+            if (d.overdue > 0) ListTile(title: Text('${d.overdue} overdue accounts'),onTap: _openUdhar),
             const Text('Alerts', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             Card(

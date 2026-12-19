@@ -43,7 +43,7 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
 
   Future<void> _boot() async {
     final pinOn = await PinStore.isEnabled();
-    await Future<void>.delayed(const Duration(milliseconds: 1400));
+    if (!mounted) return;
     _pinOn = pinOn;
     _hadSession = _auth.currentSession != null;
     _locked = _pinOn && _hadSession;

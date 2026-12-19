@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'models.dart';
+import 'bill_queue.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
 
@@ -107,13 +108,14 @@ class OpsRepo {
     return r.map(Expense.fromMap).toList();
   }
 
-  static Future<void> addExpense({required DateTime date, required String category, required double amount, String? note}) async {
-    await _db.from('expenses').insert({
+  static Future<bool> addExpense({required DateTime date, required String category, required double amount, String? note}) async {
+    final result = await BillQueue.submit({'p_kind':'expense','p_body':{
       'spent_on': ymd(date),
       'category': category,
       'amount': amount,
       'note': (note == null || note.trim().isEmpty) ? null : note.trim(),
-    });
+    }});
+    return result != null;
   }
 
   static Future<void> deleteExpense(String id) async {

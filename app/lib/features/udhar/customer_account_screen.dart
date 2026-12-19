@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import 'package:flutter/services.dart';
 import '../../core/theme.dart';
 import '../../data/bill_models.dart';
@@ -18,14 +20,50 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
   late Future<(Customer, List<LedgerRow>)> _f = _load();
 
   Future<(Customer, List<LedgerRow>)> _load() async {
-    final c = await BillRepo.customer(widget.customerId);
-    final l = await BillRepo.ledger(widget.customerId);
-    return (c, l);
+    return (BillRepo.customer(widget.customerId), BillRepo.ledger(widget.customerId)).wait;
   }
 
   void _reload() => setState(() => _f = _load());
 
   void _msg(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
+
+  Future<void> _due(Customer c) async {
+    final date = await showDatePicker(context: context, initialDate: c.dueDate ?? DateTime.now(),
+        firstDate: DateTime(2000), lastDate: DateTime(2100));
+    if (date == null) return;
+    try {
+      await Supabase.instance.client.from('customers').update({
+        'due_date':date.toIso8601String().split('T').first,
+      }).eq('id',c.id).select('id').single();
+      if (mounted) _reload();
+    } catch (e) {
+      if (mounted) _msg(errText(e));
+    }
+  }
+
+  Future<void> _remind(Customer c) async {
+    var phone = (c.phone ?? '').replaceAll(RegExp('[^0-9]'), '');
+    if (phone.length == 10) phone = '91$phone';
+    if (phone.length < 11 || phone.length > 15) {
+      _msg('Check phone number and country code.');
+      return;
+    }
+    final due = c.dueDate == null ? '' : ' Due date: ${fmtDate(c.dueDate!)}.';
+    final text = 'Namaste ${c.name}, Disha Stationery par ${money(c.balance)} baaki hai.$due Agar payment ho gaya hai to please ignore karein.';
+    final ok = await showDialog<bool>(context: context,builder: (ctx) => AlertDialog(
+      title: Text('WhatsApp +$phone'),content: Text(text),actions:[
+        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx,true),child: const Text('Open draft')),
+      ]));
+    if (ok != true) return;
+    try {
+      if (!await launchUrl(Uri.https('wa.me','/$phone',{'text':text}),mode: LaunchMode.externalApplication)) {
+        throw StateError('Unavailable');
+      }
+    } catch (_) {
+      if (mounted) _msg('WhatsApp unavailable');
+    }
+  }
 
   Future<void> _receive(Customer c) async {
     final amount = TextEditingController(text: c.balance.toStringAsFixed(c.balance % 1 == 0 ? 0 : 2));
@@ -140,6 +178,11 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: ListView(padding: const EdgeInsets.all(16), children: [
+                if (c.balance>0) Wrap(children: [
+                  TextButton.icon(onPressed: () => _due(c),icon: const Icon(Icons.calendar_today),
+                    label: Text(c.dueDate == null ? 'Set due date' : 'Due ${fmtDate(c.dueDate!)}')),
+                  TextButton.icon(onPressed: () => _remind(c),icon: const Icon(Icons.message), label: const Text('WhatsApp reminder')),
+                ]),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(16),

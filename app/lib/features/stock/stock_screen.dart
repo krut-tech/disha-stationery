@@ -31,8 +31,7 @@ class _StockScreenState extends State<StockScreen> {
       _err = null;
     });
     try {
-      final p = await Repo.products();
-      final c = await Repo.categories();
+      final (p, c) = await (Repo.products(), Repo.categories()).wait;
       if (!mounted) return;
       setState(() {
         _all = p;
@@ -82,6 +81,7 @@ class _StockScreenState extends State<StockScreen> {
     var reason = 'Purchase';
     String? err;
     var busy = false;
+    var confirmed = false;
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -137,7 +137,7 @@ class _StockScreenState extends State<StockScreen> {
                         err = null;
                       });
                       try {
-                        await Repo.adjustStock(p.id, mode == 'add' ? n : -n, reason);
+                        confirmed = await Repo.adjustStock(p, mode == 'add' ? n : -n, reason);
                         if (ctx.mounted) Navigator.pop(ctx, true);
                       } catch (e) {
                         setS(() {
@@ -152,7 +152,13 @@ class _StockScreenState extends State<StockScreen> {
         ),
       ),
     );
-    if (ok == true) _load();
+    if (ok == true && mounted) {
+      if (confirmed) {
+        _load();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Stock pending. Check More > Sync.')));
+      }
+    }
   }
 
   @override
@@ -197,7 +203,7 @@ class _StockScreenState extends State<StockScreen> {
         Expanded(
           child: _loading
               ? const Center(child: CircularProgressIndicator())
-              : _err != null
+              : _err != null && _all.isEmpty
                   ? Center(
                       child: Padding(
                         padding: const EdgeInsets.all(24),
@@ -226,7 +232,9 @@ class _StockScreenState extends State<StockScreen> {
                                   child: ListTile(
                                     onTap: () => _openForm(p),
                                     title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                    subtitle: Text('$sub · GST ${p.gstRate.toStringAsFixed(0)}%'),
+                                    subtitle: Text(p.isLow && p.active
+                                      ? '$sub · Reorder ${p.minStock > 0 ? p.minStock * 2 - p.stock : 1} ${p.unit}'
+                                      : '$sub · GST ${p.gstRate}%'),
                                     trailing: InkWell(
                                       onTap: () => _adjust(p),
                                       borderRadius: BorderRadius.circular(10),

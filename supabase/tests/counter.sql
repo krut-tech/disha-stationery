@@ -1,0 +1,61 @@
+begin;
+do $$ begin
+ if current_database()<>'disha_test' then raise exception 'Use empty disha_test'; end if;
+end $$;
+insert into auth.users(id,email,email_confirmed_at,phone,phone_confirmed_at)
+values('00000000-0000-0000-0000-000000000001','test@example.invalid',now(),'001',now());
+insert into auth.sessions(id,user_id) select '00000000-0000-0000-0000-000000000002',id from auth.users;
+insert into profiles(id,role) select id,'staff' from auth.users;
+insert into customers(name,phone) values('Sample','001');
+insert into products(id,name,stock,min_stock,hsn,retail_price,purchase_price,gst_rate)
+values('00000000-0000-0000-0000-000000000003','Pen',10,3,'9608',118,50,18);
+set local request.jwt.claims='{"sub":"00000000-0000-0000-0000-000000000001","session_id":"00000000-0000-0000-0000-000000000002","aal":"aal1"}';
+set local role authenticated;
+do $$
+declare
+ cart jsonb:='[{"product_id":"00000000-0000-0000-0000-000000000003","qty":1,"rate":118,"expected_price":118}]';
+ bid uuid; oid bigint; report jsonb;
+begin
+ assert counter_access()->>'role'='staff';
+ assert (select count(*) from shop_devices())=1;
+ bid:=save_bill(null,true,cart,118,'cash','retail','Buyer','retry');
+ assert bid=save_bill(null,true,cart,118,'cash','retail','Buyer','retry');
+ assert (select stock from products)=9;
+ report:=sales_report(now()-interval '1 day',now()+interval '1 day');
+ assert report#>>'{hsn,0,hsn}'='9608';
+ assert (report#>>'{hsn,0,tax}')::numeric=18;
+ assert (shop_dashboard()->>'sale')::numeric=118;
+ assert jsonb_array_length(shop_dashboard()->'chart')=7;
+ oid:=create_order('{"street":"Test","state":"Gujarat"}','cash',cart);
+ perform set_order_status(oid,'Packed');
+ perform set_order_status(oid,'Shipped');
+ perform set_order_status(oid,'Delivered');
+ perform set_order_status(oid,'Return requested');
+ perform set_order_status(oid,'Returned');
+ assert (select count(*) from order_history)=6;
+ assert (select stock from products)=9;
+ perform counter_change('stock','stock','{"product":"00000000-0000-0000-0000-000000000003","expected":9,"delta":2,"reason":"test"}');
+ perform counter_change('stock','stock','{}');
+ assert (select stock from products)=11;
+ perform counter_change('exp','expense','{"category":"Test","spent_on":"2026-01-01","amount":50}');
+ assert (select count(*) from expenses)=1;
+ assert counter_change('discard','discard','{}')='discarded';
+end $$;
+reset role;
+update profiles set features='{}';
+set local role authenticated;
+do $$ begin
+ assert not allowed('stock');
+ assert (select count(*) from products)=0;
+ begin
+  perform adjust_stock('00000000-0000-0000-0000-000000000003',1,'test');
+  raise exception using errcode='XX000',message='permission failure';
+ exception when sqlstate 'P0001' then null; end;
+end $$;
+reset role;
+insert into auth.mfa_factors(id,user_id,status,factor_type) select gen_random_uuid(),id,'verified','totp' from auth.users;
+do $$ begin
+ assert not is_staff();
+ assert counter_access() ? 'challenge';
+end $$;
+rollback;

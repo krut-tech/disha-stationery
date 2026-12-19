@@ -1,0 +1,33 @@
+name: Counter checks
+on:
+  push:
+    branches: [fix/shop-operations]
+permissions:
+  contents: read
+jobs:
+  counter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Start disposable PostgreSQL
+        run: |
+          sudo systemctl start postgresql
+          sudo -u postgres createdb disha_test
+          for sql in tests/fixture schema rules phase2_staff phase3_billing bill_price_type phase4_operations phase5_counter tests/permissions tests/counter; do
+            sudo -u postgres psql -X -v ON_ERROR_STOP=1 disha_test < "supabase/$sql.sql"
+          done
+      - name: Install Flutter stable
+        if: always()
+        run: |
+          git clone --depth 1 --branch stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Compile app and run tests
+        if: always()
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter test
+          flutter analyze --no-fatal-infos --no-fatal-warnings

@@ -100,7 +100,7 @@ class _UdharScreenState extends State<UdharScreen> {
                             return Card(
                               child: ListTile(
                                 title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                subtitle: Text([if (c.phone != null) c.phone!, if (c.wholesale) 'Wholesale'].join(' · ')),
+                                subtitle: Text([if (c.dueDate != null && c.balance > 0) 'Due ${fmtDate(c.dueDate!)}', if (c.phone != null) c.phone!, if (c.wholesale) 'Wholesale'].join(' · ')),
                                 trailing: Text(
                                   c.balance > 0 ? money(c.balance) : 'Clear',
                                   style: TextStyle(fontWeight: FontWeight.w800, color: c.balance > 0 ? kRed : const Color(0xFF16A34A)),

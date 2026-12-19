@@ -31,6 +31,7 @@ class Customer {
     required this.name,
     this.phone,
     this.gstin,
+    this.dueDate,
     required this.wholesale,
     required this.creditLimit,
     required this.balance,
@@ -39,6 +40,7 @@ class Customer {
   final String name;
   final String? phone;
   final String? gstin;
+  final DateTime? dueDate;
   final bool wholesale;
   final double creditLimit;
   final double balance;
@@ -48,6 +50,7 @@ class Customer {
         name: m['name'] as String,
         phone: m['phone'] as String?,
         gstin: m['gstin'] as String?,
+        dueDate: DateTime.tryParse(m['due_date'] ?? ''),
         wholesale: (m['is_wholesale'] as bool? ?? false) && m['wholesale_status'] == 'approved',
         creditLimit: numD(m['credit_limit']),
         balance: numD(m['balance']),

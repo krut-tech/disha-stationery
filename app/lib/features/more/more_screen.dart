@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../auth/shop_security.dart';
+import 'sync_screen.dart';
 import '../../core/theme.dart';
 import '../billing/bills_screen.dart';
 import '../expenses/expenses_screen.dart';
@@ -95,7 +97,8 @@ class MoreScreen extends StatelessWidget {
         _tile(context, Icons.storefront_outlined, 'Shop info', () => _push(context, const ShopProfileScreen())),
         _tile(context, Icons.group_outlined, 'Users', () => _push(context, const UsersScreen())),
         _tile(context, Icons.settings_outlined, 'Settings', () => _push(context, SettingsScreen(onPinChanged: onPinChanged))),
-        _tile(context, Icons.cloud_sync_outlined, 'Sync', null),
+        _tile(context, Icons.cloud_sync_outlined, 'Sync', () => _push(context,const SyncScreen())),
+        _tile(context, Icons.security, 'Security', () => _push(context,const ShopSecurity())),
         _tile(context, Icons.shield_outlined, 'Backup', null),
       ]),
     ]);

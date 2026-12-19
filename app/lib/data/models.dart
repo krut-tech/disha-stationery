@@ -83,6 +83,8 @@ class DashData {
     required this.lowStock,
     required this.totalDue,
     required this.dueCustomers,
+    required this.overdue,
+    required this.chart,
   });
   final int bills;
   final double sale;
@@ -93,4 +95,6 @@ class DashData {
   final int lowStock;
   final double totalDue;
   final int dueCustomers;
+  final int overdue;
+  final List chart;
 }

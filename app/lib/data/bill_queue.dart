@@ -3,31 +3,44 @@ import 'dart:math';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// A pending sale belongs to one shop login. A server-issued ID is the
-/// only confirmation. Replays keep the same request ID after a lost response.
+/// Only a successful server response confirms a queued counter action.
 class BillQueue {
   static const storage = FlutterSecureStorage();
   static SupabaseClient get db => Supabase.instance.client;
   static String get prefix => 'sale_${db.auth.currentUser!.id}_';
   static bool _sending = false;
+  static final conflicts = <String,String>{};
+  static bool _empty = false;
+  static String? _scope;
 
-  static Future<String?> submit(Map<String, dynamic> body) async {
-    if (_sending) throw StateError('Sync running. Please retry in a moment.');
+  static Future<Map<String,Map<String,dynamic>>> pending() async {
+    final scope = prefix;
+    final stored = await storage.readAll();
+    if (scope != prefix) throw StateError('Session changed');
+    return {for (final e in stored.entries)
+      if (e.key.startsWith(scope)) e.key:jsonDecode(e.value) as Map<String,dynamic>};
+  }
+
+  static Future<String?> submit(Map<String,dynamic> body) async {
+    if (_sending) throw StateError('Sync running. Try again in a moment.');
     _sending = true;
+    _empty = false;
     try {
       final rng = Random.secure();
       final id = base64Url.encode(List.generate(24, (_) => rng.nextInt(256)));
       final request = {...body, 'p_request': id};
       final key = '$prefix$id';
-      await storage.write(key: key, value: jsonEncode(request));
+      await storage.write(key:key,value:jsonEncode(request));
       try {
-        return await _send(key, request);
-      } on PostgrestException {
-        // A rejected transaction has no committed invoice.
-        await storage.delete(key: key);
-        rethrow;
+        return await _send(key,request);
+      } on PostgrestException catch (e) {
+        if (e.code == 'P0001' || e.code == '23514') {
+          await storage.delete(key:key);
+          rethrow;
+        }
+        conflicts[key] = e.message;
+        return null;
       } catch (_) {
-        // Unknown outcome. Retain the original request and retry safely.
         return null;
       }
     } finally {
@@ -35,33 +48,47 @@ class BillQueue {
     }
   }
 
-  static Future<String> _send(String key, Map<String, dynamic> request) async {
+  static Future<String> _send(String key, Map<String,dynamic> request) async {
     if (!key.startsWith(prefix)) throw StateError('Login changed');
-    final id = await db.rpc('save_bill', params: request) as String;
-    await storage.delete(key: key);
+    final rpc = request.containsKey('p_kind') ? 'counter_change' : 'save_bill';
+    final id = await db.rpc(rpc, params:request) as String;
+    await storage.delete(key:key);
+    conflicts.remove(key);
     return id;
   }
 
-  static Future<String?> sync() async {
-    if (_sending || db.auth.currentUser == null) return null;
+  static Future<String> discard(String key) async {
+    if (_sending || !key.startsWith(prefix)) throw StateError('Retry after sync');
     _sending = true;
     try {
-      final scope = prefix;
-      final pending = (await storage.readAll()).entries.where((e) => e.key.startsWith(scope));
+      return await _send(key,{'p_request':key.substring(prefix.length),'p_kind':'discard','p_body':{}});
+    } finally {
+      _sending = false;
+    }
+  }
+
+  static Future<String?> sync({bool manual=false}) async {
+    if (_sending || db.auth.currentUser == null) return null;
+    if (!manual && _scope == prefix && _empty) return '';
+    _sending = true;
+    try {
+      _scope = prefix;
+      final entries = await pending();
       var count = 0;
-      String? conflict;
-      for (final e in pending) {
+      for (final e in entries.entries) {
+        if (!manual && conflicts.containsKey(e.key)) continue;
         try {
-          await _send(e.key, jsonDecode(e.value) as Map<String, dynamic>);
+          await _send(e.key,e.value);
           count++;
-        } on PostgrestException catch (error) {
-          conflict ??= error.message;
+        } on PostgrestException catch (e2) {
+          conflicts[e.key] = e2.message;
         } catch (_) {
-          return 'Pending: ${pending.length - count}. Online aane par sync hoga.';
+          return 'Pending: ${entries.length-count}. Retry when online.';
         }
       }
-      if (conflict != null) return 'Pending: ${pending.length - count}. $conflict';
-      return count == 0 ? '' : '$count bill sync hue. Bills me dekhein.';
+      _empty = count == entries.length;
+      if (!_empty) return 'Pending: ${entries.length-count}. Check More > Sync.';
+      return count == 0 ? '' : '$count synced. Check history.';
     } finally {
       _sending = false;
     }

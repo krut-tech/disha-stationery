@@ -1,3 +1,6 @@
+import 'dart:async';
+import '../auth/shop_security.dart';
+import '../../data/bill_queue.dart';
 import "package:supabase_flutter/supabase_flutter.dart" show Supabase;
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
@@ -21,6 +24,28 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
+  final _visited = <int>{0};
+  Timer? _retry;
+
+  bool _can(String feature) => _profile?['role'] == 'owner' ||
+      ((_profile?['features'] as List?) ?? []).contains(feature);
+
+  @override
+  void dispose() {
+    _retry?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _sync() async {
+    try {
+      final result = await BillQueue.sync();
+      if (mounted && result != null && result.contains('synced') && _tab == 0) {
+        setState(() => _dashVer++);
+      }
+    } catch (_) {
+      // A manual retry and storage errors are visible under More > Sync.
+    }
+  }
   int _dashVer = 0;
   Map<String, dynamic>? _profile;
   bool _loading = true;
@@ -50,6 +75,11 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       setState(() {
         _profile = p;
+        _retry?.cancel();
+        if (p != null && p['challenge'] == null) {
+          _sync();
+          _retry = Timer.periodic(const Duration(seconds: 30), (_) => _sync());
+        }
         _loading = false;
       });
     } catch (e) {
@@ -65,6 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // Visiting Home again reloads the dashboard numbers (new key = fresh load).
   void _goTab(int i) => setState(() {
         if (i == 0 && _tab != 0) _dashVer++;
+        _visited.add(i);
         _tab = i;
       });
 
@@ -73,12 +104,20 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _pages() {
-    return IndexedStack(index: _tab, children: [
-      DashboardScreen(key: ValueKey(_dashVer), onGoTab: _goTab),
+    const requirements = ['', 'billing', 'stock', 'orders', ''];
+    final pages = <Widget>[
+      if (_tab == 0) DashboardScreen(key: ValueKey(_dashVer), onGoTab: _goTab) else const SizedBox.shrink(),
       const BillingScreen(),
       const StockScreen(),
       const OrdersScreen(),
       MoreScreen(onGoTab: _goTab, onPinChanged: widget.onPinChanged),
+    ];
+    return IndexedStack(index: _tab, children: [
+      for (var i = 0; i < pages.length; i++)
+        if (!_visited.contains(i)) const SizedBox.shrink()
+        else if (requirements[i].isNotEmpty && !_can(requirements[i]))
+          const Center(child: Text('Ask the owner for access to this feature.'))
+        else ExcludeFocus(excluding: i != _tab, child: pages[i]),
     ]);
   }
 
@@ -95,6 +134,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ]),
         ),
       );
+    }
+    if (_profile?['challenge'] != null) {
+      return ShopSecurity(factor: _profile!['challenge'], onVerified: _loadProfile);
     }
     if (_profile == null) return _AccessPending(onReload: _loadProfile);
     return LayoutBuilder(builder: (ctx, c) {
@@ -125,6 +167,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final phone = MediaQuery.of(context).size.width < 700;
+    if (_profile?['challenge'] != null) return _body();
     return Scaffold(
       appBar: AppBar(
         title: const Row(children: [

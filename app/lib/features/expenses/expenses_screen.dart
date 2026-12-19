@@ -62,6 +62,9 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
       builder: (_) => const _AddExpense(),
     );
     if (done == true) _load();
+    if (done == false && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Expense pending. Check More > Sync.')));
+    }
   }
 
   Future<void> _delete(Expense e) async {
@@ -175,8 +178,8 @@ class _AddExpenseState extends State<_AddExpense> {
       _err = null;
     });
     try {
-      await OpsRepo.addExpense(date: _date, category: _cat, amount: r2(a), note: _note.text);
-      if (mounted) Navigator.of(context).pop(true);
+      final confirmed = await OpsRepo.addExpense(date: _date, category: _cat, amount: r2(a), note: _note.text);
+      if (mounted) Navigator.of(context).pop(confirmed);
     } catch (e) {
       if (!mounted) return;
       setState(() {

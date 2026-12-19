@@ -1,4 +1,4 @@
-import 'dart:async';
+import 'package:flutter/services.dart';
 import '../../data/bill_queue.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
@@ -21,7 +21,7 @@ class BillingScreen extends StatefulWidget {
 }
 
 class _BillingScreenState extends State<BillingScreen> {
-  Timer? _timer;
+  final _byBarcode = <String, Product>{};
   String _syncMessage = '';
 
   Future<void> _sync() async {
@@ -29,7 +29,7 @@ class _BillingScreenState extends State<BillingScreen> {
       final message = await BillQueue.sync();
       if (!mounted || message == null) return;
       if (message != _syncMessage) setState(() => _syncMessage = message);
-      if (message.contains('bill sync hue')) await _load();
+      if (message.contains('synced')) await _load();
     } catch (_) {
       if (mounted) setState(() => _syncMessage = 'Device storage check karein. Sync unavailable.');
     }
@@ -50,7 +50,7 @@ class _BillingScreenState extends State<BillingScreen> {
     super.initState();
     _d.addListener(_rebuild);
     _sync();
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _sync());
+
     _load();
   }
 
@@ -60,7 +60,7 @@ class _BillingScreenState extends State<BillingScreen> {
 
   @override
   void dispose() {
-    _timer?.cancel();
+
     _d.removeListener(_rebuild);
     _d.dispose();
     _search.dispose();
@@ -74,12 +74,15 @@ class _BillingScreenState extends State<BillingScreen> {
       _err = null;
     });
     try {
-      final p = await Repo.products();
-      final cats = await Repo.categories();
+      final (p, cats) = await (Repo.products(), Repo.categories()).wait;
       if (!mounted) return;
       setState(() {
         _prods = p.where((x) => x.active).toList();
         _cats = cats;
+        _byBarcode.clear();
+        for (final item in _prods) {
+          if (item.barcode != null) _byBarcode[item.barcode!] = item;
+        }
         if (_catId != null && _catId != '_none' && !cats.any((c) => c.id == _catId)) _catId = null;
         _loading = false;
       });
@@ -102,9 +105,13 @@ class _BillingScreenState extends State<BillingScreen> {
   void _onSearchSubmit(String v) {
     final code = v.trim();
     if (code.isEmpty) return;
-    final hit = _prods.where((p) => p.barcode != null && p.barcode == code).toList();
-    if (hit.length == 1) {
-      _msg(_d.add(hit.first));
+    final hit = _byBarcode[code];
+    if (hit != null) {
+      if (!_d.gst && hit.gstRate > 0) {
+        _msg('Pehle GST bill select karo');
+        return;
+      }
+      _msg(_d.add(hit));
       _search.clear();
       setState(() => _q = '');
     }
@@ -268,7 +275,16 @@ class _BillingScreenState extends State<BillingScreen> {
   @override
   Widget build(BuildContext context) {
     final n = _d.cart.length;
-    return Column(children: [
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.f2): _focus.requestFocus,
+        const SingleActivator(LogicalKeyboardKey.f4): _pickCustomer,
+        const SingleActivator(LogicalKeyboardKey.f8): () { if (n > 0) _review(); },
+        const SingleActivator(LogicalKeyboardKey.f9): _confirmClear,
+      },
+      child: Focus(autofocus: true, child: Column(children: [
+      if (MediaQuery.sizeOf(context).width >= 760)
+        const Text('F2 Search    F4 Customer    F8 Review    F9 Clear'),
       if (_syncMessage.isNotEmpty || _err != null)
         TextButton.icon(onPressed: () { _sync(); _load(); }, icon: const Icon(Icons.sync),
           label: Text([if (_err != null) 'Last loaded stock · Retry', _syncMessage].join(' '))),
@@ -365,6 +381,6 @@ class _BillingScreenState extends State<BillingScreen> {
           ),
         ]),
       ),
-    ]);
+    ])));
   }
 }
