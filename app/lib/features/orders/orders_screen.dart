@@ -1,0 +1,313 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../core/theme.dart';
+import '../../data/bill_models.dart';
+import '../../data/ops_repo.dart';
+import '../../data/repo.dart' show errText;
+
+Color orderColor(String s) {
+  switch (s) {
+    case 'New':
+      return const Color(0xFFE8730C);
+    case 'Packed':
+      return const Color(0xFF2F7DE1);
+    case 'Shipped':
+      return const Color(0xFF7C5CFF);
+    case 'Delivered':
+      return const Color(0xFF2E9E6B);
+    default:
+      return const Color(0xFF9AA5B8);
+  }
+}
+
+Widget statusPill(String s) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(color: orderColor(s).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
+      child: Text(s, style: TextStyle(color: orderColor(s), fontWeight: FontWeight.w800, fontSize: 12)),
+    );
+
+/// Website orders. Tab on Home.
+class OrdersScreen extends StatefulWidget {
+  const OrdersScreen({super.key});
+  @override
+  State<OrdersScreen> createState() => _OrdersScreenState();
+}
+
+class _OrdersScreenState extends State<OrdersScreen> {
+  static const _filters = ['New', 'Packed', 'Shipped', 'Delivered', 'Cancelled'];
+  String? _status = 'New'; // null = all
+  List<OrderRow> _rows = [];
+  bool _loading = true;
+  String? _err;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _err = null;
+    });
+    try {
+      final r = await OpsRepo.orders(status: _status);
+      if (!mounted) return;
+      setState(() {
+        _rows = r;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _err = errText(e);
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _open(OrderRow o) async {
+    final changed = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => OrderDetailScreen(order: o)));
+    if (changed == true) _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 4, 4),
+        child: Row(children: [
+          Expanded(
+            child: SizedBox(
+              height: 40,
+              child: ListView(scrollDirection: Axis.horizontal, children: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 6),
+                  child: ChoiceChip(label: const Text('Sab'), selected: _status == null, onSelected: (_) {
+                    setState(() => _status = null);
+                    _load();
+                  }),
+                ),
+                for (final f in _filters)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: ChoiceChip(label: Text(f), selected: _status == f, onSelected: (_) {
+                      setState(() => _status = f);
+                      _load();
+                    }),
+                  ),
+              ]),
+            ),
+          ),
+          IconButton(tooltip: 'Refresh', onPressed: _load, icon: const Icon(Icons.refresh)),
+        ]),
+      ),
+      Expanded(
+        child: () {
+          if (_loading) return const Center(child: CircularProgressIndicator());
+          if (_err != null) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: const TextStyle(color: kRed))));
+          if (_rows.isEmpty) return const Center(child: Text('Koi order nahi'));
+          return RefreshIndicator(
+            onRefresh: _load,
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+              itemCount: _rows.length,
+              itemBuilder: (_, i) {
+                final o = _rows[i];
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  child: ListTile(
+                    onTap: () => _open(o),
+                    title: Text('Order #${o.id} · ${o.custName ?? 'Customer'}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                    subtitle: Text('${fmtDateTime(o.createdAt)}${o.paymentMode != null ? ' · ${o.paymentMode}' : ''}'),
+                    trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Text(money(o.total), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      const SizedBox(height: 4),
+                      statusPill(o.status),
+                    ]),
+                  ),
+                );
+              },
+            ),
+          );
+        }(),
+      ),
+    ]);
+  }
+}
+
+class OrderDetailScreen extends StatefulWidget {
+  const OrderDetailScreen({super.key, required this.order});
+  final OrderRow order;
+  @override
+  State<OrderDetailScreen> createState() => _OrderDetailScreenState();
+}
+
+class _OrderDetailScreenState extends State<OrderDetailScreen> {
+  late String _status = widget.order.status;
+  List<OrderItem> _items = [];
+  bool _loading = true;
+  bool _busy = false;
+  bool _changed = false;
+  String? _err;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await OpsRepo.orderItems(widget.order.id);
+      if (!mounted) return;
+      setState(() {
+        _items = r;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _err = errText(e);
+        _loading = false;
+      });
+    }
+  }
+
+  List<String> get _next {
+    switch (_status) {
+      case 'New':
+        return ['Packed', 'Cancelled'];
+      case 'Packed':
+        return ['Shipped', 'Cancelled'];
+      case 'Shipped':
+        return ['Delivered'];
+      default:
+        return [];
+    }
+  }
+
+  Future<void> _set(String s) async {
+    if (s == 'Cancelled') {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Order cancel karein?'),
+          content: const Text('Cancel karne se stock wapas jud jayega.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Nahi')),
+            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Haan, cancel')),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    setState(() => _busy = true);
+    try {
+      await OpsRepo.setOrderStatus(widget.order.id, s);
+      if (!mounted) return;
+      setState(() {
+        _status = s;
+        _busy = false;
+        _changed = true;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Nahi hua: ${errText(e)}')));
+    }
+  }
+
+  String _slip() {
+    final o = widget.order;
+    final w = StringBuffer();
+    w.writeln('Order #${o.id}');
+    w.writeln('To: ${o.custName ?? ''}${o.custPhone != null ? ' (${o.custPhone})' : ''}');
+    for (final l in o.addressLines) {
+      w.writeln(l);
+    }
+    w.writeln('Amount: ${money(o.total)}${o.paymentMode != null ? ' (${o.paymentMode})' : ''}');
+    return w.toString();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final o = widget.order;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) Navigator.of(context).pop(_changed);
+      },
+      child: Scaffold(
+        appBar: AppBar(title: Text('Order #${o.id}')),
+        body: ListView(padding: const EdgeInsets.all(16), children: [
+          Row(children: [statusPill(_status), const Spacer(), Text(fmtDateTime(o.createdAt), style: const TextStyle(color: Color(0xFF6B7688)))]),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('CUSTOMER AUR ADDRESS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: Color(0xFF6B7688))),
+                const SizedBox(height: 6),
+                Text(o.custName ?? 'Customer', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                if (o.custPhone != null) Text(o.custPhone!),
+                const SizedBox(height: 6),
+                if (o.addressLines.isEmpty) const Text('Address nahi mila') else for (final l in o.addressLines) Text(l),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('ITEMS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: Color(0xFF6B7688))),
+                const SizedBox(height: 6),
+                if (_loading) const Center(child: CircularProgressIndicator()),
+                if (_err != null) Text(_err!, style: const TextStyle(color: kRed)),
+                for (final i in _items)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(children: [
+                      Expanded(child: Text('${i.name}  × ${i.qty}')),
+                      Text(money(i.amount), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ]),
+                  ),
+                const Divider(),
+                Row(children: [
+                  const Text('Total', style: TextStyle(fontWeight: FontWeight.w800)),
+                  const Spacer(),
+                  Text(money(o.total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: kBlue)),
+                ]),
+                if (o.paymentMode != null) Text('Payment: ${o.paymentMode}', style: const TextStyle(color: Color(0xFF6B7688))),
+              ]),
+            ),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: _slip()));
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Parcel slip copy ho gayi')));
+            },
+            icon: const Icon(Icons.copy),
+            label: const Text('Parcel slip copy karo'),
+          ),
+          const SizedBox(height: 8),
+          if (_next.isEmpty)
+            Center(child: Text(_status == 'Delivered' ? 'Order deliver ho chuka' : 'Order cancel ho chuka', style: const TextStyle(color: Color(0xFF6B7688))))
+          else
+            for (final s in _next)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: FilledButton(
+                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), backgroundColor: s == 'Cancelled' ? kRed : kBlue),
+                  onPressed: _busy ? null : () => _set(s),
+                  child: Text(s == 'Cancelled' ? 'Order cancel karo' : 'Mark as $s'),
+                ),
+              ),
+        ]),
+      ),
+    );
+  }
+}
