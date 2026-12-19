@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../billing/bills_screen.dart';
+import '../expenses/expenses_screen.dart';
 import '../home/settings_screen.dart';
+import '../reports/reports_screen.dart';
 import '../stock/categories_screen.dart';
 import '../udhar/udhar_screen.dart';
+import '../users/users_screen.dart';
 import 'shop_profile_screen.dart';
 
 class ComingSoon extends StatelessWidget {
@@ -83,18 +86,20 @@ class MoreScreen extends StatelessWidget {
         _tile(context, Icons.document_scanner_outlined, 'Scan bill', null),
       ]),
       _group('REPORT AUR HISAB', [
-        _tile(context, Icons.bar_chart, 'Reports', null),
-        _tile(context, Icons.percent, 'GST', null),
-        _tile(context, Icons.payments_outlined, 'Kharcha', null),
+        _tile(context, Icons.bar_chart, 'Reports', () => _push(context, const ReportsScreen())),
+        _tile(context, Icons.percent, 'GST', () => _push(context, const ReportsScreen())),
+        _tile(context, Icons.payments_outlined, 'Kharcha', () => _push(context, const ExpensesScreen())),
         _tile(context, Icons.shopping_cart_outlined, 'Orders', () => onGoTab(3)),
       ]),
       _group('SETTINGS', [
         _tile(context, Icons.storefront_outlined, 'Shop info', () => _push(context, const ShopProfileScreen())),
-        _tile(context, Icons.group_outlined, 'Users', null),
-        _tile(context, Icons.settings_outlined, 'Settings', () => _push(context, SettingsScreen(onPinChanged: onPinChanged))),
+        _tile(context, Icons.group_outlined, 'Users', () => _push(context, const UsersScreen())),
+        _tile(context, Icons.settings_outlined, 'Settings', () => _push(context, SettingsScreen(onPinChanged: widget_pin(onPinChanged)))),
         _tile(context, Icons.cloud_sync_outlined, 'Sync', null),
         _tile(context, Icons.shield_outlined, 'Backup', null),
       ]),
     ]);
   }
 }
+
+VoidCallback widget_pin(VoidCallback cb) => cb;

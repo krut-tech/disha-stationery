@@ -1,0 +1,177 @@
+import 'package:flutter/material.dart';
+import '../../core/theme.dart';
+import '../../data/bill_models.dart';
+import '../../data/models.dart' show numD;
+import '../../data/ops_repo.dart';
+import '../../data/repo.dart' show errText;
+
+/// Sales, collection, GST and approximate profit for a period (India time).
+class ReportsScreen extends StatefulWidget {
+  const ReportsScreen({super.key});
+  @override
+  State<ReportsScreen> createState() => _ReportsScreenState();
+}
+
+class _ReportsScreenState extends State<ReportsScreen> {
+  static const _periods = ['Aaj', 'Kal', '7 din', 'Is mahine', 'Pichla mahina'];
+  int _p = 0;
+  Map<String, dynamic>? _r;
+  bool _loading = true;
+  String? _err;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  // Midnight in India (UTC+5:30), expressed as a UTC instant.
+  DateTime _istMidnight(int y, int m, int d) => DateTime.utc(y, m, d).subtract(const Duration(hours: 5, minutes: 30));
+
+  (DateTime, DateTime) _range() {
+    final w = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30)); // wall clock in IST
+    final today = _istMidnight(w.year, w.month, w.day);
+    switch (_p) {
+      case 0:
+        return (today, today.add(const Duration(days: 1)));
+      case 1:
+        return (today.subtract(const Duration(days: 1)), today);
+      case 2:
+        return (today.subtract(const Duration(days: 6)), today.add(const Duration(days: 1)));
+      case 3:
+        return (_istMidnight(w.year, w.month, 1), _istMidnight(w.year, w.month + 1, 1));
+      default:
+        return (_istMidnight(w.year, w.month - 1, 1), _istMidnight(w.year, w.month, 1));
+    }
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _err = null;
+    });
+    try {
+      final (a, b) = _range();
+      final r = await OpsRepo.salesReport(a, b);
+      if (!mounted) return;
+      setState(() {
+        _r = r;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _err = errText(e);
+        _loading = false;
+      });
+    }
+  }
+
+  Widget _kv(String k, String v, {bool bold = false, Color? color}) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(children: [
+          Expanded(child: Text(k, style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w500))),
+          Text(v, style: TextStyle(fontWeight: FontWeight.w800, color: color)),
+        ]),
+      );
+
+  Widget _card(String title, List<Widget> kids) => Card(
+        margin: const EdgeInsets.only(bottom: 10),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: Color(0xFF6B7688))),
+            const SizedBox(height: 6),
+            ...kids,
+          ]),
+        ),
+      );
+
+  Widget _body() {
+    final r = _r!;
+    final b = Map<String, dynamic>.from(r['bills'] as Map);
+    final it = Map<String, dynamic>.from(r['items'] as Map);
+    final gst = (r['gst'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    final top = (r['top'] as List).map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    final sale = numD(b['sale']);
+    final paid = numD(b['paid']);
+    final exp = numD(r['expenses']);
+    final tWithCost = numD(it['taxable_with_cost']);
+    final tAll = numD(it['taxable_all']);
+    final profit = tWithCost - numD(it['cost']);
+    final coverage = tAll <= 0 ? 0 : (tWithCost / tAll * 100);
+    final cnt = numD(b['count']).round();
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      _card('BIKRI', [
+        _kv('Kul bikri', money(sale), bold: true, color: kBlue),
+        _kv('Bills', '$cnt'),
+        _kv('GST bills ki bikri', money(numD(b['gst_sale']))),
+        _kv('Non-GST bills ki bikri', money(numD(b['non_gst_sale']))),
+      ]),
+      _card('PAISA MILA', [
+        _kv('Cash', money(numD(b['cash']))),
+        _kv('Online (UPI/Card/Bank)', money(numD(b['online']))),
+        _kv('Kul mila', money(paid), bold: true),
+        _kv('Udhar diya (is period me)', money(r2(sale - paid)), color: kRed),
+      ]),
+      _card('KHARCHA AUR MUNAFA (andaaza)', [
+        _kv('Kharcha', money(exp), color: kRed),
+        _kv('Munafa (bina kharcha)', tWithCost > 0 ? money(profit) : '—'),
+        _kv('Munafa (kharcha ghata ke)', tWithCost > 0 ? money(profit - exp) : '—', bold: true),
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            tWithCost > 0
+                ? 'Sirf un items ka jinki purchase price daali hai (${coverage.toStringAsFixed(0)}% bikri cover hui). Munafa GST ke bina, purchase price se nikala hai.'
+                : 'Purchase price daalne ke baad hi munafa dikhega.',
+            style: const TextStyle(fontSize: 12, color: Color(0xFF6B7688)),
+          ),
+        ),
+      ]),
+      _card('GST (sirf GST bills)', [
+        if (gst.isEmpty) const Text('Is period me GST bill nahi'),
+        for (final g in gst) ...[
+          _kv('${numD(g['rate']).toStringAsFixed(numD(g['rate']) % 1 == 0 ? 0 : 1)}% · taxable', money(numD(g['taxable']))),
+          _kv('   CGST + SGST', '${money(numD(g['tax']) / 2)} + ${money(numD(g['tax']) / 2)}'),
+        ],
+        if (gst.isNotEmpty) ...[
+          const Divider(),
+          _kv('Kul GST', money(gst.fold<double>(0, (s, g) => s + numD(g['tax']))), bold: true),
+        ],
+      ]),
+      _card('TOP 5 ITEMS', [
+        if (top.isEmpty) const Text('Koi bikri nahi'),
+        for (final t in top) _kv('${t['name']}  × ${numD(t['qty']).round()}', money(numD(t['amount']))),
+      ]),
+    ]);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Reports'), actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
+      body: Column(children: [
+        SizedBox(
+          height: 52,
+          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.fromLTRB(12, 8, 12, 4), children: [
+            for (var i = 0; i < _periods.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: ChoiceChip(label: Text(_periods[i]), selected: _p == i, onSelected: (_) {
+                  setState(() => _p = i);
+                  _load();
+                }),
+              ),
+          ]),
+        ),
+        Expanded(
+          child: () {
+            if (_loading) return const Center(child: CircularProgressIndicator());
+            if (_err != null) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: const TextStyle(color: kRed))));
+            return _body();
+          }(),
+        ),
+      ]),
+    );
+  }
+}
