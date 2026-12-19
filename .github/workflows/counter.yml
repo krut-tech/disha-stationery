@@ -58,3 +58,20 @@ jobs:
           path: app/build/windows/x64/runner/Release/
           if-no-files-found: error
           retention-days: 14
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Compile debug app for x86_64 emulators
+        working-directory: app
+        run: |
+          git clone --depth 1 --branch stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          export PATH="$RUNNER_TEMP/flutter/bin:$PATH"
+          flutter create --no-pub --platforms=android --project-name disha_app .
+          git restore -- lib pubspec.yaml
+          flutter pub get
+          dart run tool/brand.dart
+          flutter build apk --debug --target-platform android-x64

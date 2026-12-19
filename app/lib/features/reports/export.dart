@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 import 'package:excel/excel.dart' as xl;
 import 'package:file_picker/file_picker.dart';
@@ -59,12 +58,13 @@ Future<Uint8List> encodeReport(Map data) async {
 
 Future<bool> exportReport(Map data,String period,String format) async {
   final bytes = await compute(encodeReport, {...data,'period':period,'format':format});
-  final path = await FilePicker.platform.saveFile(
-    dialogTitle:'Save report',fileName:'Disha-${DateTime.now().millisecondsSinceEpoch}.$format',
-    type: FileType.custom, allowedExtensions:[format], bytes:bytes);
-  if (path == null) return false;
-  if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-    await File(path).writeAsBytes(bytes,flush:true);
-  }
-  return true;
+  final saved = await FilePicker.saveFile(
+    dialogTitle: 'Save report',
+    fileName: 'Disha-${DateTime.now().millisecondsSinceEpoch}.$format',
+    mimeType: format == 'pdf'
+        ? 'application/pdf'
+        : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    bytes: bytes,
+  );
+  return saved != null;
 }
