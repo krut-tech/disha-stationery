@@ -89,8 +89,9 @@ class _CustomerFormDialog extends StatefulWidget {
 class _CustomerFormDialogState extends State<_CustomerFormDialog> {
   late final _name = TextEditingController(text: widget.edit?.name ?? '');
   late final _phone = TextEditingController(text: widget.edit?.phone ?? '');
+  late final _address = TextEditingController(text: widget.edit?.address ?? '');
   late final _limit = TextEditingController(
-      text: (widget.edit?.creditLimit ?? 0) > 0 ? widget.edit!.creditLimit.toStringAsFixed(0) : '');
+      text: (widget.edit?.creditLimit ?? 0) > 0 ? widget.edit!.creditLimit.toString() : '');
   late bool _wholesale = widget.edit?.wholesale ?? false;
   bool _saving = false;
   String? _err;
@@ -99,6 +100,7 @@ class _CustomerFormDialogState extends State<_CustomerFormDialog> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _address.dispose();
     _limit.dispose();
     super.dispose();
   }
@@ -117,6 +119,7 @@ class _CustomerFormDialogState extends State<_CustomerFormDialog> {
         id: widget.edit?.id,
         name: _name.text,
         phone: _phone.text,
+        address: _address.text,
         creditLimit: double.tryParse(_limit.text.trim()) ?? 0,
         wholesale: _wholesale,
       );
@@ -139,6 +142,8 @@ class _CustomerFormDialogState extends State<_CustomerFormDialog> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Naam')),
           TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone (optional)')),
+          TextField(controller: _address, maxLines: 2, maxLength: 250,
+              decoration: const InputDecoration(labelText: 'Address (optional)')),
           TextField(
             controller: _limit,
             keyboardType: TextInputType.number,

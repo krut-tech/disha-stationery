@@ -10,8 +10,13 @@ class BillRepo {
   BillRepo._();
 
   static Future<List<Customer>> customers() async {
-    final r = await _db.from('customers').select().order('name');
-    return r.map(Customer.fromMap).toList();
+    final result = <Customer>[];
+    while (true) {
+      final page = await _db.from('customers').select().order('name').order('id')
+          .range(result.length, result.length + 499);
+      result.addAll(page.map(Customer.fromMap));
+      if (page.length < 500) return result;
+    }
   }
 
   static Future<Customer> customer(String id) async {
@@ -23,12 +28,14 @@ class BillRepo {
     String? id,
     required String name,
     String? phone,
+    String? address,
     required double creditLimit,
     required bool wholesale,
   }) async {
     final data = <String, dynamic>{
       'name': name.trim(),
       'phone': (phone == null || phone.trim().isEmpty) ? null : phone.trim(),
+      if (address != null) 'address': address.trim().isEmpty ? null : address.trim(),
       'credit_limit': creditLimit,
       'is_wholesale': wholesale,
       'wholesale_status': wholesale ? 'approved' : 'none',
@@ -86,12 +93,16 @@ class BillRepo {
 
   /// Oldest first.
   static Future<List<LedgerRow>> ledger(String customerId) async {
-    final r = await _db
-        .from('ledger')
-        .select('*, bills(bill_no)')
-        .eq('customer_id', customerId)
-        .order('created_at', ascending: true);
-    return r.map(LedgerRow.fromMap).toList();
+    final result = <LedgerRow>[];
+    while (true) {
+      // Bill and checkout payment share a timestamp. Show the bill first.
+      final page = await _db.from('ledger').select('*, bills(bill_no)')
+          .eq('customer_id', customerId)
+          .order('created_at', ascending: true).order('kind', ascending: true).order('id', ascending: true)
+          .range(result.length, result.length + 499);
+      result.addAll(page.map(LedgerRow.fromMap));
+      if (page.length < 500) return result;
+    }
   }
 
   static Future<double?> receivePayment(Customer customer, double amount, String mode, String? ref) async {

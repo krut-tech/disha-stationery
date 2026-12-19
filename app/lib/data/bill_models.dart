@@ -32,6 +32,7 @@ class Customer {
     this.phone,
     this.gstin,
     this.dueDate,
+    this.address,
     required this.wholesale,
     required this.creditLimit,
     required this.balance,
@@ -41,6 +42,7 @@ class Customer {
   final String? phone;
   final String? gstin;
   final DateTime? dueDate;
+  final String? address;
   final bool wholesale;
   final double creditLimit;
   final double balance;
@@ -50,6 +52,7 @@ class Customer {
         name: m['name'] as String,
         phone: m['phone'] as String?,
         gstin: m['gstin'] as String?,
+        address: m['address'] as String?,
         dueDate: DateTime.tryParse(m['due_date'] ?? ''),
         wholesale: (m['is_wholesale'] as bool? ?? false) && m['wholesale_status'] == 'approved',
         creditLimit: numD(m['credit_limit']),
@@ -175,7 +178,9 @@ class BillFull {
 }
 
 class LedgerRow {
-  LedgerRow({required this.kind, required this.amount, this.mode, this.reference, this.billNo, required this.createdAt});
+  LedgerRow({this.id, this.billId, required this.kind, required this.amount, this.mode, this.reference, this.billNo, required this.createdAt});
+  final String? id;
+  final String? billId;
   final String kind; // 'bill' or 'payment'
   final double amount;
   final String? mode;
@@ -184,6 +189,8 @@ class LedgerRow {
   final DateTime createdAt;
 
   factory LedgerRow.fromMap(Map<String, dynamic> m) => LedgerRow(
+        id: m['id'] as String?,
+        billId: m['bill_id'] as String?,
         kind: m['kind'] as String,
         amount: numD(m['amount']),
         mode: m['mode'] as String?,

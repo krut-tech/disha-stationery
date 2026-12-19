@@ -38,7 +38,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (refreshing) return;
     refreshing = true;
     final f = Repo.dashboard();
-    setState(() => _f = f);
+    setState(() { _f = f; });
     try {
       await f;
     } catch (_) {} finally { refreshing = false; }

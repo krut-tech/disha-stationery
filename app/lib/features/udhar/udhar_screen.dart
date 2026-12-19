@@ -5,6 +5,7 @@ import '../../data/bill_repo.dart';
 import '../../data/repo.dart' show errText;
 import 'customer_account_screen.dart';
 import 'customer_picker.dart';
+import 'khata_pdf.dart';
 
 /// Udhar khata: all customers with what they owe.
 class UdharScreen extends StatefulWidget {
@@ -19,7 +20,7 @@ class _UdharScreenState extends State<UdharScreen> {
   late bool _dueOnly = widget.dueOnly;
   String _q = '';
 
-  void _reload() => setState(() => _f = BillRepo.customers());
+  void _reload() => setState(() { _f = BillRepo.customers(); });
 
   Future<void> _open(Customer c) async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => CustomerAccountScreen(customerId: c.id)));
@@ -70,10 +71,15 @@ class _UdharScreenState extends State<UdharScreen> {
                   padding: const EdgeInsets.all(16),
                   width: double.infinity,
                   decoration: BoxDecoration(color: kRed, borderRadius: BorderRadius.circular(18)),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  child: Row(children: [
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('Total udhar baaki', style: TextStyle(color: Color(0xDDFFFFFF))),
                     Text(money(due), style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800)),
                     Text('${all.where((c) => c.balance > 0).length} customers', style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 12)),
+                    ])),
+                    IconButton(tooltip: 'All outstanding PDF', color: Colors.white,
+                      onPressed: () => exportKhata(context, KhataReport.outstanding(all)),
+                      icon: const Icon(Icons.picture_as_pdf_outlined)),
                   ]),
                 ),
                 Padding(
