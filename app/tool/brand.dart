@@ -6,6 +6,7 @@ void main() {
   if (win.existsSync()) File('assets/disha.ico').copySync(win.path);
   final res = Directory('android/app/src/main/res');
   if (!res.existsSync()) return;
+  File('android/app/src/main/res/values/disha_colors.xml').writeAsStringSync('<resources><color name="disha_launch">#0B4AA8</color></resources>');
   final manifest=File('android/app/src/main/AndroidManifest.xml');
   if(manifest.existsSync()){
     final xml=manifest.readAsStringSync();
@@ -20,7 +21,7 @@ void main() {
     if(f.path.endsWith('launch_background.xml')){
       final xml=f.readAsStringSync();
       if(xml.contains('@android:color/white') || xml.contains('?android:colorBackground')){
-        f.writeAsStringSync(xml.replaceAll('@android:color/white','#0B4AA8').replaceAll('?android:colorBackground','#0B4AA8'));
+        f.writeAsStringSync(xml.replaceAll('@android:color/white','@color/disha_launch').replaceAll('?android:colorBackground','@color/disha_launch'));
       }
     }
     if(f.path.endsWith('styles.xml')){

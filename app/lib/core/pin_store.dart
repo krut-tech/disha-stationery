@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io' show Platform;
-import 'package:local_auth/local_auth.dart';
+import 'package:local_auth_android/local_auth_android.dart';
+import 'package:local_auth_platform_interface/local_auth_platform_interface.dart';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
@@ -25,7 +26,7 @@ class PinStore {
   static Future<bool> authenticateBio() async {
     try {
       if(!Platform.isAndroid || !await isEnabled()) return false;
-      return await LocalAuthentication().authenticate(localizedReason:'Unlock Disha Stationery',
+      return await LocalAuthPlatform.instance.authenticate(authMessages:const [AndroidAuthMessages()],localizedReason:'Unlock Disha Stationery',
           options:const AuthenticationOptions(biometricOnly:true,stickyAuth:true));
     } catch(_){return false;}
   }
