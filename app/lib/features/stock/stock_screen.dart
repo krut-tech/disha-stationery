@@ -245,7 +245,10 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                                 return Card(
                                   child: ListTile(
                                     onTap: () => _openForm(p),
-                                    leading: IconButton(tooltip:'Generate / print barcode',icon:const Icon(Icons.qr_code_2),
+                                    leading: IconButton(tooltip:'Generate / print barcode',
+                                      icon:(p.imageUrl??'').startsWith('https://')?Badge(
+                                        label:const Icon(Icons.qr_code_2,size:12),backgroundColor:context.panel,
+                                        child:CircleAvatar(backgroundImage:NetworkImage(p.imageUrl!))):const Icon(Icons.qr_code_2),
                                       onPressed:()=>barcodeLabel(context,p)),
 
                                     title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),

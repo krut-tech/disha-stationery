@@ -18,7 +18,10 @@ void main() {
       f.writeAsStringSync(f.readAsStringSync().replaceAll('FlutterActivity','FlutterFragmentActivity'));
     }
     if(f.path.endsWith('launch_background.xml')){
-      f.writeAsStringSync('<layer-list xmlns:android="http://schemas.android.com/apk/res/android"><item><shape android:shape="rectangle"><solid android:color="#0B4AA8"/></shape></item></layer-list>');
+      final xml=f.readAsStringSync();
+      if(xml.contains('@android:color/white') || xml.contains('?android:colorBackground')){
+        f.writeAsStringSync(xml.replaceAll('@android:color/white','#0B4AA8').replaceAll('?android:colorBackground','#0B4AA8'));
+      }
     }
     if(f.path.endsWith('styles.xml')){
       final xml=f.readAsStringSync();

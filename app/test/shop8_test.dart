@@ -14,7 +14,7 @@ void main(){
     d.add(p);d.add(p);d.setRate(d.cart.first,12);d.percent=10;
     expect(d.netLines.first.rate,10.8);
     expect(d.total,21.6);
-    expect(d.discount,2.4);
+    expect(d.discount,8.4);
     d.mode='split';d.upiCtl.text='10';
     expect(d.upi,10);
     d.reset();expect(d.percent,0);expect(d.upi,0);d.dispose();

@@ -41,7 +41,7 @@ ThemeData buildTheme([bool dark = false]) {
     pageTransitionsTheme:const PageTransitionsTheme(builders:{
       TargetPlatform.android:FadeUpwardsPageTransitionsBuilder(),
       TargetPlatform.windows:FadeUpwardsPageTransitionsBuilder(),
-      TargetPlatform.iOS:CupertinoPageTransitionsBuilder(),
+      TargetPlatform.iOS:FadeUpwardsPageTransitionsBuilder(),
     }),
     appBarTheme:AppBarTheme(backgroundColor:surface,foregroundColor:scheme.onSurface,
       centerTitle:false,elevation:0,scrolledUnderElevation:0,

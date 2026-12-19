@@ -19,7 +19,10 @@ class BillDraft extends ChangeNotifier {
   double get upi => mode == 'split' ? double.tryParse(upiCtl.text.trim()) ?? -1 : 0;
   List<CartLine> get netLines => [for(final l in cart)
     CartLine(l.product,l.qty,r2(l.rate*(100-percent)/100))];
-  double get discount => r2(cart.fold<double>(0,(sum,l)=>sum+l.amount)-total);
+  double get discount => r2(cart.fold<double>(0,(sum,l){
+    final list=rateFor(l.product);
+    return sum+(list>l.rate?list:l.rate)*l.qty;
+  })-total);
   double get total => r2(netLines.fold<double>(0,(sum,l)=>sum+l.amount));
   double get paid => full ? total : r2(double.tryParse(paidCtl.text.trim()) ?? 0);
   double get due => r2(total - paid);

@@ -48,7 +48,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
 
   Future<void> _editRate(CartLine l) async {
     final v = await askNumber(context, '${l.product.name} - rate ₹', l.rate.toStringAsFixed(l.rate % 1 == 0 ? 0 : 2), decimal: true);
-    if (v == null || v < 0) return;
+    if (v == null || !v.isFinite || v < 0) return;
     d.setRate(l, v);
   }
 
@@ -57,6 +57,9 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
     if (d.cart.isEmpty) {
       _msg('Pehle item add karo');
       return;
+    }
+    if(!d.full && d.paidCtl.text.trim().isNotEmpty && !(double.tryParse(d.paidCtl.text.trim())?.isFinite ?? false)){
+      _msg('Check payment amount');return;
     }
     if(d.mode=='split' && (!d.upi.isFinite || d.upi<=0 || d.upi>=d.paid || r2(d.upi)!=d.upi)){
       _msg('UPI should be less than received and more than zero'); return;
@@ -226,7 +229,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                 ]),
                 if (d.gst) const Text('Rate GST samet hai. Bill me CGST/SGST alag dikhega.', style: TextStyle(fontSize: 12, color: Color(0xFF6B7688))),
                 TextButton.icon(onPressed:()=>_discount(),icon:const Icon(Icons.percent),
-                  label:Text('Bill discount ${d.percent}%  ·  ${money(d.discount)}')),
+                  label:Text('Bill ${d.percent}%  ·  Total saved ${money(d.discount)}')),
                 _section('PAYMENT'),
                 SegmentedButton<bool>(
                   segments: const [

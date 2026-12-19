@@ -7,7 +7,7 @@ import '../../data/bill_models.dart';
 import '../../data/models.dart';
 import '../../data/repo.dart';
 import '../../data/shop_sync.dart';
-import '../../core/theme.dart';
+
 
 SupabaseClient get _db => Supabase.instance.client;
 
@@ -163,7 +163,7 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
             if(widget.activity)h['record_id']??'',if(vendors.containsKey(h['supplier']))vendors[h['supplier']],
             if(h['replacement']!=null)'→ ${names[h["replacement"]]}',h['note']??''].join('  ')),
           trailing:widget.activity?null:Text(money(h['units']*h['rate'])))),
-      ]))));
+      ])));
   }
 }
 
@@ -171,6 +171,12 @@ Future<void> barcodeLabel(BuildContext context,Product p)async{
   try{
     var code=p.barcode??'';
     if(code.isEmpty){
+      final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+        title:Text('Generate barcode for ${p.name}?'),
+        content:const Text('This will save a new code to the product and open a sheet of 12 labels.'),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Generate'))]));
+      if(ok!=true||!context.mounted)return;
       code='DS${p.id.replaceAll("-","").substring(0,12).toUpperCase()}';
       final row=await _db.from('products').update({'barcode':code}).eq('id',p.id)
           .or('barcode.is.null,barcode.eq.""').select('barcode').single();
