@@ -31,3 +31,29 @@ jobs:
           flutter pub get
           flutter test
           flutter analyze --no-fatal-infos --no-fatal-warnings
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install stable Flutter
+        run: |
+          git clone --depth 1 --branch stable https://github.com/flutter/flutter.git "$env:RUNNER_TEMP\flutter"
+          "$env:RUNNER_TEMP\flutter\bin" >> $env:GITHUB_PATH
+      - name: Build Windows release without credentials
+        working-directory: app
+        run: |
+          flutter create --no-pub --platforms=windows --project-name disha_app .
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git restore -- lib pubspec.yaml
+          flutter build windows --release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Copy-Item dart_defines.example.json build/windows/x64/runner/Release/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Disha-Windows-x64
+          path: app/build/windows/x64/runner/Release/
+          if-no-files-found: error
+          retention-days: 14

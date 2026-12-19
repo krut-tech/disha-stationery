@@ -7,6 +7,7 @@ import 'core/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await SupabaseConfig.loadWindowsConfig();
   if (SupabaseConfig.isSet) {
     await Supabase.initialize(url: SupabaseConfig.url, anonKey: SupabaseConfig.anonKey);
   }
@@ -34,7 +35,7 @@ class _MissingConfig extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.all(24),
             child: Text(
-              'Supabase keys missing. Run with --dart-define-from-file=dart_defines.json',
+              'Supabase keys missing. Windows: place dart_defines.json next to disha_app.exe and reopen. For local builds use --dart-define-from-file=dart_defines.json',
               textAlign: TextAlign.center,
             ),
           ),

@@ -48,6 +48,38 @@ class Repo {
     }
   }
 
+  // Keep a shared snapshot only for the current login. Never fall back
+  // after a server permission error or reuse another session's inventory.
+  static String? _session;
+  static (List<Product>,List<Category>)? _snapshot;
+  static Future<(List<Product>,List<Category>)>? _reading;
+  static void clearCatalog() {
+    _snapshot = null;
+    _reading = null;
+    _session = null;
+  }
+
+  static (List<Product>,List<Category>)? get cachedCatalog =>
+      _session == _db.auth.currentSession?.accessToken ? _snapshot : null;
+
+  static Future<(List<Product>,List<Category>)> catalog() async {
+    final token = _db.auth.currentSession?.accessToken;
+    if (token == null) throw StateError('Login required');
+    if (token != _session) {
+      clearCatalog();
+      _session = token;
+    }
+    final read = _reading ??= (products(),categories()).wait;
+    try {
+      final data = await read;
+      if (_session != token) throw StateError('Login changed');
+      _snapshot = data;
+      return data;
+    } finally {
+      if (identical(_reading,read)) _reading = null;
+    }
+  }
+
   static Future<void> saveProduct(Map<String, dynamic> data, {String? id}) async {
     if (id == null) {
       await _db.from('products').insert(data);

@@ -22,6 +22,11 @@ class _StockScreenState extends State<StockScreen> {
   @override
   void initState() {
     super.initState();
+    final cached = Repo.cachedCatalog;
+    if (cached != null) {
+      _all = cached.$1;
+      _cats = cached.$2;
+    }
     _load();
   }
 
@@ -31,7 +36,7 @@ class _StockScreenState extends State<StockScreen> {
       _err = null;
     });
     try {
-      final (p, c) = await (Repo.products(), Repo.categories()).wait;
+      final (p, c) = await Repo.catalog();
       if (!mounted) return;
       setState(() {
         _all = p;
@@ -172,6 +177,7 @@ class _StockScreenState extends State<StockScreen> {
         label: const Text('Product'),
       ),
       body: Column(children: [
+        if (_err != null && _all.isNotEmpty) TextButton(onPressed:_load,child:const Text("Last loaded stock · Retry")),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: TextField(
@@ -201,7 +207,7 @@ class _StockScreenState extends State<StockScreen> {
           ]),
         ),
         Expanded(
-          child: _loading
+          child: _loading && _all.isEmpty
               ? const Center(child: CircularProgressIndicator())
               : _err != null && _all.isEmpty
                   ? Center(

@@ -48,6 +48,14 @@ class _BillingScreenState extends State<BillingScreen> {
   @override
   void initState() {
     super.initState();
+    final cache = Repo.cachedCatalog;
+    if (cache != null) {
+      _prods = cache.$1.where((p) => p.active).toList();
+      _cats = cache.$2;
+      for (final item in _prods) {
+        if (item.barcode != null) _byBarcode[item.barcode!] = item;
+      }
+    }
     _d.addListener(_rebuild);
     _sync();
 
@@ -74,7 +82,7 @@ class _BillingScreenState extends State<BillingScreen> {
       _err = null;
     });
     try {
-      final (p, cats) = await (Repo.products(), Repo.categories()).wait;
+      final (p, cats) = await Repo.catalog();
       if (!mounted) return;
       setState(() {
         _prods = p.where((x) => x.active).toList();

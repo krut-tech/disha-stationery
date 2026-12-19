@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/pin_store.dart';
+import 'data/repo.dart';
 import 'features/auth/email_login_screen.dart';
 import 'features/auth/pin_screens.dart';
 import 'features/auth/splash_screen.dart';
@@ -58,6 +59,7 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
       _offerPin = true;
     }
     if (!has) {
+      Repo.clearCatalog();
       await PinStore.clearAll();
       _pinOn = false;
       _locked = false;
