@@ -45,6 +45,7 @@ class BillRepo {
     required double paid,
     required String mode,
     String priceType = 'retail',
+    String? walkInName,
   }) async {
     final r = await _db.rpc('create_bill', params: {
       'p_customer': customerId,
@@ -56,10 +57,15 @@ class BillRepo {
       'p_mode': mode,
     });
     final id = r as String;
-    // Only a label on the bill (retail/wholesale); the bill itself is already saved.
+    // Only labels on the bill (retail/wholesale, walk-in name); the bill itself is already saved.
     try {
       await _db.rpc('set_bill_price_type', params: {'p_bill': id, 'p_type': priceType});
     } catch (_) {}
+    if (customerId == null && walkInName != null && walkInName.trim().isNotEmpty) {
+      try {
+        await _db.rpc('set_bill_walkin_name', params: {'p_bill': id, 'p_name': walkInName.trim()});
+      } catch (_) {}
+    }
     return id;
   }
 
@@ -86,7 +92,8 @@ class BillRepo {
     return BillFull(
       bill: BillRow.fromMap(b),
       items: items.map(BillItemRow.fromMap).toList(),
-      custName: c?['name'] as String?,
+      // A walk-in bill can carry a typed name instead of a saved customer.
+      custName: (c?['name'] as String?) ?? (b['walk_in_name'] as String?),
       custPhone: c?['phone'] as String?,
       custGstin: c?['gstin'] as String?,
     );

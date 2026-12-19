@@ -11,6 +11,7 @@ class BillDraft extends ChangeNotifier {
   final List<CartLine> cart = [];
   bool full = true; // paid in full
   final paidCtl = TextEditingController();
+  final walkInCtl = TextEditingController(); // optional name printed on a walk-in bill
   String mode = 'cash';
 
   double get total => r2(cart.fold<double>(0, (s, l) => s + l.amount));
@@ -128,6 +129,7 @@ class BillDraft extends ChangeNotifier {
   void reset() {
     cart.clear();
     paidCtl.clear();
+    walkInCtl.clear();
     full = true;
     cust = null;
     wsale = false;
@@ -138,6 +140,7 @@ class BillDraft extends ChangeNotifier {
   @override
   void dispose() {
     paidCtl.dispose();
+    walkInCtl.dispose();
     super.dispose();
   }
 }

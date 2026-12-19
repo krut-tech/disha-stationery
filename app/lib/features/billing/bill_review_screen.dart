@@ -66,6 +66,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
         paid: d.paid,
         mode: d.mode,
         priceType: d.wsale ? 'wholesale' : 'retail',
+        walkInName: d.cust == null ? d.walkInCtl.text : null,
       );
       d.reset();
       if (!mounted) return;
@@ -140,6 +141,15 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                     onTap: _pickCustomer,
                   ),
                 ),
+                if (d.cust == null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: TextField(
+                      controller: d.walkInCtl,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(labelText: 'Customer ka naam (optional, bill pe chhapega)', prefixIcon: Icon(Icons.badge_outlined), border: OutlineInputBorder(), isDense: true),
+                    ),
+                  ),
                 _section('BILL TYPE'),
                 SegmentedButton<bool>(
                   segments: const [
