@@ -64,7 +64,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
         prefixIcon: Icon(icon),
         suffixIcon: suffix,
         filled: true,
-        fillColor: Colors.white,
+        fillColor: context.panel,
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
       );
 
@@ -77,13 +77,13 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Center(child: DishaLogo(size: 64)),
+              child: Card(child:Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                const Center(child: DishaLogo(size: 84)),
                 const SizedBox(height: 16),
-                const Text('Login karo', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                const Text('Disha Stationery', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
                 const Text(
-                  'Is device par pehli baar: email aur password daalo',
+                  'Sign in to your shop counter',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Color(0xFF6B7688)),
                 ),
@@ -129,11 +129,11 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                 ),
                 const SizedBox(height: 18),
                 const Text(
-                  'Owner account sirf shop owner banata hai. Public signup band hai.',
+                  'Access is managed by the shop owner.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Color(0xFF6B7688), fontSize: 12),
                 ),
-              ]),
+              ]))),
             ),
           ),
         ),

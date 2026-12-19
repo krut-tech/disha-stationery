@@ -18,6 +18,7 @@ if not exist windows\CMakeLists.txt (
   call flutter create --no-pub --platforms=windows --project-name disha_app .
   if errorlevel 1 goto failed
 )
+copy /Y assets\disha.ico windows\runner\resources\app_icon.ico >nul
 call flutter pub get
 if errorlevel 1 goto failed
 call flutter build windows --release --dart-define-from-file=dart_defines.json

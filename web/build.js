@@ -6,5 +6,5 @@ if (!url || new URL(url).protocol !== 'https:' || !key ||
   throw Error('Set the HTTPS project URL and a public Supabase key');
 }
 mkdirSync('dist',{recursive:true});
-for (const f of ['index.html','shop.js','style.css']) copyFileSync(f,'dist/'+f);
+for (const f of ['index.html','shop.js','style.css','disha.png']) copyFileSync(f,'dist/'+f);
 writeFileSync('dist/config.js','export default '+JSON.stringify({url:new URL(url).origin,key})+';');

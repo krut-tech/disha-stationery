@@ -20,3 +20,4 @@ button:disabled{background:#788195;cursor:default}
 .line{padding:14px 0;border-bottom:1px solid #dae0ee;overflow-wrap:anywhere}
 .line button,#logout{background:#eef1ff;color:#283ba4}
 @media(max-width:850px){main{grid-template-columns:1fr}header{font-size:14px}b{display:none}}
+header strong{display:flex;align-items:center;gap:10px}header img{border-radius:50%}button,button:hover{border-radius:12px}header a{color:#0849ab}header{border-bottom:3px solid #0849ab}header a span{color:#c2122d}@media(max-width:420px){header strong{gap:5px}header img{width:32px;height:32px}}

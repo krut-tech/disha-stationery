@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../data/bill_models.dart';
 import 'bill_calc.dart';
+import '../../core/theme.dart' show DishaLogo;
 
 const _blue = Color(0xFF0B4AA8);
 const _red = Color(0xFFD3142A);
@@ -56,24 +57,7 @@ class BillPaperView extends StatelessWidget {
         child: Row(children: [_t(k, bold: bold, size: size, color: fg), const Spacer(), _t(v, bold: bold, size: size, color: fg)]),
       );
 
-  Widget _logo() => SizedBox(
-        width: 62,
-        height: 62,
-        child: Stack(children: [
-          Container(
-            width: 56,
-            height: 56,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: _blue, borderRadius: BorderRadius.circular(14)),
-            child: const Text('D', style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800)),
-          ),
-          Positioned(
-            right: 0,
-            bottom: 0,
-            child: Container(width: 18, height: 18, decoration: BoxDecoration(color: _red, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3))),
-          ),
-        ]),
-      );
+  Widget _logo() => const DishaLogo(size:60);
 
   @override
   Widget build(BuildContext context) {

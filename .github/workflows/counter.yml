@@ -48,6 +48,7 @@ jobs:
           flutter create --no-pub --platforms=windows --project-name disha_app .
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           git restore -- lib pubspec.yaml
+          Copy-Item assets/disha.ico windows/runner/resources/app_icon.ico -Force
           flutter build windows --release
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Copy-Item dart_defines.example.json build/windows/x64/runner/Release/

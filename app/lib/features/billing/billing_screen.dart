@@ -203,7 +203,7 @@ class _BillingScreenState extends State<BillingScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
           decoration: BoxDecoration(
-            color: sel ? _navy : Colors.white,
+            color: sel ? kBlue : context.panel,
             borderRadius: BorderRadius.circular(18),
             border: Border.all(color: sel ? _navy : const Color(0xFFE6E2DA)),
           ),
@@ -216,7 +216,7 @@ class _BillingScreenState extends State<BillingScreen> {
               child: Text(_initials(label), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
             ),
             const SizedBox(height: 6),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: sel ? Colors.white : _navy)),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: sel ? Colors.white : context.hint)),
           ]),
         ),
       ),
@@ -246,17 +246,17 @@ class _BillingScreenState extends State<BillingScreen> {
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: out ? const Color(0xFFEFEDE8) : Colors.white,
+          color: out ? Theme.of(context).colorScheme.surfaceContainerHighest : context.panel,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: sel ? _orange : const Color(0xFFE6E2DA), width: sel ? 2 : 1),
+          border: Border.all(color: sel ? context.accent : context.line, width: sel ? 2 : 1),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: out ? Colors.black45 : _navy)),
+          Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: out ? context.hint : Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 2),
           Text(out ? 'Stock khatam' : 'Stock ${p.stock}${_d.gst && p.gstRate > 0 ? ' · GST ${p.gstRate.toStringAsFixed(0)}%' : ''}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: out ? kRed : const Color(0xFF7A7A8C))),
           const Spacer(),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Expanded(child: FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(money(_d.rateFor(p)), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: _navy)))),
+            Expanded(child: FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(money(_d.rateFor(p)), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: context.accent)))),
             if (sel)
               GestureDetector(
                 onTap: () => _d.dec(p),
@@ -279,14 +279,23 @@ class _BillingScreenState extends State<BillingScreen> {
     if (r.isEmpty) return const Center(child: Text('Koi item nahi mila'));
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(4, 0, 12, 12),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 210, mainAxisExtent: 118, crossAxisSpacing: 10, mainAxisSpacing: 10),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 210, mainAxisExtent: 136, crossAxisSpacing: 10, mainAxisSpacing: 10),
       itemCount: r.length,
       itemBuilder: (_, i) => _productCard(r[i]),
     );
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(builder:(ctx,box) {
+    final wide = box.maxWidth >= 930;
+    return Row(children:[
+      Expanded(child:_picker(wide)),
+      if(wide) SizedBox(width:(box.maxWidth*.30).clamp(308.0,420.0).toDouble(),
+        child:CartPanel(draft:_d,review:_review,clear:_confirmClear)),
+    ]);
+  });
+
+  Widget _picker(bool wide) {
     final n = _d.cart.length;
     return CallbackShortcuts(
       bindings: {
@@ -308,11 +317,12 @@ class _BillingScreenState extends State<BillingScreen> {
             child: TextField(
               controller: _search,
               focusNode: _focus,
+              autofocus: wide,
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
                 hintText: 'Search item or scan barcode',
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: context.panel,
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: Color(0xFFE6E2DA))),
@@ -378,17 +388,17 @@ class _BillingScreenState extends State<BillingScreen> {
           Expanded(child: _grid()),
         ]),
       ),
-      Container(
+      if(!wide) Container(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-        decoration: const BoxDecoration(color: Colors.white, border: Border(top: BorderSide(color: Color(0xFFE6E2DA)))),
+        decoration: BoxDecoration(color: context.panel, border: Border(top: BorderSide(color: context.line))),
         child: Row(children: [
           Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text('$n item${n == 1 ? '' : 's'}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF7A7A8C))),
-            Text(money(_d.total), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: _navy)),
+            Text(money(_d.total), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: context.accent)),
           ]),
           const Spacer(),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _navy, minimumSize: const Size(160, 54), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
+            style: FilledButton.styleFrom(backgroundColor: _navy, minimumSize: const Size(120, 50), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
             onPressed: n == 0 ? null : _review,
             child: const Text('Review bill', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           ),
@@ -396,4 +406,55 @@ class _BillingScreenState extends State<BillingScreen> {
       ),
     ])));
   }
+}
+
+class CartPanel extends StatelessWidget {
+  const CartPanel({super.key,required this.draft,required this.review,required this.clear});
+  final BillDraft draft;
+  final VoidCallback review,clear;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding:const EdgeInsets.all(18),
+    decoration:BoxDecoration(color:context.panel,border:Border(left:BorderSide(color:context.line))),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[
+        const Icon(Icons.shopping_bag_outlined),
+        const SizedBox(width:10),
+        const Expanded(child:Text('Current bill',style:TextStyle(fontSize:19,fontWeight:FontWeight.w800))),
+        IconButton(tooltip:'Clear cart',onPressed:draft.cart.isEmpty?null:clear,icon:const Icon(Icons.delete_outline)),
+      ]),
+      Text("${draft.cust?.name ?? 'Walk-in'}  ·  ${draft.wsale?'Wholesale':'Retail'}  ·  ${draft.gst?'GST':'Non-GST'}",
+        style:TextStyle(color:context.hint),maxLines:2,overflow:TextOverflow.ellipsis),
+      const Divider(height:28),
+      Expanded(child:draft.cart.isEmpty?Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Icon(Icons.add_shopping_cart_rounded,color:context.accent,size:38),
+        const SizedBox(height:14),const Text('Select an item or scan a barcode',textAlign:TextAlign.center),
+      ])):ListView.separated(
+        itemCount:draft.cart.length,separatorBuilder:(_,i)=>const Divider(),
+        itemBuilder:(_,i) {
+          final item=draft.cart[i];
+          return Column(children:[
+            Row(children:[
+              Expanded(child:Text(item.product.name,style:const TextStyle(fontWeight:FontWeight.w700))),
+              Text(money(item.amount),style:const TextStyle(fontWeight:FontWeight.w800)),
+            ]),
+            Row(children:[
+              Expanded(child:Text(money(item.rate),style:TextStyle(color:context.hint))),
+              IconButton(onPressed:()=>draft.dec(item.product),icon:const Icon(Icons.remove_circle_outline)),
+              Text('${item.qty}'),
+              IconButton(onPressed:item.qty>=item.product.stock?null:()=>draft.add(item.product),icon:const Icon(Icons.add_circle_outline)),
+            ]),
+          ]);
+        })),
+      const Divider(),
+      Row(children:[
+        const Text('Total',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(width:14),
+        Expanded(child:FittedBox(alignment:Alignment.centerRight,fit:BoxFit.scaleDown,
+          child:Text(money(draft.total),style:TextStyle(color:context.accent,fontSize:26,fontWeight:FontWeight.w800)))),
+      ]),
+      const SizedBox(height:14),
+      SizedBox(width:double.infinity,height:52,child:FilledButton.icon(
+        onPressed:draft.cart.isEmpty?null:review,icon:const Icon(Icons.arrow_forward),label:const Text('Review bill  ·  F8'))),
+    ]));
 }

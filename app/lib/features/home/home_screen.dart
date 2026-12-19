@@ -1,5 +1,11 @@
-import 'dart:async';
+import '../more/sync_screen.dart';
+import '../reports/reports_screen.dart';
+import '../billing/bills_screen.dart';
+import '../udhar/udhar_screen.dart';
+import '../expenses/expenses_screen.dart';
+import '../users/users_screen.dart';
 import '../auth/shop_security.dart';
+import 'dart:async';
 import '../../data/bill_queue.dart';
 import "package:supabase_flutter/supabase_flutter.dart" show Supabase;
 import 'package:flutter/material.dart';
@@ -39,6 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _sync() async {
     try {
       final result = await BillQueue.sync();
+      if (mounted && result != null) setState(() => _pending = result.startsWith("Pending"));
       if (mounted && result != null && result.contains('synced') && _tab == 0) {
         setState(() => _dashVer++);
       }
@@ -121,76 +128,100 @@ class _HomeScreenState extends State<HomeScreen> {
     ]);
   }
 
-  Widget _body() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_err != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text('Profile load nahi hua:\n$_err', textAlign: TextAlign.center),
-            const SizedBox(height: 12),
-            FilledButton(onPressed: _loadProfile, child: const Text('Dobara try karo')),
-          ]),
-        ),
-      );
-    }
-    if (_profile?['challenge'] != null) {
-      return ShopSecurity(factor: _profile!['challenge'], onVerified: _loadProfile);
-    }
-    if (_profile == null) return _AccessPending(onReload: _loadProfile);
-    return LayoutBuilder(builder: (ctx, c) {
-      final wide = c.maxWidth >= 700;
-      final content = Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 960), child: _pages()),
-      );
-      if (!wide) return content;
-      final full = c.maxWidth >= 1100;
-      return Row(children: [
-        NavigationRail(
-          selectedIndex: _tab,
-          onDestinationSelected: _goTab,
-          extended: full,
-          labelType: full ? NavigationRailLabelType.none : NavigationRailLabelType.all,
-          destinations: [
-            for (final d in _dests)
-              NavigationRailDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: Text(d.$3)),
-          ],
-        ),
-        const VerticalDivider(width: 1),
-        Expanded(child: content),
-      ]);
-    });
+  bool _compact=false;
+  bool _pending=false;
+  void _open(Widget screen) => Navigator.of(context).push(MaterialPageRoute(builder:(_)=>screen));
+  List<(IconData,String,VoidCallback)> get _links => [
+    if (_can('billing')) (Icons.history_rounded,'Bills',()=>_open(const BillsScreen())),
+    if (_can('credit')) (Icons.menu_book_outlined,'Udhar',()=>_open(const UdharScreen())),
+    if (_can('reports')) (Icons.insights,'Reports & GST',()=>_open(const ReportsScreen())),
+    if (_can('expenses')) (Icons.wallet_outlined,'Expenses',()=>_open(const ExpensesScreen())),
+    if (_profile?['role']=='owner') (Icons.group_outlined,'Staff',()=>_open(const UsersScreen())),
+  ];
+
+  Future<void> _search() async {
+    final actions=<(IconData,String,VoidCallback)>[
+      for(var i=0;i<_dests.length;i++) (_dests[i].$1,_dests[i].$3,()=>_goTab(i)),
+      ..._links,
+      (Icons.settings_outlined,'Settings',_openSettings),
+      (Icons.lock_outline,'Security',()=>_open(const ShopSecurity())),
+      (Icons.sync,'Sync',()=>_open(const SyncScreen())),
+    ];
+    var q='';
+    final selected=await showDialog<VoidCallback>(context:context,builder:(ctx)=>StatefulBuilder(
+      builder:(_,update)=>AlertDialog(
+        title:TextField(autofocus:true,decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Find a screen'),
+          onChanged:(s)=>update(()=>q=s.trim().toLowerCase())),
+        content:SizedBox(width:420,height:320,child:ListView(children:[
+          for (final a in actions)
+            if (a.$2.toLowerCase().contains(q))
+              ListTile(leading:Icon(a.$1),title:Text(a.$2),onTap:()=>Navigator.pop(ctx,a.$3)),
+        ])),
+      )));
+    if(mounted) selected?.call();
+  }
+
+  Widget _side(bool rail) {
+    Widget entry(IconData icon,String name,VoidCallback tap,[bool selected=false]) => Padding(
+      padding:const EdgeInsets.only(bottom:5),
+      child:Tooltip(message:rail?name:'',child:Material(
+        color:selected?const Color(0xff1956AF):Colors.transparent,borderRadius:BorderRadius.circular(12),
+        child:InkWell(onTap:tap,borderRadius:BorderRadius.circular(12),child:SizedBox(height:46,child:Row(
+          mainAxisAlignment:rail?MainAxisAlignment.center:MainAxisAlignment.start,children:[
+            if(!rail) const SizedBox(width:14),
+            Icon(icon,color:selected?Colors.white:const Color(0xffB4C8E9),size:21),
+            if(!rail)...[const SizedBox(width:12),Expanded(child:Text(name,style:TextStyle(fontWeight:selected?FontWeight.w700:FontWeight.w500,color:Colors.white)))],
+          ]))))));
+    return Container(width:rail?76:212,color:ink,child:ListView(padding:const EdgeInsets.all(12),children:[
+      const SizedBox(height:8),
+      Row(mainAxisAlignment:MainAxisAlignment.center,children:[
+        const DishaLogo(size:40,light:true),
+        if(!rail) const Expanded(child:Padding(padding:EdgeInsets.only(left:10),
+          child:Text('Disha\nStationery',style:TextStyle(color:Colors.white,fontSize:17,height:1.1,fontWeight:FontWeight.w800)))),
+      ]),
+      const SizedBox(height:26),
+      for (var i=0;i<_dests.length;i++) entry(_tab==i?_dests[i].$2:_dests[i].$1,_dests[i].$3,()=>_goTab(i),_tab==i),
+      const Divider(color:Colors.white24,height:32),
+      for(final link in _links)entry(link.$1,link.$2,link.$3),
+      entry(Icons.settings_outlined,'Settings',_openSettings),
+    ]));
   }
 
   @override
   Widget build(BuildContext context) {
-    final phone = MediaQuery.of(context).size.width < 700;
-    if (_profile?['challenge'] != null) return _body();
+    if (_loading) return const Scaffold(body:Center(child:CircularProgressIndicator()));
+    if (_err!=null) return Scaffold(body:Center(child:TextButton.icon(onPressed:_loadProfile,
+      icon:const Icon(Icons.refresh),label:Text('Retry · $_err'))));
+    if (_profile?['challenge']!=null) return ShopSecurity(factor:_profile!['challenge'],onVerified:_loadProfile);
+    if (_profile==null) return Scaffold(body:_AccessPending(onReload:_loadProfile));
+    final width=MediaQuery.sizeOf(context).width;
+    final phone=width<740;
     return Scaffold(
-      appBar: AppBar(
-        title: const Row(children: [
-          DishaLogo(size: 34),
-          SizedBox(width: 10),
-          Text('Disha Stationery', style: TextStyle(color: kBlue, fontWeight: FontWeight.w800)),
-        ]),
-        actions: [
-          if (widget.pinOn) IconButton(tooltip: 'Lock', icon: const Icon(Icons.lock_outline), onPressed: widget.onLockNow),
-          IconButton(tooltip: 'Settings', icon: const Icon(Icons.settings_outlined), onPressed: _openSettings),
-        ],
-      ),
-      body: _body(),
-      bottomNavigationBar: (phone && _profile != null)
-          ? NavigationBar(
-              selectedIndex: _tab,
-              onDestinationSelected: _goTab,
-              destinations: [
-                for (final d in _dests)
-                  NavigationDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),
-              ],
-            )
-          : null,
+      body:SafeArea(child:Row(children:[
+        if(!phone) _side(_compact||width<1120),
+        Expanded(child:Column(children:[
+          Container(height:66,padding:const EdgeInsets.symmetric(horizontal:12),
+            decoration:BoxDecoration(color:context.panel,border:Border(bottom:BorderSide(color:context.line))),
+            child:Row(children:[
+              if(phone) const DishaLogo(size:36)
+              else if(width>=1120) IconButton(tooltip:'Toggle sidebar',onPressed:()=>setState(()=>_compact=!_compact),icon:const Icon(Icons.menu)),
+              const SizedBox(width:8),
+              Expanded(child:Text(phone?'Disha Stationery':_dests[_tab].$3,maxLines:1,overflow:TextOverflow.ellipsis,
+                style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800))),
+              if(!phone) TextButton.icon(onPressed:_search,icon:const Icon(Icons.search),label:const Text('Find a screen'))
+              else IconButton(tooltip:'Find a screen',onPressed:_search,icon:const Icon(Icons.search)),
+              IconButton(tooltip:'Sync & pending entries',onPressed:()=>_open(const SyncScreen()),
+                icon:Badge(isLabelVisible:_pending,child:const Icon(Icons.cloud_sync_outlined))),
+              if(!phone) IconButton(tooltip:'Switch theme',onPressed:()=>setNight(!context.night),
+                icon:Icon(context.night?Icons.light_mode_outlined:Icons.dark_mode_outlined)),
+              if(widget.pinOn) IconButton(tooltip:'Lock',onPressed:widget.onLockNow,icon:const Icon(Icons.lock_outline)),
+              if(phone) IconButton(tooltip:'Settings',onPressed:_openSettings,icon:const Icon(Icons.settings_outlined)),
+            ])),
+          Expanded(child:_pages()),
+        ])),
+      ])),
+      bottomNavigationBar:phone?NavigationBar(selectedIndex:_tab,onDestinationSelected:_goTab,
+        destinations:[for(final d in _dests) NavigationDestination(icon:Icon(d.$1),selectedIcon:Icon(d.$2),label:d.$3)]):null,
     );
   }
 }

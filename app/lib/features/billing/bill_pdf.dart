@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -18,6 +19,7 @@ final _grey = PdfColor.fromInt(0xFF777788);
 /// Builds the bill PDF in the approved Disha design. A4 = full page, thermal = 80 mm roll.
 /// Uses a Google font for the rupee sign (needs internet once); falls back to "Rs." if it cannot load.
 Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String priceType) async {
+  final mark = pw.MemoryImage((await rootBundle.load('assets/disha.png')).buffer.asUint8List());
   pw.Font? fReg;
   pw.Font? fBold;
   var symbol = true;
@@ -50,6 +52,7 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
         );
     pw.Widget rule() => pw.Padding(padding: const pw.EdgeInsets.symmetric(vertical: 3), child: pw.Divider(thickness: 0.5, height: 1));
     final w = <pw.Widget>[
+      pw.Center(child:pw.Image(mark,width:28,height:28)),
       pw.Center(child: t(s.name.toUpperCase(), bold: true, size: 12, color: _blue)),
       if (s.address.isNotEmpty) pw.Center(child: t(s.address, size: 8, align: pw.TextAlign.center)),
       if (s.phone.isNotEmpty) pw.Center(child: t('Ph: ${s.phone}', size: 8)),
@@ -117,32 +120,7 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
         pw.Expanded(flex: 1, child: pw.Container(height: 7, color: _red)),
       ]);
 
-  pw.Widget logo() => pw.SizedBox(
-        width: 46,
-        height: 46,
-        child: pw.Stack(children: [
-          pw.Positioned(
-            left: 0,
-            top: 0,
-            child: pw.Container(
-              width: 40,
-              height: 40,
-              alignment: pw.Alignment.center,
-              decoration: pw.BoxDecoration(color: _blue, borderRadius: pw.BorderRadius.circular(10)),
-              child: t('D', size: 24, bold: true, color: PdfColors.white),
-            ),
-          ),
-          pw.Positioned(
-            right: 0,
-            bottom: 0,
-            child: pw.Container(
-              width: 12,
-              height: 12,
-              decoration: pw.BoxDecoration(color: _red, shape: pw.BoxShape.circle, border: pw.Border.all(color: PdfColors.white, width: 2)),
-            ),
-          ),
-        ]),
-      );
+  pw.Widget logo() => pw.Image(mark,width:46,height:46);
 
   pw.Widget card(pw.Widget child) => pw.Expanded(
         child: pw.Container(

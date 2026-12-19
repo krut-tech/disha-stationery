@@ -237,6 +237,11 @@ class _StockScreenState extends State<StockScreen> {
                                 return Card(
                                   child: ListTile(
                                     onTap: () => _openForm(p),
+                                    leading: CircleAvatar(
+                                      foregroundImage: (p.imageUrl ?? '').startsWith('https://') ? NetworkImage(p.imageUrl!) : null,
+                                      backgroundColor: p.isLow ? const Color(0xffffebea) : const Color(0xffdfecff),
+                                      child: Icon(p.isLow ? Icons.warning_amber_rounded : Icons.inventory_2_outlined,color:p.isLow?kRed:kBlue)),
+
                                     title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                                     subtitle: Text(p.isLow && p.active
                                       ? '$sub · Reorder ${p.minStock > 0 ? p.minStock * 2 - p.stock : 1} ${p.unit}'

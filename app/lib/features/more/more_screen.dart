@@ -39,7 +39,7 @@ class MoreScreen extends StatelessWidget {
       ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('Ye feature agle step me aayega')));
 
   Widget _tile(BuildContext c, IconData icon, String label, VoidCallback? onTap) => SizedBox(
-        width: 84,
+        width: 102,
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
           onTap: onTap ?? () => _soon(c),
@@ -47,8 +47,8 @@ class MoreScreen extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Column(children: [
               Container(
-                width: 48,
-                height: 48,
+                width: 52,
+                height: 52,
                 decoration: BoxDecoration(
                   color: onTap == null ? const Color(0xFFEEF1F6) : const Color(0xFFEAF0FB),
                   borderRadius: BorderRadius.circular(14),
@@ -73,21 +73,18 @@ class MoreScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('Sab features', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
-      _group('SALE AUR UDHAR', [
+      const Text('Workspace', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+      _group('SALES & CREDIT', [
         _tile(context, Icons.receipt_long, 'New Bill', () => onGoTab(1)),
         _tile(context, Icons.history, 'Bills', () => _push(context, const BillsScreen())),
         _tile(context, Icons.menu_book_outlined, 'Udhar khata', () => _push(context, const UdharScreen(dueOnly: false))),
         _tile(context, Icons.currency_rupee, 'Payment lo', () => _push(context, const UdharScreen())),
-        _tile(context, Icons.point_of_sale, 'Counter order', null),
       ]),
-      _group('STOCK AUR KHARIDI', [
+      _group('INVENTORY', [
         _tile(context, Icons.inventory_2_outlined, 'Stock', () => onGoTab(2)),
         _tile(context, Icons.sell_outlined, 'Category', () => _push(context, const CategoriesScreen())),
-        _tile(context, Icons.local_shipping_outlined, 'Suppliers', null),
-        _tile(context, Icons.document_scanner_outlined, 'Scan bill', null),
       ]),
-      _group('REPORT AUR HISAB', [
+      _group('REPORTS & OPERATIONS', [
         _tile(context, Icons.bar_chart, 'Reports', () => _push(context, const ReportsScreen())),
         _tile(context, Icons.percent, 'GST', () => _push(context, const ReportsScreen())),
         _tile(context, Icons.payments_outlined, 'Kharcha', () => _push(context, const ExpensesScreen())),
@@ -99,7 +96,6 @@ class MoreScreen extends StatelessWidget {
         _tile(context, Icons.settings_outlined, 'Settings', () => _push(context, SettingsScreen(onPinChanged: onPinChanged))),
         _tile(context, Icons.cloud_sync_outlined, 'Sync', () => _push(context,const SyncScreen())),
         _tile(context, Icons.security, 'Security', () => _push(context,const ShopSecurity())),
-        _tile(context, Icons.shield_outlined, 'Backup', null),
       ]),
     ]);
   }

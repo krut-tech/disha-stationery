@@ -1,3 +1,6 @@
+import '../../core/theme.dart';
+import '../auth/shop_security.dart';
+import '../more/sync_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/pin_store.dart';
@@ -86,6 +89,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(children: [
+        const Padding(padding:EdgeInsets.all(16),child:Text('APPEARANCE',style:TextStyle(fontWeight:FontWeight.w800))),
+        SwitchListTile(secondary:const Icon(Icons.dark_mode_outlined),title:const Text('Dark mode'),value:context.night,onChanged:setNight),
+        ListTile(leading:const Icon(Icons.cloud_sync_outlined),title:const Text('Sync & pending entries'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SyncScreen()))),
+        const Padding(padding:EdgeInsets.all(16),child:Text('SECURITY',style:TextStyle(fontWeight:FontWeight.w800))),
+        ListTile(leading:const Icon(Icons.shield_outlined),title:const Text('Two-step login & devices'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ShopSecurity()))),
         SwitchListTile(
           value: _pinOn,
           onChanged: !_loaded ? null : (v) => v ? _turnOn() : _turnOff(),
