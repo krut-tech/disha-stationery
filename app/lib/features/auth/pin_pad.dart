@@ -14,7 +14,7 @@ class _PinPadState extends State<PinPad> {
   String? _err;
   bool _busy = false;
 
-  static const _ks = TextStyle(fontSize: 22, fontWeight: FontWeight.w600, color: Colors.black87);
+  static const _ks = TextStyle(fontSize: 22, fontWeight: FontWeight.w600);
 
   Future<void> _tap(String d) async {
     if (_busy || _pin.length >= 4) return;
@@ -88,7 +88,7 @@ class _Key extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white,
+        color: context.panel,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),

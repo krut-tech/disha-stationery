@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../data/bill_queue.dart';
+import '../../core/theme.dart';
 
 class SyncScreen extends StatefulWidget {
   const SyncScreen({super.key});
@@ -53,7 +54,12 @@ class _SyncScreenState extends State<SyncScreen> {
     appBar:AppBar(title:const Text('Sync & conflicts')),
     body:ListView(padding:const EdgeInsets.all(16),children:[
       if (busy) const LinearProgressIndicator(),
-      Text('${rows.length} pending · $message'),
+      Card(child:Padding(padding:const EdgeInsets.all(22),child:Column(children:[
+        Icon(rows.isEmpty?Icons.cloud_done_outlined:Icons.cloud_upload_outlined,size:40,color:context.accent),
+        const SizedBox(height:8),
+        Text(busy?'Checking…':'${rows.length} pending',style:const TextStyle(fontWeight:FontWeight.w800,fontSize:21)),
+        if(message.isNotEmpty) Text(message),
+      ]))),
       FilledButton(onPressed:busy?null:()=>_refresh(retry:true),child:const Text('Retry pending entries')),
       for (final row in rows.entries)
         Card(child:ListTile(

@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:flutter/services.dart';
 import '../../data/bill_queue.dart';
 import 'package:flutter/material.dart';
@@ -123,6 +125,31 @@ class _BillingScreenState extends State<BillingScreen> {
       _search.clear();
       setState(() => _q = '');
     }
+  }
+
+  Future<void> _scan() async {
+    if (!Platform.isAndroid && !Platform.isIOS) {
+      _focus.requestFocus();
+      _msg('Scan with a USB scanner or enter the barcode and press Enter.');
+      return;
+    }
+    var read = false;
+    final code = await Navigator.of(context).push<String>(MaterialPageRoute(builder:(ctx)=>Scaffold(
+      appBar:AppBar(title:const Text('Scan product barcode')),
+      body:MobileScanner(onDetect:(capture){
+        if (read || capture.barcodes.isEmpty || !ctx.mounted || ModalRoute.of(ctx)?.isCurrent!=true) return;
+        final value=capture.barcodes.first.rawValue?.trim();
+        if (value==null || value.isEmpty) return;
+        read=true;
+        Navigator.pop(ctx,value);
+      }),
+    )));
+    if (code==null || !mounted) return;
+    if (!_byBarcode.containsKey(code)) {
+      _msg('Barcode not found. Check stock.');
+      return;
+    }
+    _onSearchSubmit(code);
   }
 
   Future<void> _pickCustomer() async {
@@ -333,18 +360,9 @@ class _BillingScreenState extends State<BillingScreen> {
             ),
           ),
           const SizedBox(width: 8),
-          Material(
-            color: _navy,
-            borderRadius: BorderRadius.circular(18),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: () {
-                _focus.requestFocus();
-                _msg('Barcode scanner se scan karo, ya number likh ke Enter dabao');
-              },
-              child: const SizedBox(width: 50, height: 50, child: Icon(Icons.qr_code_scanner, color: Colors.white)),
-            ),
-          ),
+          FloatingActionButton.small(
+            heroTag:null,tooltip:'Scan barcode',onPressed:_scan,backgroundColor:kBlue,
+            foregroundColor:Colors.white,child:const Icon(Icons.qr_code_scanner)),
         ]),
       ),
       Padding(
@@ -392,11 +410,11 @@ class _BillingScreenState extends State<BillingScreen> {
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
         decoration: BoxDecoration(color: context.panel, border: Border(top: BorderSide(color: context.line))),
         child: Row(children: [
-          Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Expanded(child:Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
             Text('$n item${n == 1 ? '' : 's'}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF7A7A8C))),
-            Text(money(_d.total), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: context.accent)),
-          ]),
-          const Spacer(),
+            FittedBox(child:Text(money(_d.total), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: context.accent))),
+          ])),
+          const SizedBox(width:6),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: _navy, minimumSize: const Size(120, 50), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
             onPressed: n == 0 ? null : _review,

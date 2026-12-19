@@ -20,6 +20,7 @@ String _n(num? v) {
 class _ProductFormScreenState extends State<ProductFormScreen> {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.product?.name ?? '');
+  late final _image = TextEditingController(text:widget.product?.imageUrl ?? '');
   late final _brand = TextEditingController(text: widget.product?.brand ?? '');
   late final _barcode = TextEditingController(text: widget.product?.barcode ?? '');
   late final _hsn = TextEditingController(text: widget.product?.hsn ?? '');
@@ -41,7 +42,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _brand, _barcode, _hsn, _purchase, _mrp, _retail, _wholesale, _stock, _minStock, _unit]) {
+    for (final c in [_name, _image, _brand, _barcode, _hsn, _purchase, _mrp, _retail, _wholesale, _stock, _minStock, _unit]) {
       c.dispose();
     }
     super.dispose();
@@ -68,6 +69,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     final data = <String, dynamic>{
       'name': _name.text.trim(),
       'category_id': _cat,
+      'image_url':_nz(_image),
       'brand': _nz(_brand),
       'barcode': _nz(_barcode),
       'hsn': _nz(_hsn),
@@ -101,14 +103,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           controller: c,
           keyboardType: kb,
           validator: v,
-          decoration: InputDecoration(labelText: label, hintText: hint, border: const OutlineInputBorder(), filled: true, fillColor: Colors.white),
+          decoration: InputDecoration(labelText: label, hintText: hint, border: const OutlineInputBorder(), filled: true, fillColor: context.panel),
         ),
       );
 
   Widget _dd<T>(String label, T value, List<DropdownMenuItem<T>> items, void Function(T?) onChanged) => Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: InputDecorator(
-          decoration: InputDecoration(labelText: label, border: const OutlineInputBorder(), filled: true, fillColor: Colors.white),
+          decoration: InputDecoration(labelText: label, border: const OutlineInputBorder(), filled: true, fillColor: context.panel),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<T>(value: value, isExpanded: true, items: items, onChanged: onChanged),
           ),
@@ -127,6 +129,11 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
             constraints: const BoxConstraints(maxWidth: 640),
             child: ListView(padding: const EdgeInsets.all(16), children: [
               _field('Product ka naam *', _name, v: (v) => (v == null || v.trim().isEmpty) ? 'Naam zaruri hai' : null),
+              _field('Product image URL (optional)',_image,v:(v) {
+                if (v==null || v.trim().isEmpty) return null;
+                final uri=Uri.tryParse(v.trim());
+                return uri!=null && uri.scheme=='https' && uri.host.isNotEmpty ? null : 'Use an HTTPS image link';
+              }),
               _dd<String?>(
                 'Category',
                 _cat,

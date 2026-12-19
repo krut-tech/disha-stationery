@@ -97,13 +97,17 @@ class _UdharScreenState extends State<UdharScreen> {
                           itemCount: list.length,
                           itemBuilder: (_, i) {
                             final c = list[i];
+                            final latePayment=c.balance>0 && c.dueDate!=null &&
+                              c.dueDate!.isBefore(DateUtils.dateOnly(DateTime.now()));
                             return Card(
                               child: ListTile(
+                                leading:CircleAvatar(backgroundColor:latePayment?const Color(0xffffe4e9):const Color(0xffe1ecff),
+                                  child:Icon(latePayment?Icons.schedule:Icons.person_outline,color:latePayment?kRed:kBlue)),
                                 title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                subtitle: Text([if (c.dueDate != null && c.balance > 0) 'Due ${fmtDate(c.dueDate!)}', if (c.phone != null) c.phone!, if (c.wholesale) 'Wholesale'].join(' · ')),
+                                subtitle: Text([if(latePayment) 'OVERDUE',if (c.dueDate != null && c.balance > 0) 'Due ${fmtDate(c.dueDate!)}', if (c.phone != null) c.phone!, if (c.wholesale) 'Wholesale'].join(' · ')),
                                 trailing: Text(
                                   c.balance > 0 ? money(c.balance) : 'Clear',
-                                  style: TextStyle(fontWeight: FontWeight.w800, color: c.balance > 0 ? kRed : const Color(0xFF16A34A)),
+                                  style: TextStyle(fontWeight: FontWeight.w800, color: latePayment ? (context.night?Colors.redAccent.shade100:kRed) : c.balance>0 ? context.accent : const Color(0xFF16A34A)),
                                 ),
                                 onTap: () => _open(c),
                               ),

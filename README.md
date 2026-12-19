@@ -59,3 +59,9 @@ Guests can search and browse. Checkout uses a pre-existing Supabase phone/passwo
 ## Staging checks
 
 Run supabase/tests/permissions.sql after the migrations. Check a walk-in bill for ₹150.75, a partial payment, stock rollback on a rejected bill, disconnect and reconnect on the same login, then verify a single invoice and stock deduction. Cancel a test order once and check that a second cancellation fails without changing stock. Verify owner and staff accounts separately.
+
+## DS branding and navigation
+
+After creating Android or Windows folders, run `dart tool/brand.dart` from app to install the supplied icon. The Windows build workflow and START-DISHA.bat already apply it. Android release builds need Internet permission in the application manifest for Supabase. The mobile scanner asks for camera access when opened. On Windows the scan button focuses barcode input for a USB scanner.
+
+The sidebar collapses on smaller screens. Use the search icon to find a screen, Settings to change appearance, and the cloud icon to review pending entries. Product photos can be linked from the stock form with an HTTPS URL. Charts use shop data and can be tapped to see daily values.

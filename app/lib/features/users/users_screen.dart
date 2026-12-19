@@ -89,7 +89,7 @@ class _UsersScreenState extends State<UsersScreen> {
           title: Text(member.name ?? 'Staff access'),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min,children:[
             for (final key in const ['billing','stock','credit','orders','expenses','reports'])
-              CheckboxListTile(title: Text(key.toUpperCase()),value: selected.contains(key),
+              SwitchListTile(title: Text(key.toUpperCase()),value: selected.contains(key),
                 onChanged: (v) => update(() {if (v == true) {selected.add(key);} else {selected.remove(key);}})),
           ])),
           actions: [

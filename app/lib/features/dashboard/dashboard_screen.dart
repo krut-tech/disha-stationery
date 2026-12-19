@@ -75,8 +75,9 @@ class Overview extends StatelessWidget {
           decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(width:12,color:Colors.white.withAlpha(13))))),
       Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Row(children:[
-          const Text("Today's sales",style:TextStyle(color:Colors.white,fontWeight:FontWeight.w600)),
-          const Spacer(),
+          const Expanded(child:Align(alignment:Alignment.centerLeft,child:FittedBox(
+            fit:BoxFit.scaleDown,child:Text("Today's sales",style:TextStyle(color:Colors.white,fontWeight:FontWeight.w600))))),
+          const SizedBox(width:8),
           DecoratedBox(decoration:BoxDecoration(color:Colors.white.withAlpha(35),borderRadius:BorderRadius.circular(20)),
             child:Padding(padding:const EdgeInsets.symmetric(horizontal:12,vertical:5),
               child:Text('${data.bills} bills',style:const TextStyle(color:Colors.white,fontSize:12)))),
@@ -118,7 +119,8 @@ class Overview extends StatelessWidget {
     return Card(margin:EdgeInsets.zero,child:Padding(padding:const EdgeInsets.all(18),child:Column(
       crossAxisAlignment:CrossAxisAlignment.start,children:[
         Row(children:[
-          const Expanded(child:Text('Last 7 days',style:TextStyle(fontWeight:FontWeight.w800,fontSize:18))),
+          const Expanded(child:Align(alignment:Alignment.centerLeft,child:FittedBox(fit:BoxFit.scaleDown,
+            child:Text('Last 7 days',style:TextStyle(fontWeight:FontWeight.w800,fontSize:18))))),
           TextButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ReportsScreen())),
             child:const Text('Reports  →')),
         ]),
@@ -160,7 +162,8 @@ class Overview extends StatelessWidget {
     final wide=c.maxWidth>=810;
     return ListView(physics:const AlwaysScrollableScrollPhysics(),padding:EdgeInsets.all(wide?26:14),children:[
       Row(children:[
-        const Expanded(child:Text('Overview',style:TextStyle(fontSize:24,fontWeight:FontWeight.w800,letterSpacing:-.7))),
+        const Expanded(child:Align(alignment:Alignment.centerLeft,child:FittedBox(fit:BoxFit.scaleDown,
+          child:Text('Overview',style:TextStyle(fontSize:24,fontWeight:FontWeight.w800,letterSpacing:-.7))))),
         IconButton(tooltip:'Refresh',onPressed:reload,icon:const Icon(Icons.refresh_rounded)),
         FilledButton.icon(onPressed:()=>go(1),icon:const Icon(Icons.add),label:const Text('New bill')),
       ]),

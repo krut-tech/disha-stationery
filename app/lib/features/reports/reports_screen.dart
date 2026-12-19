@@ -123,6 +123,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final coverage = tAll <= 0 ? 0 : (tWithCost / tAll * 100);
     final cnt = numD(b['count']).round();
     return ListView(padding: const EdgeInsets.all(16), children: [
+      Card(margin:const EdgeInsets.only(bottom:12),child:Padding(padding:const EdgeInsets.all(18),child:Column(
+        crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text(_periods[_p],style:TextStyle(color:context.hint)),
+          Text(money(sale),style:TextStyle(color:context.accent,fontSize:28,fontWeight:FontWeight.w800)),
+          const SizedBox(height:8),
+          LinearProgressIndicator(value:sale==0?0.0:(paid/sale).clamp(0.0,1.0).toDouble(),minHeight:8,
+            color:sea,backgroundColor:const Color(0xffffced4),borderRadius:BorderRadius.circular(8)),
+          const SizedBox(height:6),
+          Wrap(spacing:18,children:[Text('Collected  ${money(paid)}'),Text('Credit  ${money(sale-paid)}')]),
+        ]))),
       _card('BIKRI', [
         _kv('Kul bikri', money(sale), bold: true, color: kBlue),
         _kv('Bills', '$cnt'),

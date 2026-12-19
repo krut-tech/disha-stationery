@@ -186,7 +186,7 @@ class _StockScreenState extends State<StockScreen> {
               hintText: 'Naam, brand ya barcode search karo',
               prefixIcon: const Icon(Icons.search),
               filled: true,
-              fillColor: Colors.white,
+              fillColor: context.panel,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
             ),
           ),

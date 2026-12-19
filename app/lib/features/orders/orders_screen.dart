@@ -16,6 +16,9 @@ Color orderColor(String s) {
       return const Color(0xFF7C5CFF);
     case 'Delivered':
       return const Color(0xFF2E9E6B);
+    case 'Return requested':
+    case 'Returned':
+      return kRed;
     default:
       return const Color(0xFF9AA5B8);
   }
@@ -324,9 +327,23 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             label: const Text('Parcel slip copy karo'),
           ),
           const SizedBox(height: 8),
-          for (final event in _history)
-            ListTile(dense:true, leading: const Icon(Icons.history),title: Text(event['status']),
-              subtitle: Text(fmtDateTime(DateTime.parse(event['changed_at'])))),
+          if (_history.isNotEmpty) Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(
+            crossAxisAlignment:CrossAxisAlignment.start,children:[
+              const Text('Order timeline',style:TextStyle(fontWeight:FontWeight.w800,fontSize:16)),
+              const SizedBox(height:14),
+              for (final event in _history) Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Column(children:[
+                  Icon(Icons.check_circle,color:orderColor(event['status']),size:20),
+                  if (event!=_history.last) Container(height:38,width:2,color:context.line),
+                ]),
+                const SizedBox(width:12),
+                Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                  Text(event['status'],style:const TextStyle(fontWeight:FontWeight.bold)),
+                  Text(fmtDateTime(DateTime.parse(event['changed_at'])),style:TextStyle(color:context.hint,fontSize:12)),
+                ])),
+              ]),
+            ]))),
+          const SizedBox(height:12),
           if (_next.isEmpty)
             Center(child: Text(_status == 'Returned' ? 'Items returned to stock' : _status, style: const TextStyle(color: Color(0xFF6B7688))))
           else
