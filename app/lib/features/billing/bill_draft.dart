@@ -1,0 +1,158 @@
+import 'package:flutter/material.dart';
+import '../../data/bill_models.dart';
+import '../../data/models.dart';
+
+/// The bill being made. Shared by the product picker and the review screen.
+/// Methods that can refuse return a short message (or null when fine).
+class BillDraft extends ChangeNotifier {
+  bool gst = false;
+  bool wsale = false; // false = retail rate, true = wholesale rate
+  Customer? cust;
+  final List<CartLine> cart = [];
+  bool full = true; // paid in full
+  final paidCtl = TextEditingController();
+  String mode = 'cash';
+
+  double get total => r2(cart.fold<double>(0, (s, l) => s + l.amount));
+  double get paid => full ? total : r2(double.tryParse(paidCtl.text.trim()) ?? 0);
+  double get due => r2(total - paid);
+
+  double rateFor(Product p) => wsale && p.wholesalePrice != null ? p.wholesalePrice! : p.retailPrice;
+
+  int qtyOf(String productId) {
+    final i = cart.indexWhere((l) => l.product.id == productId);
+    return i < 0 ? 0 : cart[i].qty;
+  }
+
+  void _reprice() {
+    for (final l in cart) {
+      l.rate = rateFor(l.product);
+    }
+  }
+
+  String? add(Product p) {
+    if (p.stock <= 0) return '${p.name}: stock khatam';
+    final i = cart.indexWhere((l) => l.product.id == p.id);
+    String? msg;
+    if (i >= 0) {
+      if (cart[i].qty >= p.stock) {
+        msg = '${p.name}: sirf ${p.stock} stock hai';
+      } else {
+        cart[i].qty++;
+      }
+    } else {
+      cart.add(CartLine(p, 1, rateFor(p)));
+    }
+    notifyListeners();
+    return msg;
+  }
+
+  void dec(Product p) {
+    final i = cart.indexWhere((l) => l.product.id == p.id);
+    if (i < 0) return;
+    if (cart[i].qty <= 1) {
+      cart.removeAt(i);
+    } else {
+      cart[i].qty--;
+    }
+    notifyListeners();
+  }
+
+  String? setQty(CartLine l, int q) {
+    String? msg;
+    if (q <= 0) {
+      cart.remove(l);
+    } else if (q > l.product.stock) {
+      l.qty = l.product.stock;
+      msg = 'Sirf ${l.product.stock} stock hai';
+    } else {
+      l.qty = q;
+    }
+    notifyListeners();
+    return msg;
+  }
+
+  void setRate(CartLine l, double v) {
+    l.rate = r2(v);
+    notifyListeners();
+  }
+
+  String? setGst(bool v) {
+    if (v == gst) return null;
+    gst = v;
+    String? msg;
+    if (!v) {
+      final before = cart.length;
+      cart.removeWhere((l) => l.product.gstRate > 0);
+      final removed = before - cart.length;
+      if (removed > 0) msg = 'Non-GST bill me taxed $removed item hata diye';
+    }
+    notifyListeners();
+    return msg;
+  }
+
+  String? setWsale(bool v) {
+    if (v == wsale) return null;
+    wsale = v;
+    _reprice();
+    notifyListeners();
+    return cart.isEmpty ? null : (v ? 'Wholesale rate lag gaye' : 'Retail rate lag gaye');
+  }
+
+  String? setCustomer(Customer? c) {
+    cust = c;
+    wsale = c?.wholesale ?? false;
+    _reprice();
+    notifyListeners();
+    return (c != null && cart.isNotEmpty) ? '${c.wholesale ? 'Wholesale' : 'Retail'} rate lag gaye' : null;
+  }
+
+  void setFull(bool v) {
+    full = v;
+    notifyListeners();
+  }
+
+  void setMode(String m) {
+    mode = m;
+    notifyListeners();
+  }
+
+  void touch() => notifyListeners();
+
+  void clearCart() {
+    cart.clear();
+    notifyListeners();
+  }
+
+  /// After a bill is saved: back to a fresh draft (GST choice stays).
+  void reset() {
+    cart.clear();
+    paidCtl.clear();
+    full = true;
+    cust = null;
+    wsale = false;
+    mode = 'cash';
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    paidCtl.dispose();
+    super.dispose();
+  }
+}
+
+Future<double?> askNumber(BuildContext context, String title, String initial, {bool decimal = false}) {
+  final c = TextEditingController(text: initial);
+  return showDialog<double>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: TextField(controller: c, autofocus: true, keyboardType: TextInputType.numberWithOptions(decimal: decimal)),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.of(ctx).pop(double.tryParse(c.text.trim())), child: const Text('OK')),
+      ],
+    ),
+  );
+}

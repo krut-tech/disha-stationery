@@ -1,0 +1,227 @@
+import 'package:flutter/material.dart';
+import '../../core/theme.dart';
+import '../../data/bill_models.dart';
+import '../../data/bill_repo.dart';
+import '../../data/repo.dart' show errText;
+import '../udhar/customer_picker.dart';
+import 'bill_draft.dart';
+import 'bill_preview_screen.dart';
+
+/// New bill, step 2: the bill as it will be saved. Customer, GST, rate type, items, payment, save.
+class BillReviewScreen extends StatefulWidget {
+  const BillReviewScreen({super.key, required this.draft});
+  final BillDraft draft;
+  @override
+  State<BillReviewScreen> createState() => _BillReviewScreenState();
+}
+
+class _BillReviewScreenState extends State<BillReviewScreen> {
+  bool _saving = false;
+  BillDraft get d => widget.draft;
+
+  void _msg(String? t) {
+    if (t == null) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(t)));
+  }
+
+  Future<void> _pickCustomer() async {
+    final c = await pickCustomer(context);
+    if (c == null || !mounted) return;
+    _msg(d.setCustomer(c));
+  }
+
+  Future<void> _editQty(CartLine l) async {
+    final v = await askNumber(context, '${l.product.name} - qty', '${l.qty}');
+    if (v == null || !mounted) return;
+    _msg(d.setQty(l, v.round()));
+  }
+
+  Future<void> _editRate(CartLine l) async {
+    final v = await askNumber(context, '${l.product.name} - rate ₹', l.rate.toStringAsFixed(l.rate % 1 == 0 ? 0 : 2), decimal: true);
+    if (v == null || v < 0) return;
+    d.setRate(l, v);
+  }
+
+  Future<void> _save() async {
+    if (d.cart.isEmpty) {
+      _msg('Pehle item add karo');
+      return;
+    }
+    if (d.paid < 0 || d.paid > d.total) {
+      _msg('Paid amount 0 se bill total ke beech hona chahiye');
+      return;
+    }
+    if (d.due > 0 && d.cust == null) {
+      _msg('Udhar ke liye customer chuno');
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      final id = await BillRepo.createBill(
+        customerId: d.cust?.id,
+        isGst: d.gst,
+        lines: d.cart,
+        paid: d.paid,
+        mode: d.mode,
+        priceType: d.wsale ? 'wholesale' : 'retail',
+      );
+      d.reset();
+      if (!mounted) return;
+      await Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => BillPreviewScreen(billId: id)));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Bill nahi bana'),
+          content: Text(errText(e)),
+          actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Theek hai'))],
+        ),
+      );
+    }
+  }
+
+  Widget _section(String t) => Padding(
+        padding: const EdgeInsets.only(top: 14, bottom: 6),
+        child: Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1, color: Color(0xFF6B7688))),
+      );
+
+  Widget _line(int i, CartLine l) => Card(
+        margin: const EdgeInsets.only(bottom: 8),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+          child: Row(children: [
+            Text('${i + 1}.', style: const TextStyle(color: Color(0xFF6B7688))),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.product.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                InkWell(
+                  onTap: () => _editRate(l),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Text('${money(l.rate)} / ${l.product.unit}  ✎${d.gst && l.product.gstRate > 0 ? '  · GST ${l.product.gstRate.toStringAsFixed(0)}%' : ''}', style: const TextStyle(color: kBlue, fontSize: 13)),
+                  ),
+                ),
+              ]),
+            ),
+            IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.remove_circle_outline), onPressed: () => d.dec(l.product)),
+            InkWell(onTap: () => _editQty(l), child: Padding(padding: const EdgeInsets.all(6), child: Text('${l.qty}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)))),
+            IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.add_circle_outline), onPressed: () => _msg(d.add(l.product))),
+            SizedBox(width: 70, child: Text(money(l.amount), textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w800))),
+          ]),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: d,
+      builder: (context, _) {
+        return Scaffold(
+          appBar: AppBar(title: const Text('Review bill')),
+          body: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
+                _section('CUSTOMER'),
+                Card(
+                  margin: EdgeInsets.zero,
+                  child: ListTile(
+                    leading: const Icon(Icons.person_outline),
+                    title: Text(d.cust?.name ?? 'Walk-in customer'),
+                    subtitle: Text(d.cust == null
+                        ? 'Udhar ya wholesale ke liye customer chuno'
+                        : [if (d.cust!.phone != null) d.cust!.phone!, if (d.cust!.wholesale) 'Wholesale customer', if (d.cust!.balance > 0) 'Baaki ${money(d.cust!.balance)}'].join(' · ')),
+                    trailing: d.cust == null ? const Icon(Icons.chevron_right) : IconButton(icon: const Icon(Icons.close), onPressed: () => _msg(d.setCustomer(null))),
+                    onTap: _pickCustomer,
+                  ),
+                ),
+                _section('BILL TYPE'),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: true, label: Text('GST bill'), icon: Icon(Icons.receipt_long)),
+                    ButtonSegment(value: false, label: Text('Non-GST bill'), icon: Icon(Icons.receipt_outlined)),
+                  ],
+                  selected: {d.gst},
+                  onSelectionChanged: (s) => _msg(d.setGst(s.first)),
+                ),
+                const SizedBox(height: 10),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('Retail rate'), icon: Icon(Icons.storefront_outlined)),
+                    ButtonSegment(value: true, label: Text('Wholesale rate'), icon: Icon(Icons.inventory_2_outlined)),
+                  ],
+                  selected: {d.wsale},
+                  onSelectionChanged: (s) => _msg(d.setWsale(s.first)),
+                ),
+                if (d.wsale) const Padding(padding: EdgeInsets.only(top: 6), child: Text('Jis item ka wholesale price set nahi, usme retail price lagega.', style: TextStyle(fontSize: 12, color: Color(0xFF6B7688)))),
+                _section('ITEMS'),
+                if (d.cart.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    child: Column(children: [
+                      const Text('Koi item nahi bacha.'),
+                      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Item chunne wapas jao')),
+                    ]),
+                  )
+                else ...[
+                  for (var i = 0; i < d.cart.length; i++) _line(i, d.cart[i]),
+                  Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.add), label: const Text('Aur item jodo'))),
+                ],
+                const Divider(height: 24),
+                Row(children: [
+                  const Text('Total', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  const Spacer(),
+                  Text(money(d.total), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: kBlue)),
+                ]),
+                if (d.gst) const Text('Rate GST samet hai. Bill me CGST/SGST alag dikhega.', style: TextStyle(fontSize: 12, color: Color(0xFF6B7688))),
+                _section('PAYMENT'),
+                SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: true, label: Text('Poora mila')),
+                    ButtonSegment(value: false, label: Text('Udhar / kuch baaki')),
+                  ],
+                  selected: {d.full},
+                  onSelectionChanged: (s) => d.setFull(s.first),
+                ),
+                if (!d.full)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: TextField(
+                      controller: d.paidCtl,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      decoration: const InputDecoration(labelText: 'Abhi kitna mila (₹)', border: OutlineInputBorder(), isDense: true),
+                      onChanged: (_) => d.touch(),
+                    ),
+                  ),
+                if (!d.full && d.due > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text('Udhar baaki: ${money(d.due)}${d.cust == null ? '  (customer chuno)' : ''}', style: const TextStyle(color: kRed, fontWeight: FontWeight.w700)),
+                  ),
+                const SizedBox(height: 10),
+                Wrap(spacing: 8, children: [
+                  for (final m in const ['cash', 'upi', 'card', 'bank'])
+                    ChoiceChip(label: Text(m.toUpperCase()), selected: d.mode == m, onSelected: (_) => d.setMode(m)),
+                ]),
+                const SizedBox(height: 18),
+                SizedBox(
+                  height: 52,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: kRed),
+                    onPressed: _saving || d.cart.isEmpty ? null : _save,
+                    child: Text(_saving ? 'Bill ban raha hai...' : 'Bill banao ${money(d.total)}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
