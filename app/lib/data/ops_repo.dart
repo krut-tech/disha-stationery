@@ -76,10 +76,10 @@ class StaffRow {
 class OpsRepo {
   OpsRepo._();
 
-  static Future<List<OrderRow>> orders({String? status}) async {
+  static Future<List<OrderRow>> orders({String? status, int offset = 0}) async {
     var f = _db.from('orders').select('*, customers(name,phone)');
     if (status != null) f = f.eq('status', status);
-    final r = await f.order('created_at', ascending: false).limit(200);
+    final r = await f.order('created_at', ascending: false).order('id', ascending: false).range(offset, offset + 50);
     return r.map(OrderRow.fromMap).toList();
   }
 

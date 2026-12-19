@@ -40,10 +40,11 @@ String _below1000(int n) {
   return parts.join(' ');
 }
 
-/// "Rupees Seven Thousand Eight Hundred Twenty Four Only" (Indian system, rounded to whole rupees).
+/// Use the same paise precision as fmt2 on the printed bill.
 String rupeesInWords(num amount) {
-  var n = amount.round();
-  if (n <= 0) return 'Rupees Zero Only';
+  final minor = (amount * 100).round();
+  var n = minor ~/ 100;
+  final paise = minor % 100;
   final parts = <String>[];
   final crore = n ~/ 10000000;
   n %= 10000000;
@@ -55,7 +56,9 @@ String rupeesInWords(num amount) {
   if (lakh > 0) parts.add('${_below100(lakh)} Lakh');
   if (thousand > 0) parts.add('${_below100(thousand)} Thousand');
   if (n > 0) parts.add(_below1000(n));
-  return 'Rupees ${parts.join(' ')} Only';
+  if (parts.isEmpty) parts.add('Zero');
+  final fraction = paise == 0 ? '' : ' and ${_below100(paise)} Paise';
+  return 'Rupees ${parts.join(' ')}$fraction Only';
 }
 
 class CalcLine {

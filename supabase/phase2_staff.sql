@@ -41,15 +41,7 @@ grant select, insert, update, delete on products, categories, customers to authe
 grant select on orders, order_items, bills, bill_items, ledger, stock_moves, profiles to authenticated;
 grant select, insert, update on settings to authenticated;
 
-create or replace function claim_first_owner(p_name text default null) returns text language plpgsql security definer set search_path = public as $$
-begin
-  if auth.uid() is null then raise exception 'Login required'; end if;
-  if exists (select 1 from profiles) then raise exception 'Owner already exists'; end if;
-  insert into profiles(id, name, role) values (auth.uid(), p_name, 'owner');
-  return 'owner';
-end $$;
-revoke execute on function claim_first_owner(text) from public, anon;
-grant execute on function claim_first_owner(text) to authenticated;
+-- A trusted administrator provisions the owner. See README.
 
 create or replace function adjust_stock(p_product uuid, p_delta int, p_reason text) returns int language plpgsql security definer set search_path = public as $$
 declare v_new int;

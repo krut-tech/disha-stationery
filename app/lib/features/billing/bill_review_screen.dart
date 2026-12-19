@@ -45,6 +45,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     if (d.cart.isEmpty) {
       _msg('Pehle item add karo');
       return;
@@ -68,8 +69,13 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
         priceType: d.wsale ? 'wholesale' : 'retail',
         walkInName: d.cust == null ? d.walkInCtl.text : null,
       );
-      d.reset();
       if (!mounted) return;
+      d.reset();
+      if (id == null) {
+        _msg('Bill pending hai. Dobara mat banayein. Sync ke baad Bills me check karein.');
+        Navigator.of(context).pop();
+        return;
+      }
       await Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => BillPreviewScreen(billId: id)));
     } catch (e) {
       if (!mounted) return;
@@ -122,7 +128,11 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
     return ListenableBuilder(
       listenable: d,
       builder: (context, _) {
-        return Scaffold(
+        return PopScope(
+          canPop: !_saving,
+          child: AbsorbPointer(
+            absorbing: _saving,
+            child: Scaffold(
           appBar: AppBar(title: const Text('Review bill')),
           body: Center(
             child: ConstrainedBox(
@@ -219,6 +229,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                     ChoiceChip(label: Text(m.toUpperCase()), selected: d.mode == m, onSelected: (_) => d.setMode(m)),
                 ]),
                 const SizedBox(height: 18),
+                const Text('Network band ho to bill device par pending rahega. Server confirmation ke baad hi final hoga.'),
                 SizedBox(
                   height: 52,
                   child: FilledButton(
@@ -228,6 +239,8 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   ),
                 ),
               ]),
+            ),
+          ),
             ),
           ),
         );

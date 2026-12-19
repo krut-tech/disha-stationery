@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'bill_models.dart';
+import 'bill_queue.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
 
@@ -38,7 +39,7 @@ class BillRepo {
     return Customer.fromMap(r);
   }
 
-  static Future<String> createBill({
+  static Future<String?> createBill({
     String? customerId,
     required bool isGst,
     required List<CartLine> lines,
@@ -47,7 +48,7 @@ class BillRepo {
     String priceType = 'retail',
     String? walkInName,
   }) async {
-    final r = await _db.rpc('create_bill', params: {
+    return BillQueue.submit({
       'p_customer': customerId,
       'p_is_gst': isGst,
       'p_items': [
@@ -55,18 +56,9 @@ class BillRepo {
       ],
       'p_paid': paid,
       'p_mode': mode,
+      'p_type': priceType,
+      'p_name': walkInName,
     });
-    final id = r as String;
-    // Only labels on the bill (retail/wholesale, walk-in name); the bill itself is already saved.
-    try {
-      await _db.rpc('set_bill_price_type', params: {'p_bill': id, 'p_type': priceType});
-    } catch (_) {}
-    if (customerId == null && walkInName != null && walkInName.trim().isNotEmpty) {
-      try {
-        await _db.rpc('set_bill_walkin_name', params: {'p_bill': id, 'p_name': walkInName.trim()});
-      } catch (_) {}
-    }
-    return id;
   }
 
   static Future<String> priceType(String billId) async {
@@ -78,10 +70,10 @@ class BillRepo {
     }
   }
 
-  static Future<List<BillRow>> recentBills({String search = ''}) async {
+  static Future<List<BillRow>> recentBills({String search = '', int offset = 0}) async {
     var f = _db.from('bills').select('*, customers(name)');
     if (search.trim().isNotEmpty) f = f.ilike('bill_no', '%${search.trim()}%');
-    final r = await f.order('created_at', ascending: false).limit(100);
+    final r = await f.order('created_at', ascending: false).order('id', ascending: false).range(offset, offset + 50);
     return r.map(BillRow.fromMap).toList();
   }
 

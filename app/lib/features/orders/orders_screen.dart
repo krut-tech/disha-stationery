@@ -46,20 +46,25 @@ class _OrdersScreenState extends State<OrdersScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  int _offset = 0;
+  int _request = 0;
+
+  Future<void> _load([int offset = 0]) async {
+    final request = ++_request;
     setState(() {
       _loading = true;
       _err = null;
     });
     try {
-      final r = await OpsRepo.orders(status: _status);
-      if (!mounted) return;
+      final r = await OpsRepo.orders(status: _status, offset: offset);
+      if (!mounted || request != _request) return;
       setState(() {
+        _offset = offset;
         _rows = r;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || request != _request) return;
       setState(() {
         _err = errText(e);
         _loading = false;
@@ -107,13 +112,20 @@ class _OrdersScreenState extends State<OrdersScreen> {
         child: () {
           if (_loading) return const Center(child: CircularProgressIndicator());
           if (_err != null) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: const TextStyle(color: kRed))));
-          if (_rows.isEmpty) return const Center(child: Text('Koi order nahi'));
+          if (_rows.isEmpty && _offset == 0) return const Center(child: Text('Koi order nahi'));
           return RefreshIndicator(
             onRefresh: _load,
             child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
-              itemCount: _rows.length,
+              itemCount: (_rows.length > 50 ? 50 : _rows.length) + 1,
               itemBuilder: (_, i) {
+                if (i == 50 || i == _rows.length) {
+                  return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    TextButton(onPressed: _offset == 0 ? null : () => _load(_offset - 50), child: const Text('Previous')),
+                    Text('Page ${_offset ~/ 50 + 1}'),
+                    TextButton(onPressed: _rows.length <= 50 ? null : () => _load(_offset + 50), child: const Text('Next')),
+                  ]);
+                }
                 final o = _rows[i];
                 return Card(
                   margin: const EdgeInsets.only(bottom: 8),

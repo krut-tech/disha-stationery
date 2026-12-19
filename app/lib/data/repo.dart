@@ -18,9 +18,6 @@ class Repo {
     return await _db.from('profiles').select().eq('id', uid).maybeSingle();
   }
 
-  static Future<void> claimOwner(String? name) async {
-    await _db.rpc('claim_first_owner', params: {'p_name': name});
-  }
 
   static Future<List<Category>> categories() async {
     final r = await _db.from('categories').select().order('name');

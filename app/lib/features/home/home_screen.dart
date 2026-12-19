@@ -1,3 +1,4 @@
+import "package:supabase_flutter/supabase_flutter.dart" show Supabase;
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/repo.dart';
@@ -60,15 +61,6 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  Future<void> _claim() async {
-    try {
-      await Repo.claimOwner(null);
-      await _loadProfile();
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Nahi hua: ${errText(e)}')));
-    }
-  }
 
   // Visiting Home again reloads the dashboard numbers (new key = fresh load).
   void _goTab(int i) => setState(() {
@@ -104,7 +96,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
     }
-    if (_profile == null) return _OwnerSetup(onClaim: _claim);
+    if (_profile == null) return _AccessPending(onReload: _loadProfile);
     return LayoutBuilder(builder: (ctx, c) {
       final wide = c.maxWidth >= 700;
       final content = Align(
@@ -160,9 +152,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _OwnerSetup extends StatelessWidget {
-  const _OwnerSetup({required this.onClaim});
-  final VoidCallback onClaim;
+class _AccessPending extends StatelessWidget {
+  const _AccessPending({required this.onReload});
+  final VoidCallback onReload;
 
   @override
   Widget build(BuildContext context) {
@@ -174,13 +166,14 @@ class _OwnerSetup extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Pehla owner setup', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              const Text('Shop access pending', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
               const Text(
-                'Ye account is shop ka owner banega. Ye sirf ek baar hota hai. Owner baad me staff add kar sakta hai.',
+                'Shop owner se is account ka access maangiye. Access milne par dobara check karein.',
               ),
               const SizedBox(height: 16),
-              FilledButton(onPressed: onClaim, child: const Text('Mujhe owner banao')),
+              FilledButton(onPressed: onReload, child: const Text('Dobara check karo')),
+              TextButton(onPressed: () => Supabase.instance.client.auth.signOut(), child: const Text("Sign out")),
             ]),
           ),
         ),

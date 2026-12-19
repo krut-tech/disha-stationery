@@ -118,7 +118,7 @@ class BillRow {
         paid: numD(m['paid']),
         mode: m['payment_mode'] as String?,
         createdAt: DateTime.parse(m['created_at'] as String),
-        customerName: (m['customers'] as Map?)?['name'] as String?,
+        customerName: ((m['customers'] as Map?)?['name'] as String?) ?? (m['walk_in_name'] as String?),
       );
 }
 

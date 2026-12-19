@@ -8,7 +8,6 @@ alter table bills enable row level security;
 alter table bill_items enable row level security;
 alter table ledger enable row level security;
 alter table settings enable row level security;
-create policy "public reads visible products" on products for select using (visible_on_web and active);
 create policy "public reads visible categories" on categories for select using (visible_on_web);
 create policy "settings readable" on settings for select using (key = 'website');
 -- Owner/staff policies: add after creating the owner users in Supabase Auth.

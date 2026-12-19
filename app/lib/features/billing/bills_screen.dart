@@ -5,7 +5,7 @@ import '../../data/bill_repo.dart';
 import '../../data/repo.dart' show errText;
 import 'bill_preview_screen.dart';
 
-/// Last 100 bills, searchable by bill number.
+/// Paged bills, searchable by bill number.
 class BillsScreen extends StatefulWidget {
   const BillsScreen({super.key});
   @override
@@ -15,7 +15,14 @@ class BillsScreen extends StatefulWidget {
 class _BillsScreenState extends State<BillsScreen> {
   late Future<List<BillRow>> _f = BillRepo.recentBills();
 
-  void _search(String q) => setState(() => _f = BillRepo.recentBills(search: q));
+  int _offset = 0;
+  String _query = '';
+
+  void _search(String q, [int offset = 0]) => setState(() {
+    _query = q;
+    _offset = offset;
+    _f = BillRepo.recentBills(search: q, offset: offset);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -40,11 +47,18 @@ class _BillsScreenState extends State<BillsScreen> {
                   if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
                   if (snap.hasError) return Center(child: Text(errText(snap.error!), style: const TextStyle(color: kRed)));
                   final list = snap.data!;
-                  if (list.isEmpty) return const Center(child: Text('Koi bill nahi mila'));
+                  if (list.isEmpty && _offset == 0) return const Center(child: Text('Koi bill nahi mila'));
                   return ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                    itemCount: list.length,
+                    itemCount: (list.length > 50 ? 50 : list.length) + 1,
                     itemBuilder: (_, i) {
+                      if (i == 50 || i == list.length) {
+                        return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                          TextButton(onPressed: _offset == 0 ? null : () => _search(_query, _offset - 50), child: const Text('Previous')),
+                          Text('Page ${_offset ~/ 50 + 1}'),
+                          TextButton(onPressed: list.length <= 50 ? null : () => _search(_query, _offset + 50), child: const Text('Next')),
+                        ]);
+                      }
                       final b = list[i];
                       return Card(
                         child: ListTile(

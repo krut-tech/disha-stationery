@@ -1,3 +1,5 @@
+import 'dart:async';
+import '../../data/bill_queue.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/bill_models.dart';
@@ -19,6 +21,20 @@ class BillingScreen extends StatefulWidget {
 }
 
 class _BillingScreenState extends State<BillingScreen> {
+  Timer? _timer;
+  String _syncMessage = '';
+
+  Future<void> _sync() async {
+    try {
+      final message = await BillQueue.sync();
+      if (!mounted || message == null) return;
+      if (message != _syncMessage) setState(() => _syncMessage = message);
+      if (message.contains('bill sync hue')) await _load();
+    } catch (_) {
+      if (mounted) setState(() => _syncMessage = 'Device storage check karein. Sync unavailable.');
+    }
+  }
+
   final BillDraft _d = BillDraft();
   List<Product> _prods = [];
   List<Category> _cats = [];
@@ -33,6 +49,8 @@ class _BillingScreenState extends State<BillingScreen> {
   void initState() {
     super.initState();
     _d.addListener(_rebuild);
+    _sync();
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _sync());
     _load();
   }
 
@@ -42,6 +60,7 @@ class _BillingScreenState extends State<BillingScreen> {
 
   @override
   void dispose() {
+    _timer?.cancel();
     _d.removeListener(_rebuild);
     _d.dispose();
     _search.dispose();
@@ -113,7 +132,10 @@ class _BillingScreenState extends State<BillingScreen> {
 
   Future<void> _review() async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => BillReviewScreen(draft: _d)));
-    if (mounted) _load(); // stock may have changed
+    if (mounted) {
+      _sync();
+      _load();
+    }
   }
 
   Future<void> _confirmClear() async {
@@ -232,7 +254,7 @@ class _BillingScreenState extends State<BillingScreen> {
 
   Widget _grid() {
     if (_loading) return const Center(child: CircularProgressIndicator());
-    if (_err != null) return Padding(padding: const EdgeInsets.all(12), child: Text(_err!, style: const TextStyle(color: kRed)));
+    if (_err != null && _prods.isEmpty) return Padding(padding: const EdgeInsets.all(12), child: Text(_err!, style: const TextStyle(color: kRed)));
     final r = _results;
     if (r.isEmpty) return const Center(child: Text('Koi item nahi mila'));
     return GridView.builder(
@@ -247,6 +269,9 @@ class _BillingScreenState extends State<BillingScreen> {
   Widget build(BuildContext context) {
     final n = _d.cart.length;
     return Column(children: [
+      if (_syncMessage.isNotEmpty || _err != null)
+        TextButton.icon(onPressed: () { _sync(); _load(); }, icon: const Icon(Icons.sync),
+          label: Text([if (_err != null) 'Last loaded stock · Retry', _syncMessage].join(' '))),
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
         child: Row(children: [

@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node --env-file-if-exists=.env build.js",
+    "test": "node --test test/checkout.test.js",
+    "test:browser": "node --test test/shop.test.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.56.0"
+  }
+}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Disha Stationery · Shop</title>
+<link rel="stylesheet" href="style.css">
+<header><strong><b>DS</b> Disha Stationery</strong><a href="#basket">Your bag (<span id="count">0</span>)</a></header>
+<main>
+<section>
+<small>STATIONERY SHOP &nbsp; / &nbsp; GUJARAT</small>
+<h1>Shop supplies</h1>
+<input type="search" id="search" aria-label="Find supplies" placeholder="Search products, brands or categories">
+<p role="status" id="notice">Loading catalogue…</p>
+<div id="products"></div>
+</section>
+<aside id="basket">
+<h2>Your bag</h2><div id="lines"></div>
+<h3 id="total"></h3>
+<form id="login">
+<p>Sign in with your registered shop phone and password to order.</p>
+<label>Phone including country code<input type="tel" autocomplete="tel" name="phone" required placeholder="+91…"></label>
+<label>Password<input type="password" autocomplete="current-password" name="password" required></label>
+<button>Sign in</button>
+</form>
+<form id="order" hidden>
+<label>Gujarat delivery address<textarea name="street" placeholder="Street, city and PIN code" required maxlength="500"></textarea></label>
+<p>Cash on delivery · Gujarat only</p>
+<button id="submit">Place order</button>
+<button type="button" id="logout">Sign out</button>
+</form>
+<p role="status" id="feedback"></p>
+</aside>
+</main>
+<script type="module" src="shop.js"></script>
+</html>

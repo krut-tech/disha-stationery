@@ -35,7 +35,7 @@ class PinStore {
     await _s.write(key: _kFails, value: '0');
   }
 
-  static Future<void> clearAll() => _s.deleteAll();
+  static Future<void> clearAll() => disable();
 
   static Future<({bool ok, int left})> verify(String pin) async {
     final salt = await _s.read(key: _kSalt);
