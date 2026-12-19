@@ -61,15 +61,6 @@ class BillRepo {
     });
   }
 
-  static Future<String> priceType(String billId) async {
-    try {
-      final r = await _db.from('bills').select('price_type').eq('id', billId).maybeSingle();
-      return (r?['price_type'] as String?) ?? 'retail';
-    } catch (_) {
-      return 'retail';
-    }
-  }
-
   static Future<List<BillRow>> recentBills({String search = '', int offset = 0}) async {
     var f = _db.from('bills').select('*, customers(name)');
     if (search.trim().isNotEmpty) f = f.ilike('bill_no', '%${search.trim()}%');
@@ -78,8 +69,10 @@ class BillRepo {
   }
 
   static Future<BillFull> billFull(String id) async {
-    final b = await _db.from('bills').select('*, customers(name,phone,gstin)').eq('id', id).single();
-    final items = await _db.from('bill_items').select('qty,rate,gst_rate, products(name,hsn,unit)').eq('bill_id', id);
+    final b = await _db.from('bills').select(
+      '*, customers(name,phone,gstin), bill_items(qty,rate,gst_rate,hsn_snapshot,products(name,hsn,unit))'
+    ).eq('id',id).single();
+    final items = (b['bill_items'] as List).cast<Map<String,dynamic>>();
     final c = b['customers'] as Map?;
     return BillFull(
       bill: BillRow.fromMap(b),
@@ -101,14 +94,12 @@ class BillRepo {
     return r.map(LedgerRow.fromMap).toList();
   }
 
-  static Future<double> receivePayment(String customerId, double amount, String mode, String? ref) async {
-    final r = await _db.rpc('receive_payment', params: {
-      'p_customer': customerId,
-      'p_amount': amount,
-      'p_mode': mode,
-      'p_ref': ref,
+  static Future<double?> receivePayment(Customer customer, double amount, String mode, String? ref) async {
+    final result = await BillQueue.submit({
+      'p_kind':'payment',
+      'p_body':{'customer':customer.id,'expected':customer.balance,'amount':amount,'mode':mode,'ref':ref},
     });
-    return (r as num).toDouble();
+    return result == null ? null : double.parse(result);
   }
 
   static Future<ShopInfo> shop() async {

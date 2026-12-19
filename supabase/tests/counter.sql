@@ -27,7 +27,8 @@ begin
  assert (shop_dashboard()->>'sale')::numeric=118;
  assert jsonb_array_length(shop_dashboard()->'chart')=7;
  oid:=create_order('{"street":"Test","state":"Gujarat"}','cash',cart);
- perform set_order_status(oid,'Packed');
+ assert counter_change('order','order',jsonb_build_object('order',oid,'previous','New','status','Packed'))='order';
+ assert counter_change('order','order','{}')='order';
  perform set_order_status(oid,'Shipped');
  perform set_order_status(oid,'Delivered');
  perform set_order_status(oid,'Return requested');
@@ -39,6 +40,15 @@ begin
  assert (select stock from products)=11;
  perform counter_change('exp','expense','{"category":"Test","spent_on":"2026-01-01","amount":50}');
  assert (select count(*) from expenses)=1;
+ begin
+  perform counter_change('stale','stock','{"product":"00000000-0000-0000-0000-000000000003","expected":9,"delta":2}');
+  raise exception using errcode='XX000',message='conflict not caught';
+ exception when sqlstate 'P0001' then null; end;
+ perform save_bill((select id from customers limit 1),true,cart,0,'cash','retail',null,'credit');
+ assert counter_change('partial','payment',jsonb_build_object('customer',(select id from customers limit 1),
+   'expected',118,'amount',50,'mode','cash'))::numeric=68;
+ assert counter_change('partial','payment','{}')::numeric=68;
+ assert (select balance from customers limit 1)=68;
  assert counter_change('discard','discard','{}')='discarded';
 end $$;
 reset role;

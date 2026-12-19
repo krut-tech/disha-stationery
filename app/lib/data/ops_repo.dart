@@ -92,8 +92,12 @@ class OpsRepo {
     ];
   }
 
-  static Future<void> setOrderStatus(int orderId, String status) async {
-    await _db.rpc('set_order_status', params: {'p_order': orderId, 'p_status': status});
+  static Future<bool> setOrderStatus(int orderId,String previous,String status) async {
+    final result = await BillQueue.submit({
+      'p_kind':'order',
+      'p_body':{'order':orderId,'previous':previous,'status':status},
+    });
+    return result != null;
   }
 
   /// [from] inclusive, [to] exclusive (dates only).

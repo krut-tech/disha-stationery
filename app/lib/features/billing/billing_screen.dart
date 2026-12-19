@@ -160,9 +160,14 @@ class _BillingScreenState extends State<BillingScreen> {
     if (ok == true) _d.clearCart();
   }
 
+  (List<Product>,String?,bool,String)? _lastFilter;
+  List<Product> _filtered = [];
   List<Product> get _results {
     final q = _q.trim().toLowerCase();
-    return _prods.where((p) {
+    final key = (_prods,_catId,_d.gst,q);
+    if (key == _lastFilter) return _filtered;
+    _lastFilter = key;
+    return _filtered = _prods.where((p) {
       if (!_d.gst && p.gstRate > 0) return false;
       if (_catId == '_none') {
         if (p.categoryId != null) return false;
@@ -260,7 +265,7 @@ class _BillingScreenState extends State<BillingScreen> {
   }
 
   Widget _grid() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading && _prods.isEmpty) return const Center(child: CircularProgressIndicator());
     if (_err != null && _prods.isEmpty) return Padding(padding: const EdgeInsets.all(12), child: Text(_err!, style: const TextStyle(color: kRed)));
     final r = _results;
     if (r.isEmpty) return const Center(child: Text('Koi item nahi mila'));

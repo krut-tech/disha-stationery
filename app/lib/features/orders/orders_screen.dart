@@ -228,7 +228,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
     setState(() => _busy = true);
     try {
-      await OpsRepo.setOrderStatus(widget.order.id, s);
+      final confirmed = await OpsRepo.setOrderStatus(widget.order.id, _status,s);
+      if (!mounted) return;
+      if (!confirmed) {
+        setState(() => _busy = false);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Order update pending. Check More > Sync.')));
+        return;
+      }
       if (!mounted) return;
       setState(() {
         _status = s;

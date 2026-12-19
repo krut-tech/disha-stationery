@@ -208,12 +208,12 @@ begin
  'overdue',count(*) filter(where due_date<today)) from customers where balance>0); end if;
  if allowed('reports') then
   with days as (select today-n as day from generate_series(0,6) n),
-  sold as (select (b.created_at at time zone 'Asia/Kolkata')::date day,
+  sold as (select (b.created_at at time zone 'Asia/Kolkata')::date as day,
    sum(i.qty*i.rate) sale,sum(i.qty*(i.rate*100/(100+i.gst_rate)-coalesce(i.cost_snapshot,p.purchase_price)))
    filter(where coalesce(i.cost_snapshot,p.purchase_price)>0) profit
    from bills b join bill_items i on b.id=i.bill_id join products p on p.id=i.product_id
    where b.created_at>=start_at-interval '144 hours' group by 1),
-  spent as (select spent_on day,sum(amount) expense from expenses where spent_on>=today-6 group by 1)
+  spent as (select spent_on as day,sum(amount) expense from expenses where spent_on>=today-6 group by 1)
   select jsonb_agg(jsonb_build_object('day',d.day,'sale',s.sale,'profit',s.profit,'expense',e.expense)
   order by d.day) into chart from days d left join sold s using(day) left join spent e using(day);
   result:=result||jsonb_build_object('chart',chart);
@@ -262,6 +262,15 @@ begin
   end if;
   perform stock_internal((p_body->>'product')::uuid,(p_body->>'delta')::int,p_body->>'reason');
   result_id:='stock';
+ elsif p_kind='payment' and allowed('credit') then
+  perform 1 from customers where id=(p_body->>'customer')::uuid and balance=(p_body->>'expected')::numeric for update;
+  if not found then raise exception 'Balance changed. Check ledger before re-entering payment.'; end if;
+  result_id:=receive_payment((p_body->>'customer')::uuid,(p_body->>'amount')::numeric,p_body->>'mode',p_body->>'ref')::text;
+ elsif p_kind='order' and allowed('orders') then
+  perform 1 from orders where id=(p_body->>'order')::bigint and status=p_body->>'previous' for update;
+  if not found then raise exception 'Order changed. Refresh status before retrying.'; end if;
+  perform set_order_status((p_body->>'order')::bigint,p_body->>'status');
+  result_id:='order';
  elsif p_kind='expense' and allowed('expenses') then
   insert into expenses(category,spent_on,amount,note) values(p_body->>'category',(p_body->>'spent_on')::date,
     (p_body->>'amount')::numeric,p_body->>'note') returning id::text into result_id;

@@ -102,6 +102,7 @@ class BillRow {
     this.mode,
     required this.createdAt,
     this.customerName,
+    this.priceType = 'retail',
   });
   final String id;
   final String billNo;
@@ -111,11 +112,13 @@ class BillRow {
   final String? mode;
   final DateTime createdAt;
   final String? customerName;
+  final String priceType;
   double get due => r2(total - paid);
 
   factory BillRow.fromMap(Map<String, dynamic> m) => BillRow(
         id: m['id'] as String,
         billNo: m['bill_no'] as String,
+        priceType: m['price_type'] ?? 'retail',
         isGst: m['is_gst'] as bool,
         total: numD(m['total']),
         paid: numD(m['paid']),
@@ -139,7 +142,7 @@ class BillItemRow {
     final p = (m['products'] as Map?) ?? const {};
     return BillItemRow(
       name: (p['name'] as String?) ?? 'Item',
-      hsn: p['hsn'] as String?,
+      hsn: (m['hsn_snapshot'] ?? p['hsn']) as String?,
       unit: (p['unit'] as String?) ?? 'pcs',
       qty: (m['qty'] as num).toInt(),
       rate: numD(m['rate']),

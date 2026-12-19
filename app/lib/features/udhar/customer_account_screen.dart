@@ -107,8 +107,12 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
       return;
     }
     try {
-      final left = await BillRepo.receivePayment(c.id, amt, mode, note.isEmpty ? null : note);
+      final left = await BillRepo.receivePayment(c, amt, mode, note.isEmpty ? null : note);
       if (!mounted) return;
+      if (left == null) {
+        _msg('Payment pending. Do not enter twice. Check More > Sync.');
+        return;
+      }
       _msg(left > 0 ? 'Payment save. Ab baaki ${money(left)}' : 'Payment save. Hisaab clear!');
       _reload();
     } catch (e) {

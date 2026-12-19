@@ -21,15 +21,11 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> {
   bool _busy = false;
 
   Future<(BillFull, ShopInfo, String)> _load() async {
-    final b = await BillRepo.billFull(widget.billId);
-    ShopInfo s;
-    try {
-      s = await BillRepo.shop();
-    } catch (_) {
-      s = ShopInfo();
-    }
-    final pt = await BillRepo.priceType(widget.billId);
-    return (b, s, pt);
+    final (bill,shop) = await (
+      BillRepo.billFull(widget.billId),
+      BillRepo.shop().catchError((Object _) => ShopInfo()),
+    ).wait;
+    return (bill,shop,bill.bill.priceType);
   }
 
   void _msg(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
