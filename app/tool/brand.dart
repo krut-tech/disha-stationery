@@ -6,7 +6,7 @@ void main() {
   if (win.existsSync()) File('assets/disha.ico').copySync(win.path);
   final res = Directory('android/app/src/main/res');
   if (!res.existsSync()) return;
-  File('android/app/src/main/res/values/disha_colors.xml').writeAsStringSync('<resources><color name="disha_launch">#0B4AA8</color></resources>');
+  File('android/app/src/main/res/values/disha_colors.xml').writeAsStringSync('<resources><color name="disha_launch">#E4F3FF</color></resources>');
   final manifest=File('android/app/src/main/AndroidManifest.xml');
   if(manifest.existsSync()){
     final xml=manifest.readAsStringSync();
@@ -26,8 +26,11 @@ void main() {
     }
     if(f.path.endsWith('styles.xml')){
       final xml=f.readAsStringSync();
-      if(!xml.contains('android:windowSplashScreenBackground')){
-        f.writeAsStringSync(xml.replaceFirst('<item name="android:windowBackground">','<item name="android:windowSplashScreenBackground">#0B4AA8</item>\n        <item name="android:windowBackground">'));
+      if(xml.contains('android:windowSplashScreenBackground">#0B4AA8')){
+        f.writeAsStringSync(xml.replaceAll('android:windowSplashScreenBackground">#0B4AA8',
+            'android:windowSplashScreenBackground">@color/disha_launch'));
+      }else if(!xml.contains('android:windowSplashScreenBackground')){
+        f.writeAsStringSync(xml.replaceFirst('<item name="android:windowBackground">','<item name="android:windowSplashScreenBackground">@color/disha_launch</item>\n        <item name="android:windowBackground">'));
       }
     }
   }

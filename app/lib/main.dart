@@ -9,11 +9,15 @@ import 'core/theme.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MaterialApp(debugShowCheckedModeBanner:false,home:SplashScreen()));
+  runApp(const MaterialApp(debugShowCheckedModeBanner:false,home:SplashScreen(animate:true)));
+  // Run configuration and the short reveal together, without delaying slow boots.
+  final reveal = WidgetsBinding.instance.endOfFrame.then((_) =>
+      Future<void>.delayed(const Duration(milliseconds: 550)));
   await SupabaseConfig.loadWindowsConfig();
   if (SupabaseConfig.isSet) {
     await Supabase.initialize(url: SupabaseConfig.url, anonKey: SupabaseConfig.anonKey);
   }
+  await reveal;
   runApp(const DishaApp());
   try {
     if (await const FlutterSecureStorage().read(key:'night') == '1') appearance.value = ThemeMode.dark;
