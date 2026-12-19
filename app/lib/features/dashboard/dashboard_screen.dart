@@ -1,4 +1,4 @@
-import 'dart:async';
+import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import '../../data/bill_models.dart' show money;
 import '../reports/reports_screen.dart';
@@ -14,25 +14,13 @@ class DashboardScreen extends StatefulWidget {
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends State<DashboardScreen> {
+class _DashboardScreenState extends State<DashboardScreen> with ShopWatch<DashboardScreen> {
+  @override
+  void refreshShop() { _reload(); }
+
   late Future<DashData> _f = Repo.dashboard();
 
-  Timer? timer;
   bool refreshing = false;
-
-  @override
-  void initState() {
-    super.initState();
-    timer = Timer.periodic(const Duration(seconds: 60), (_) {
-      if (ModalRoute.of(context)?.isCurrent == true && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) _reload();
-    });
-  }
-
-  @override
-  void dispose() {
-    timer?.cancel();
-    super.dispose();
-  }
 
   Future<void> _reload() async {
     if (refreshing) return;

@@ -1,3 +1,4 @@
+import 'shop_sync.dart';
 import 'dart:convert';
 import 'dart:math';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -54,6 +55,7 @@ class BillQueue {
     final id = await db.rpc(rpc, params:request) as String;
     await storage.delete(key:key);
     conflicts.remove(key);
+    ShopSync.changed();
     return id;
   }
 

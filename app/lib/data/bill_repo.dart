@@ -69,25 +69,24 @@ class BillRepo {
   }
 
   static Future<List<BillRow>> recentBills({String search = '', int offset = 0}) async {
-    var f = _db.from('bills').select('*, customers(name)');
+    var f = _db.from('bill_status').select();
     if (search.trim().isNotEmpty) f = f.ilike('bill_no', '%${search.trim()}%');
     final r = await f.order('created_at', ascending: false).order('id', ascending: false).range(offset, offset + 50);
     return r.map(BillRow.fromMap).toList();
   }
 
   static Future<BillFull> billFull(String id) async {
-    final b = await _db.from('bills').select(
-      '*, customers(name,phone,gstin), bill_items(qty,rate,gst_rate,hsn_snapshot,products(name,hsn,unit))'
-    ).eq('id',id).single();
-    final items = (b['bill_items'] as List).cast<Map<String,dynamic>>();
-    final c = b['customers'] as Map?;
+    final (b, items) = await (
+      _db.from('bill_status').select().eq('id', id).single().then((v) => v),
+      _db.from('bill_items').select('qty,rate,gst_rate,hsn_snapshot,products(name,hsn,unit)')
+          .eq('bill_id', id).then((v) => v),
+    ).wait;
     return BillFull(
       bill: BillRow.fromMap(b),
       items: items.map(BillItemRow.fromMap).toList(),
-      // A walk-in bill can carry a typed name instead of a saved customer.
-      custName: (c?['name'] as String?) ?? (b['walk_in_name'] as String?),
-      custPhone: c?['phone'] as String?,
-      custGstin: c?['gstin'] as String?,
+      custName: b['customer_name'] as String?,
+      custPhone: b['customer_phone'] as String?,
+      custGstin: b['customer_gstin'] as String?,
     );
   }
 

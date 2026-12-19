@@ -1,3 +1,4 @@
+import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
@@ -19,7 +20,10 @@ class CustomerAccountScreen extends StatefulWidget {
   State<CustomerAccountScreen> createState() => _CustomerAccountScreenState();
 }
 
-class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
+class _CustomerAccountScreenState extends State<CustomerAccountScreen> with ShopWatch<CustomerAccountScreen> {
+  @override
+  void refreshShop() { _reload(); }
+
   late Future<(Customer, List<LedgerRow>)> _f = _load();
 
   Future<(Customer, List<LedgerRow>)> _load() async {
@@ -191,7 +195,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> {
     return FutureBuilder<(Customer, List<LedgerRow>)>(
       future: _f,
       builder: (context, snap) {
-        if (snap.connectionState != ConnectionState.done) {
+        if (!snap.hasData && snap.connectionState != ConnectionState.done) {
           return Scaffold(appBar: AppBar(title: const Text('Customer')), body: const Center(child: CircularProgressIndicator()));
         }
         if (snap.hasError) {

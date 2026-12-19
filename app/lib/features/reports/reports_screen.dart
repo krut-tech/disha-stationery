@@ -1,3 +1,4 @@
+import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import 'export.dart';
 import '../../core/theme.dart';
@@ -13,7 +14,10 @@ class ReportsScreen extends StatefulWidget {
   State<ReportsScreen> createState() => _ReportsScreenState();
 }
 
-class _ReportsScreenState extends State<ReportsScreen> {
+class _ReportsScreenState extends State<ReportsScreen> with ShopWatch<ReportsScreen> {
+  @override
+  void refreshShop() { if (!_loading) _load(); }
+
   static const _periods = ['Aaj', 'Kal', '7 din', 'Is mahine', 'Pichla mahina'];
   int _p = 0;
   Map<String, dynamic>? _r;

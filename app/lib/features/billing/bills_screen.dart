@@ -1,3 +1,4 @@
+import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/bill_models.dart';
@@ -12,7 +13,10 @@ class BillsScreen extends StatefulWidget {
   State<BillsScreen> createState() => _BillsScreenState();
 }
 
-class _BillsScreenState extends State<BillsScreen> {
+class _BillsScreenState extends State<BillsScreen> with ShopWatch<BillsScreen> {
+  @override
+  void refreshShop() { _search(_query, _offset); }
+
   late Future<List<BillRow>> _f = BillRepo.recentBills();
 
   int _offset = 0;
@@ -44,7 +48,7 @@ class _BillsScreenState extends State<BillsScreen> {
               child: FutureBuilder<List<BillRow>>(
                 future: _f,
                 builder: (context, snap) {
-                  if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+                  if (!snap.hasData && snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
                   if (snap.hasError) return Center(child: Text(errText(snap.error!), style: const TextStyle(color: kRed)));
                   final list = snap.data!;
                   if (list.isEmpty && _offset == 0) return const Center(child: Text('Koi bill nahi mila'));
@@ -63,10 +67,10 @@ class _BillsScreenState extends State<BillsScreen> {
                       return Card(
                         child: ListTile(
                           title: Text('${b.billNo}  ·  ${b.customerName ?? 'Walk-in'}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                          subtitle: Text('${fmtDateTime(b.createdAt)} · ${b.isGst ? 'GST' : 'Non-GST'}'),
+                          subtitle: Text('${fmtDateTime(b.createdAt)} · ${b.isGst ? 'GST' : 'Non-GST'}\nMila ${money(b.collected)} · Baaki ${money(b.due)}'),
                           trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                             Text(money(b.total), style: const TextStyle(fontWeight: FontWeight.w800)),
-                            if (b.due > 0) Text('baaki ${money(b.due)}', style: const TextStyle(color: kRed, fontSize: 11, fontWeight: FontWeight.w700)),
+                            Text(b.status, style: TextStyle(color: b.due <= 0 ? const Color(0xff159447) : b.collected > 0 ? const Color(0xffc27305) : kRed, fontSize: 11, fontWeight: FontWeight.w700)),
                           ]),
                           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BillPreviewScreen(billId: b.id))),
                         ),

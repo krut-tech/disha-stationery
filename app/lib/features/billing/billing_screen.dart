@@ -1,3 +1,4 @@
+import '../../data/shop_sync.dart';
 import 'dart:io' show Platform;
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:flutter/services.dart';
@@ -22,7 +23,10 @@ class BillingScreen extends StatefulWidget {
   State<BillingScreen> createState() => _BillingScreenState();
 }
 
-class _BillingScreenState extends State<BillingScreen> {
+class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScreen> {
+  @override
+  void refreshShop() { if (!_loading) _load(); }
+
   final _byBarcode = <String, Product>{};
   String _syncMessage = '';
 

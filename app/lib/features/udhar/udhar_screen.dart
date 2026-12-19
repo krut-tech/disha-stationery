@@ -1,3 +1,4 @@
+import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/bill_models.dart';
@@ -15,7 +16,10 @@ class UdharScreen extends StatefulWidget {
   State<UdharScreen> createState() => _UdharScreenState();
 }
 
-class _UdharScreenState extends State<UdharScreen> {
+class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
+  @override
+  void refreshShop() { _reload(); }
+
   late Future<List<Customer>> _f = BillRepo.customers();
   late bool _dueOnly = widget.dueOnly;
   String _q = '';
@@ -40,7 +44,7 @@ class _UdharScreenState extends State<UdharScreen> {
       body: FutureBuilder<List<Customer>>(
         future: _f,
         builder: (context, snap) {
-          if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+          if (!snap.hasData && snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
           if (snap.hasError) {
             return Center(
               child: Padding(

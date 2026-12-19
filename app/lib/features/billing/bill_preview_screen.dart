@@ -1,3 +1,4 @@
+import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -16,8 +17,11 @@ class BillPreviewScreen extends StatefulWidget {
   State<BillPreviewScreen> createState() => _BillPreviewScreenState();
 }
 
-class _BillPreviewScreenState extends State<BillPreviewScreen> {
-  late final Future<(BillFull, ShopInfo, String)> _f = _load();
+class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<BillPreviewScreen> {
+  @override
+  void refreshShop() { if (!_busy) setState(() { _f = _load(); }); }
+
+  late Future<(BillFull, ShopInfo, String)> _f = _load();
   bool _busy = false;
 
   Future<(BillFull, ShopInfo, String)> _load() async {
@@ -141,7 +145,7 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> {
             ],
           ),
           body: () {
-            if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+            if (!snap.hasData && snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
             if (snap.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Bill load nahi hua:\n${errText(snap.error!)}', style: const TextStyle(color: kRed))));
             final (b, s, pt) = snap.data!;
             return ListView(padding: const EdgeInsets.all(12), children: [

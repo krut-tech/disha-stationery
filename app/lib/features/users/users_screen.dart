@@ -1,3 +1,4 @@
+import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import '../../core/theme.dart';
@@ -11,7 +12,10 @@ class UsersScreen extends StatefulWidget {
   State<UsersScreen> createState() => _UsersScreenState();
 }
 
-class _UsersScreenState extends State<UsersScreen> {
+class _UsersScreenState extends State<UsersScreen> with ShopWatch<UsersScreen> {
+  @override
+  void refreshShop() { if (!_loading) _load(); }
+
   List<StaffRow> _rows = [];
   bool _loading = true;
   String? _err;

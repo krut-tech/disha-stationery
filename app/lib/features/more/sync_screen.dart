@@ -1,3 +1,4 @@
+import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import '../../data/bill_queue.dart';
 import '../../core/theme.dart';
@@ -8,7 +9,10 @@ class SyncScreen extends StatefulWidget {
   State<SyncScreen> createState()=>_SyncScreenState();
 }
 
-class _SyncScreenState extends State<SyncScreen> {
+class _SyncScreenState extends State<SyncScreen> with ShopWatch<SyncScreen> {
+  @override
+  void refreshShop() { _refresh(); }
+
   Map<String,Map<String,dynamic>> rows = {};
   String message = '';
   bool busy = false;

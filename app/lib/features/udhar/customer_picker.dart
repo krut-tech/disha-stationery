@@ -1,3 +1,4 @@
+import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/bill_models.dart';
@@ -21,8 +22,11 @@ class _CustomerPicker extends StatefulWidget {
   State<_CustomerPicker> createState() => _CustomerPickerState();
 }
 
-class _CustomerPickerState extends State<_CustomerPicker> {
-  late final Future<List<Customer>> _f = BillRepo.customers();
+class _CustomerPickerState extends State<_CustomerPicker> with ShopWatch<_CustomerPicker> {
+  @override
+  void refreshShop() { setState(() { _f = BillRepo.customers(); }); }
+
+  late Future<List<Customer>> _f = BillRepo.customers();
   String _q = '';
 
   Future<void> _add() async {
@@ -53,7 +57,7 @@ class _CustomerPickerState extends State<_CustomerPicker> {
           child: FutureBuilder<List<Customer>>(
             future: _f,
             builder: (context, snap) {
-              if (snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
+              if (!snap.hasData && snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
               if (snap.hasError) return Center(child: Text(errText(snap.error!), style: const TextStyle(color: kRed)));
               final list = snap.data!
                   .where((c) => _q.isEmpty || c.name.toLowerCase().contains(_q) || (c.phone ?? '').contains(_q))

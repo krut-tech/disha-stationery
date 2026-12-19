@@ -1,3 +1,4 @@
+import '../../data/shop_sync.dart';
 import '../more/sync_screen.dart';
 import '../reports/reports_screen.dart';
 import '../billing/bills_screen.dart';
@@ -32,6 +33,13 @@ class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
   final _visited = <int>{0};
   Timer? _retry;
+  final _changes = ShopSync();
+  late final AppLifecycleListener _life;
+  void _resume() {
+    if (_retry == null) return;
+    ShopSync.changed();
+    _sync();
+  }
 
   bool _can(String feature) => _profile?['role'] == 'owner' ||
       ((_profile?['features'] as List?) ?? []).contains(feature);
@@ -39,10 +47,13 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _retry?.cancel();
+    _life.dispose();
     super.dispose();
   }
 
   Future<void> _sync() async {
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
+    unawaited(_changes.check());
     try {
       final result = await BillQueue.sync();
       if (mounted && result != null) setState(() => _pending = result.startsWith("Pending"));
@@ -69,6 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _life = AppLifecycleListener(onResume: _resume);
     _loadProfile();
   }
 
@@ -102,6 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // Visiting Home again reloads the dashboard numbers (new key = fresh load).
   void _goTab(int i) => setState(() {
         if (i == 0 && _tab != 0) _dashVer++;
+        if (_tab != i && _visited.contains(i)) ShopSync.changed();
         _visited.add(i);
         _tab = i;
       });
@@ -124,7 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (!_visited.contains(i)) const SizedBox.shrink()
         else if (requirements[i].isNotEmpty && !_can(requirements[i]))
           const Center(child: Text('Ask the owner for access to this feature.'))
-        else ExcludeFocus(excluding: i != _tab, child: pages[i]),
+        else TickerMode(enabled: i == _tab, child: ExcludeFocus(excluding: i != _tab, child: pages[i])),
     ]);
   }
 
@@ -215,7 +228,7 @@ class _HomeScreenState extends State<HomeScreen> {
               if(!phone) IconButton(tooltip:'Switch theme',onPressed:()=>setNight(!context.night),
                 icon:Icon(context.night?Icons.light_mode_outlined:Icons.dark_mode_outlined)),
               if(widget.pinOn) IconButton(tooltip:'Lock',onPressed:widget.onLockNow,icon:const Icon(Icons.lock_outline)),
-              if(phone) IconButton(tooltip:'Settings',onPressed:_openSettings,icon:const Icon(Icons.settings_outlined)),
+
             ])),
           Expanded(child:_pages()),
         ])),

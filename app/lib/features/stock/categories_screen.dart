@@ -1,3 +1,4 @@
+import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -9,7 +10,10 @@ class CategoriesScreen extends StatefulWidget {
   State<CategoriesScreen> createState() => _CategoriesScreenState();
 }
 
-class _CategoriesScreenState extends State<CategoriesScreen> {
+class _CategoriesScreenState extends State<CategoriesScreen> with ShopWatch<CategoriesScreen> {
+  @override
+  void refreshShop() { if (!_loading) _load(); }
+
   List<Category> _list = [];
   bool _loading = true;
   String? _err;

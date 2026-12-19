@@ -102,6 +102,7 @@ class BillRow {
     required this.isGst,
     required this.total,
     required this.paid,
+    this.received,
     this.mode,
     required this.createdAt,
     this.customerName,
@@ -116,7 +117,11 @@ class BillRow {
   final DateTime createdAt;
   final String? customerName;
   final String priceType;
-  double get due => r2(total - paid);
+  // paid is immutable checkout history. received includes later khata payments.
+  final double? received;
+  double get collected => received ?? paid;
+  double get due => r2(total - collected);
+  String get status => due <= 0 ? 'Paid' : collected > 0 ? 'Partially paid' : 'Unpaid';
 
   factory BillRow.fromMap(Map<String, dynamic> m) => BillRow(
         id: m['id'] as String,
@@ -125,9 +130,10 @@ class BillRow {
         isGst: m['is_gst'] as bool,
         total: numD(m['total']),
         paid: numD(m['paid']),
+        received: m['received'] == null ? null : numD(m['received']),
         mode: m['payment_mode'] as String?,
         createdAt: DateTime.parse(m['created_at'] as String),
-        customerName: ((m['customers'] as Map?)?['name'] as String?) ?? (m['walk_in_name'] as String?),
+        customerName: (m['customer_name'] as String?) ?? ((m['customers'] as Map?)?['name'] as String?) ?? (m['walk_in_name'] as String?),
       );
 }
 
@@ -221,8 +227,10 @@ String billText(BillFull b, ShopInfo s) {
     w.writeln('GST ${e.key.toStringAsFixed(e.key % 1 == 0 ? 0 : 1)}%: taxable ${money(e.value.taxable)}, CGST ${money(half)}, SGST ${money(half)}');
   }
   w.writeln('TOTAL: ${money(b.bill.total)}');
-  w.writeln('Paid: ${money(b.bill.paid)}${b.bill.mode != null ? ' (${b.bill.mode})' : ''}');
-  if (b.bill.due > 0) w.writeln('Baaki (udhar): ${money(b.bill.due)}');
+  w.writeln('Payment: ${b.bill.status}');
+  if (b.bill.collected > b.bill.paid) w.writeln('At checkout: ${money(b.bill.paid)}');
+  w.writeln('Received: ${money(b.bill.collected)}');
+  w.writeln('Baaki (udhar): ${money(b.bill.due)}');
   w.writeln('Dhanyavaad!');
   return w.toString();
 }

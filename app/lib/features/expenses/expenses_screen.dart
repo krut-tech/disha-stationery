@@ -1,3 +1,4 @@
+import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/bill_models.dart';
@@ -13,7 +14,10 @@ class ExpensesScreen extends StatefulWidget {
   State<ExpensesScreen> createState() => _ExpensesScreenState();
 }
 
-class _ExpensesScreenState extends State<ExpensesScreen> {
+class _ExpensesScreenState extends State<ExpensesScreen> with ShopWatch<ExpensesScreen> {
+  @override
+  void refreshShop() { if (!_loading) _load(); }
+
   late DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   List<Expense> _rows = [];
   bool _loading = true;

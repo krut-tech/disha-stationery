@@ -1,3 +1,4 @@
+import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import '../../core/fmt.dart';
 import '../../core/theme.dart';
@@ -11,7 +12,10 @@ class StockScreen extends StatefulWidget {
   State<StockScreen> createState() => _StockScreenState();
 }
 
-class _StockScreenState extends State<StockScreen> {
+class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
+  @override
+  void refreshShop() { if (!_loading) _load(); }
+
   List<Product> _all = [];
   List<Category> _cats = [];
   bool _loading = true;

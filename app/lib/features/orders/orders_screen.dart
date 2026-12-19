@@ -1,3 +1,4 @@
+import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 import 'package:flutter/services.dart';
@@ -37,7 +38,10 @@ class OrdersScreen extends StatefulWidget {
   State<OrdersScreen> createState() => _OrdersScreenState();
 }
 
-class _OrdersScreenState extends State<OrdersScreen> {
+class _OrdersScreenState extends State<OrdersScreen> with ShopWatch<OrdersScreen> {
+  @override
+  void refreshShop() { if (!_loading) _load(_offset); }
+
   static const _filters = ['New', 'Packed', 'Shipped', 'Delivered', 'Cancelled', 'Return requested', 'Returned'];
   String? _status = 'New'; // null = all
   List<OrderRow> _rows = [];
@@ -160,7 +164,9 @@ class OrderDetailScreen extends StatefulWidget {
   State<OrderDetailScreen> createState() => _OrderDetailScreenState();
 }
 
-class _OrderDetailScreenState extends State<OrderDetailScreen> {
+class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<OrderDetailScreen> {
+  @override
+  void refreshShop() { if (!_loading && !_busy) _load(); }
   late String _status = widget.order.status;
   List<OrderItem> _items = [];
   List _history = [];
@@ -185,6 +191,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       setState(() {
         _items = r;
         _history = history;
+        if (history.isNotEmpty) _status = history.last['status'] as String;
         _err = null;
         _loading = false;
       });

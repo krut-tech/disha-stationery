@@ -97,8 +97,9 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
         t('$rs ${fmt2(c.grand)}', bold: true, size: 10, color: PdfColors.white),
       ]),
     ));
-    w.add(kv(due > 0 ? 'Paid now' : 'Paid${b.bill.mode != null ? ' (${payModeLabel(b.bill.mode)})' : ''}', fmt2(b.bill.paid)));
-    if (due > 0) w.add(kv('Baaki (Udhar)', '$rs ${fmt2(due)}', bold: true, size: 9.5));
+    w.add(kv('Received', fmt2(b.bill.collected)));
+    w.add(kv('Status', b.bill.status));
+    w.add(kv('Baaki (Udhar)', '$rs ${fmt2(due)}', bold: true, size: 9.5));
     w.add(pw.SizedBox(height: 4));
     w.add(t(rupeesInWords(c.grand), size: 7.5));
     w.add(pw.SizedBox(height: 6));
@@ -232,7 +233,7 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
         pw.Container(
           padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 2),
           decoration: pw.BoxDecoration(color: _red, borderRadius: pw.BorderRadius.circular(10)),
-          child: t(due > 0 ? 'UDHAR DUE' : 'PAID', size: 8, bold: true, color: PdfColors.white),
+          child: t(b.bill.status.toUpperCase(), size: 8, bold: true, color: PdfColors.white),
         ),
       ]),
       fill: PdfColors.white,
@@ -245,8 +246,8 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
     if (gst) totalRow('SGST', fmt2(c.sgst)),
     totalRow('Round off', signed2(c.roundOff)),
     totalRow('GRAND TOTAL', '$rs ${fmt2(c.grand)}', bg: _blue, fg: PdfColors.white, bold: true, size: 12),
-    totalRow(due > 0 ? 'Paid now' : 'Paid${b.bill.mode != null ? ' (${payModeLabel(b.bill.mode)})' : ''}', fmt2(b.bill.paid)),
-    if (due > 0) totalRow('Baaki (Udhar)', '$rs ${fmt2(due)}', bg: PdfColor.fromInt(0xFFFDECEE), fg: _red, bold: true, size: 11),
+    totalRow('Received', fmt2(b.bill.collected)),
+    totalRow('Baaki (Udhar)', '$rs ${fmt2(due)}', bg: PdfColor.fromInt(due > 0 ? 0xFFFDECEE : 0xFFE8F5E9), fg: due > 0 ? _red : _blue, bold: true, size: 11),
   ]);
 
   pw.Widget sigLine(String label) => pw.Container(
