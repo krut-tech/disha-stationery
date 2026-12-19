@@ -4,6 +4,7 @@ import '../../data/repo.dart';
 import '../billing/billing_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../more/more_screen.dart';
+import '../orders/orders_screen.dart';
 import '../stock/stock_screen.dart';
 import 'settings_screen.dart';
 
@@ -84,7 +85,7 @@ class _HomeScreenState extends State<HomeScreen> {
       DashboardScreen(key: ValueKey(_dashVer), onGoTab: _goTab),
       const BillingScreen(),
       const StockScreen(),
-      const ComingSoon(title: 'Orders', icon: Icons.shopping_cart),
+      const OrdersScreen(),
       MoreScreen(onGoTab: _goTab, onPinChanged: widget.onPinChanged),
     ]);
   }

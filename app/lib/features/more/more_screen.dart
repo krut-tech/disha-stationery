@@ -94,12 +94,10 @@ class MoreScreen extends StatelessWidget {
       _group('SETTINGS', [
         _tile(context, Icons.storefront_outlined, 'Shop info', () => _push(context, const ShopProfileScreen())),
         _tile(context, Icons.group_outlined, 'Users', () => _push(context, const UsersScreen())),
-        _tile(context, Icons.settings_outlined, 'Settings', () => _push(context, SettingsScreen(onPinChanged: widget_pin(onPinChanged)))),
+        _tile(context, Icons.settings_outlined, 'Settings', () => _push(context, SettingsScreen(onPinChanged: onPinChanged))),
         _tile(context, Icons.cloud_sync_outlined, 'Sync', null),
         _tile(context, Icons.shield_outlined, 'Backup', null),
       ]),
     ]);
   }
 }
-
-VoidCallback widget_pin(VoidCallback cb) => cb;
