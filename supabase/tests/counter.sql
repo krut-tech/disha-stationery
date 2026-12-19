@@ -2,6 +2,9 @@ begin;
 do $$ begin
  if current_database()<>'disha_test' then raise exception 'Use empty disha_test'; end if;
 end $$;
+\i supabase/phase6_khata.sql
+\i supabase/phase7_bill_status.sql
+\i supabase/phase8_shop.sql
 insert into auth.users(id,email,email_confirmed_at,phone,phone_confirmed_at)
 values('00000000-0000-0000-0000-000000000001','test@example.invalid',now(),'001',now());
 insert into auth.sessions(id,user_id) select '00000000-0000-0000-0000-000000000002',id from auth.users;
@@ -61,6 +64,28 @@ do $$ begin
   perform adjust_stock('00000000-0000-0000-0000-000000000003',1,'test');
   raise exception using errcode='XX000',message='permission failure';
  exception when sqlstate 'P0001' then null; end;
+end $$;
+reset role;
+update profiles set role='owner';
+set local role authenticated;
+do $$
+declare p uuid:='00000000-0000-0000-0000-000000000003'; vendor uuid; bid uuid; line_id uuid; entry_id uuid;
+begin
+ insert into suppliers(name) values('Sample dealer') returning id into vendor;
+ entry_id:=shop_entry('purchase','Purchase',jsonb_build_object('product',p,'qty',10,'rate',52,'supplier',vendor));
+ assert entry_id=shop_entry('purchase','Purchase',jsonb_build_object('product',p,'qty',10,'rate',52,'supplier',vendor));
+ perform shop_entry('giveback','Supplier return',jsonb_build_object('product',p,'qty',2,'rate',52,'supplier',vendor));
+ bid:=checkout_v2(null,true,jsonb_build_array(jsonb_build_object('product_id',p,'qty',1,'rate',100)),100,'cash','retail','Test','split',40,18);
+ assert (select upi_part=40 and discount=18 from bill_status where id=bid);
+ select id into line_id from bill_items where bill_id=bid;
+ perform shop_entry('refund','Return',jsonb_build_object('line',line_id,'qty',1));
+ begin
+  perform shop_entry('refund2','Return',jsonb_build_object('line',line_id,'qty',1));
+  raise exception using errcode='XX000',message='duplicate return';
+ exception when sqlstate 'P0001' then null; end;
+ assert (shop_summary_v2() ? 'metrics');
+ assert (shop_report_v2(now()-interval '1 day',now()+interval '1 day')#>>'{bills,refunds}')::numeric=100;
+ assert exists(select from counter_activity);
 end $$;
 reset role;
 insert into auth.mfa_factors(id,user_id,status,factor_type) select gen_random_uuid(),id,'verified','totp' from auth.users;
