@@ -1,3 +1,4 @@
+import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
@@ -163,7 +164,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                 Card(
                   margin: EdgeInsets.zero,
                   child: ListTile(
-                    leading: const Icon(Icons.person_outline),
+                    leading: const OutlineIcon(Icons.person_outline),
                     title: Text(d.cust?.name ?? tr('Walk-in customer')),
                     subtitle: Text(d.cust == null
                         ? tr('Udhar ya wholesale ke liye customer chuno')
@@ -196,8 +197,8 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                 _section(tr('BILL TYPE')),
                 SegmentedButton<bool>(
                   segments: [
-                    ButtonSegment(value: true, label: Text(tr('GST bill')), icon: Icon(Icons.receipt_long)),
-                    ButtonSegment(value: false, label: Text(tr('Non-GST bill')), icon: Icon(Icons.receipt_outlined)),
+                    ButtonSegment(value: true, label: Text(tr('GST bill')), icon: OutlineIcon(Icons.receipt_long)),
+                    ButtonSegment(value: false, label: Text(tr('Non-GST bill')), icon: OutlineIcon(Icons.receipt_outlined)),
                   ],
                   selected: {d.gst},
                   onSelectionChanged: (s) => _msg(d.setGst(s.first)),
@@ -206,7 +207,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                 SegmentedButton<bool>(
                   segments: [
                     ButtonSegment(value: false, label: Text(tr('Retail rate')), icon: Icon(Icons.storefront_outlined)),
-                    ButtonSegment(value: true, label: Text(tr('Wholesale rate')), icon: Icon(Icons.inventory_2_outlined)),
+                    ButtonSegment(value: true, label: Text(tr('Wholesale rate')), icon: OutlineIcon(Icons.inventory_2_outlined)),
                   ],
                   selected: {d.wsale},
                   onSelectionChanged: (s) => _msg(d.setWsale(s.first)),

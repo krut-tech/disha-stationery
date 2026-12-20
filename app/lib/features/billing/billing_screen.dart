@@ -1,3 +1,4 @@
+import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import '../../core/packs.dart';
 import 'dart:convert';
@@ -345,7 +346,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children:[
             Expanded(child:Center(child:productImage(p,48))),
-            if(p.packs.length>1)IconButton(tooltip:tr('Pack / quantity'),icon:const Icon(Icons.inventory_2_outlined),
+            if(p.packs.length>1)IconButton(tooltip:tr('Pack / quantity'),icon:const OutlineIcon(Icons.inventory_2_outlined),
               onPressed:out?null:()=>_editQty(p)),
           ]),
           Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: out ? context.hint : Theme.of(context).colorScheme.onSurface)),
@@ -425,8 +426,8 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
               focusNode: _focus,
               autofocus: wide,
               decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon:IconButton(onPressed:()=>setState(()=>list=!list),icon:Icon(list?Icons.grid_view:Icons.view_list),tooltip:tr('Grid / list')),
+                prefixIcon: const OutlineIcon(Icons.search),
+                suffixIcon:IconButton(onPressed:()=>setState(()=>list=!list),icon:OutlineIcon(list?Icons.grid_view:Icons.view_list),tooltip:tr('Grid / list')),
                 hintText: tr('Search item or scan barcode'),
                 filled: true,
                 fillColor: context.panel,
@@ -442,7 +443,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
           const SizedBox(width: 8),
           FloatingActionButton.small(
             heroTag:null,tooltip:tr('Scan barcode'),onPressed:_scan,backgroundColor:kBlue,
-            foregroundColor:Colors.white,child:const Icon(Icons.qr_code_scanner)),
+            foregroundColor:Colors.white,child:const OutlineIcon(Icons.qr_code_scanner)),
         ]),
       ),
       Padding(
@@ -452,7 +453,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFE6E2DA))),
           child: ListTile(
             dense: true,
-            leading: const CircleAvatar(backgroundColor: Color(0xFFE8EEFF), child: Icon(Icons.person_outline, color: kBlue)),
+            leading: const CircleAvatar(backgroundColor: Color(0xFFE8EEFF), child: OutlineIcon(Icons.person_outline, color: kBlue)),
             title: Text(_d.cust?.name ?? tr('Walk-in'), style: const TextStyle(fontWeight: FontWeight.w800)),
             subtitle: Text('${_d.cust == null ? tr('Cash sale') : [if (_d.cust!.phone != null) _d.cust!.phone!, if (_d.cust!.wholesale) tr('Wholesale')].join(' · ')} · ${_d.gst ? 'CGST + SGST' : 'Non-GST'}'),
             trailing: _d.cust == null
@@ -518,7 +519,7 @@ class CartPanel extends StatelessWidget {
     decoration:BoxDecoration(color:context.panel,border:Border(left:BorderSide(color:context.line))),
     child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
       Row(children:[
-        const Icon(Icons.shopping_bag_outlined),
+        const OutlineIcon(Icons.shopping_bag_outlined),
         const SizedBox(width:10),
         Expanded(child:Text(tr('Current bill'),style:TextStyle(fontSize:19,fontWeight:FontWeight.w800))),
         IconButton(tooltip:tr('Clear cart'),onPressed:draft.cart.isEmpty?null:clear,icon:const Icon(Icons.delete_outline)),

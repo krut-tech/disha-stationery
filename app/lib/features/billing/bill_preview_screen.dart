@@ -1,3 +1,4 @@
+import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import '../stock/operations.dart';
 import '../../data/shop_sync.dart';
@@ -70,7 +71,7 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Padding(padding: EdgeInsets.all(16), child: Text(tr('Choose paper size'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
           ListTile(leading: const Icon(Icons.description_outlined), title: Text(tr('A4 (full page)')), onTap: () => Navigator.of(ctx).pop(BillPaper.a4)),
-          ListTile(leading: const Icon(Icons.receipt_long), title: const Text('Thermal 80 mm (receipt)'), onTap: () => Navigator.of(ctx).pop(BillPaper.thermal)),
+          ListTile(leading: const OutlineIcon(Icons.receipt_long), title: const Text('Thermal 80 mm (receipt)'), onTap: () => Navigator.of(ctx).pop(BillPaper.thermal)),
           const SizedBox(height: 8),
         ]),
       ),

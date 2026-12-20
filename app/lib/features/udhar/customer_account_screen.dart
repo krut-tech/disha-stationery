@@ -1,3 +1,4 @@
+import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
@@ -280,7 +281,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
                         ? () => exportKhata(context, KhataReport.receipt(c, e.$1, e.$2))
                         : e.$1.billId == null ? null : () => Navigator.of(context).push(
                             MaterialPageRoute(builder: (_) => BillPreviewScreen(billId: e.$1.billId!))),
-                      leading: Icon(e.$1.kind == 'bill' ? Icons.receipt_long : Icons.arrow_downward, color: e.$1.kind == 'bill' ? kRed : const Color(0xFF16A34A)),
+                      leading: OutlineIcon(e.$1.kind == 'bill' ? Icons.receipt_long : Icons.arrow_downward, color: e.$1.kind == 'bill' ? kRed : const Color(0xFF16A34A)),
                       title: Text(e.$1.kind == 'bill' ? '${tr('Bill')} ${e.$1.billNo ?? ''}' : '${tr('Payment')}${e.$1.mode != null ? ' (${e.$1.mode!.toUpperCase()})' : ''}'),
                       subtitle: Text('${e.$1.kind == 'payment' ? tr('Receipt PDF') : tr('View bill')} · ${fmtDateTime(e.$1.createdAt)}${(e.$1.reference ?? '').isNotEmpty ? ' · ${e.$1.reference}' : ''}'),
                       trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [

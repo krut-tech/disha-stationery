@@ -1,3 +1,4 @@
+import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
@@ -50,7 +51,7 @@ class _CustomerPickerState extends State<_CustomerPicker> with ShopWatch<_Custom
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
-            decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: tr('Naam ya phone'), border: OutlineInputBorder()),
+            decoration: InputDecoration(prefixIcon: OutlineIcon(Icons.search), hintText: tr('Naam ya phone'), border: OutlineInputBorder()),
             onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
           ),
         ),

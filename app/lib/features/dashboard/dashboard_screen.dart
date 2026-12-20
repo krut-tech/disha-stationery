@@ -1,3 +1,4 @@
+import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../billing/bills_screen.dart';
@@ -131,12 +132,12 @@ class _OverviewState extends State<Overview>{
 
   Widget _tasks(BuildContext context) => Card(margin:EdgeInsets.zero,child:Column(children:[
     for (final item in <(IconData,String,String,Color,VoidCallback)>[
-      (Icons.local_shipping_outlined,'New orders','${data.pendingOrders}',kBlue,()=>go(3)),
+      (Icons.shopping_cart_outlined,'New orders','${data.pendingOrders}',kBlue,()=>go(3)),
       (Icons.inventory_2_outlined,'Low stock','${data.lowStock}',const Color(0xffAD5700),()=>go(2)),
       (Icons.account_balance_wallet_outlined,'Udhar due',money(data.totalDue),kRed,credit),
     ]) ListTile(contentPadding:const EdgeInsets.symmetric(horizontal:14),minVerticalPadding:10,
       leading:CircleAvatar(backgroundColor:Color.alphaBlend(item.$4.withAlpha(26),Colors.white),
-        child:Icon(item.$1,color:item.$4,size:20)),
+        child:OutlineIcon(item.$1,color:item.$4,size:20)),
       title:Text(tr(item.$2),style:const TextStyle(fontWeight:FontWeight.w600,fontSize:14)),
       subtitle:item.$2=='Udhar due'?Text('${data.overdue} overdue · ${data.dueCustomers} accounts',style:const TextStyle(fontSize:11)):null,
       trailing:ConstrainedBox(constraints:const BoxConstraints(maxWidth:96),
@@ -243,7 +244,7 @@ class _QuickState extends State<_QuickLinks>{
       (Icons.grid_view,'More',()=>widget.go(4)),
     ];
     return Wrap(spacing:8,children:[
-      for(final item in links) if(!hidden.contains(item.$2))OutlinedButton.icon(onPressed:item.$3,icon:Icon(item.$1,size:18),label:Text(tr(item.$2))),
+      for(final item in links) if(!hidden.contains(item.$2))OutlinedButton.icon(onPressed:item.$3,icon:OutlineIcon(item.$1,size:19,color:Theme.of(context).colorScheme.onSurface),label:Text(tr(item.$2))),
       IconButton(tooltip:'Choose shortcuts',icon:const Icon(Icons.tune),onPressed:()async{
         await showModalBottomSheet<void>(context:context,builder:(ctx)=>StatefulBuilder(builder:(_,update)=>SafeArea(
           child:ListView(shrinkWrap:true,children:[

@@ -1,3 +1,4 @@
+import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
@@ -41,7 +42,7 @@ class _BillsScreenState extends State<BillsScreen> with ShopWatch<BillsScreen> {
             Padding(
               padding: const EdgeInsets.all(16),
               child: TextField(
-                decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: tr('Bill number (e.g. INV-00001)'), border: OutlineInputBorder(), isDense: true),
+                decoration: InputDecoration(prefixIcon: OutlineIcon(Icons.search), hintText: tr('Bill number (e.g. INV-00001)'), border: OutlineInputBorder(), isDense: true),
                 onSubmitted: _search,
               ),
             ),

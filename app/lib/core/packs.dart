@@ -1,9 +1,10 @@
+import 'outline_icon.dart';
 import 'language.dart';
 import 'package:flutter/material.dart';
 import '../data/models.dart';
 
 Widget productImage(Product p,double size){
-  final fallback=Icon(Icons.inventory_2_outlined,size:size*.7,color:Colors.blueGrey);
+  final fallback=OutlineIcon(Icons.inventory_2_outlined,size:size*.7,color:Colors.blueGrey);
   return SizedBox.square(dimension:size,child:(p.imageUrl??'').startsWith('https://')
     ?ClipRRect(borderRadius:BorderRadius.circular(8),child:Image.network(p.imageUrl!,fit:BoxFit.contain,
       cacheWidth:220,errorBuilder:(_,error,stack)=>fallback)):fallback);

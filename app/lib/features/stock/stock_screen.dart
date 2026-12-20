@@ -1,3 +1,4 @@
+import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import '../../core/packs.dart';
 import 'operations.dart';
@@ -195,9 +196,9 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
           child: TextField(
             onChanged: (v) => setState(() => _q = v),
             decoration: InputDecoration(
-              suffixIcon:IconButton(icon:Icon(grid?Icons.view_list:Icons.grid_view),tooltip:tr('Grid / list'),onPressed:()=>setState(()=>grid=!grid)),
+              suffixIcon:IconButton(icon:OutlineIcon(grid?Icons.view_list:Icons.grid_view),tooltip:tr('Grid / list'),onPressed:()=>setState(()=>grid=!grid)),
               hintText: tr('Naam, brand ya barcode search karo'),
-              prefixIcon: const Icon(Icons.search),
+              prefixIcon: const OutlineIcon(Icons.search),
               filled: true,
               fillColor: context.panel,
               border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
@@ -250,7 +251,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                                   Expanded(child:productImage(p,80)),
                                   Text(p.name,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold)),
                                   Text(inr(p.retailPrice)),
-                                  Row(children:[IconButton(onPressed:()=>barcodeLabel(context,p),icon:const Icon(Icons.qr_code_2)),
+                                  Row(children:[IconButton(onPressed:()=>barcodeLabel(context,p),icon:const OutlineIcon(Icons.qr_code_2)),
                                     Expanded(child:TextButton(onPressed:()=>_adjust(p),child:FittedBox(child:Text('${p.stock} ${p.unit}'))))]),
                                 ]))));
                               }):ListView.builder(
@@ -265,8 +266,8 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                                     onTap: () => _openForm(p),
                                     leading: IconButton(tooltip:'Generate / print barcode',
                                       icon:(p.imageUrl??'').startsWith('https://')?Badge(
-                                        label:const Icon(Icons.qr_code_2,size:12),backgroundColor:context.panel,
-                                        child:productImage(p,32)):const Icon(Icons.qr_code_2),
+                                        label:const OutlineIcon(Icons.qr_code_2,size:12),backgroundColor:context.panel,
+                                        child:productImage(p,32)):const OutlineIcon(Icons.qr_code_2),
                                       onPressed:()=>barcodeLabel(context,p)),
 
                                     title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),

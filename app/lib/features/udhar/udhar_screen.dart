@@ -1,3 +1,4 @@
+import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
@@ -92,7 +93,7 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
                   child: Row(children: [
                     Expanded(
                       child: TextField(
-                        decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: tr('Naam ya phone'), border: OutlineInputBorder(), isDense: true),
+                        decoration: InputDecoration(prefixIcon: OutlineIcon(Icons.search), hintText: tr('Naam ya phone'), border: OutlineInputBorder(), isDense: true),
                         onChanged: (v) => setState(() => _q = v),
                       ),
                     ),
@@ -113,7 +114,7 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
                             return Card(
                               child: ListTile(
                                 leading:CircleAvatar(backgroundColor:latePayment?const Color(0xffffe4e9):const Color(0xffe1ecff),
-                                  child:Icon(latePayment?Icons.schedule:Icons.person_outline,color:latePayment?kRed:kBlue)),
+                                  child:OutlineIcon(latePayment?Icons.schedule:Icons.person_outline,color:latePayment?kRed:kBlue)),
                                 title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                                 subtitle: Text([if(latePayment) 'OVERDUE',if (c.dueDate != null && c.balance > 0) '${tr('Due date')} ${fmtDate(c.dueDate!)}', if (c.phone != null) c.phone!, if (c.wholesale) tr('Wholesale')].join(' · ')),
                                 trailing: Text(

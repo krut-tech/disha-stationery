@@ -1,3 +1,4 @@
+import '../../core/outline_icon.dart';
 import 'package:flutter/services.dart';
 import '../../core/language.dart';
 import '../../data/shop_sync.dart';
@@ -164,12 +165,12 @@ class _HomeScreenState extends State<HomeScreen> {
     var q='';
     final selected=await showDialog<VoidCallback>(context:context,builder:(ctx)=>StatefulBuilder(
       builder:(_,update)=>AlertDialog(
-        title:TextField(autofocus:true,decoration:const InputDecoration(prefixIcon:Icon(Icons.search),hintText:'Find a screen'),
+        title:TextField(autofocus:true,decoration:const InputDecoration(prefixIcon:OutlineIcon(Icons.search),hintText:'Find a screen'),
           onChanged:(s)=>update(()=>q=s.trim().toLowerCase())),
         content:SizedBox(width:420,height:320,child:ListView(children:[
           for (final a in actions)
             if (a.$2.toLowerCase().contains(q)||tr(a.$2).toLowerCase().contains(q))
-              ListTile(leading:Icon(a.$1),title:Text(tr(a.$2)),onTap:()=>Navigator.pop(ctx,a.$3)),
+              ListTile(leading:OutlineIcon(a.$1),title:Text(tr(a.$2)),onTap:()=>Navigator.pop(ctx,a.$3)),
         ])),
       )));
     if(mounted) selected?.call();
@@ -183,7 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child:InkWell(onTap:tap,borderRadius:BorderRadius.circular(12),child:SizedBox(height:46,child:Row(
           mainAxisAlignment:rail?MainAxisAlignment.center:MainAxisAlignment.start,children:[
             if(!rail) const SizedBox(width:14),
-            Icon(icon,color:selected?Colors.white:const Color(0xffB4C8E9),size:21),
+            OutlineIcon(icon,color:selected?Colors.white:const Color(0xffB4C8E9),size:21),
             if(!rail)...[const SizedBox(width:12),Expanded(child:Text(tr(name),style:TextStyle(fontWeight:selected?FontWeight.w700:FontWeight.w500,color:Colors.white)))],
           ]))))));
     return Container(width:rail?76:212,color:ink,child:ListView(padding:const EdgeInsets.all(12),children:[
@@ -231,8 +232,8 @@ class _HomeScreenState extends State<HomeScreen> {
               if(width>=960) IconButton(tooltip:'Keyboard shortcuts',icon:const Icon(Icons.keyboard_alt_outlined),
                 onPressed:()=>showDialog<void>(context:context,builder:(ctx)=>const AlertDialog(
                   title:Text('Keyboard shortcuts'),content:Text('Ctrl + 1–5    Home to More\nCtrl + K    Search screens\nCtrl + ,    Settings\nCtrl + L    Lock (PIN enabled)\n\nBilling\nF2    Search product\nF4    Customer\nF8    Review bill\nF9    Clear cart')))),
-              if(!phone) TextButton.icon(onPressed:_search,icon:const Icon(Icons.search),label:Text(tr('Find a screen')))
-              else IconButton(tooltip:'Find a screen',onPressed:_search,icon:const Icon(Icons.search)),
+              if(!phone) TextButton.icon(onPressed:_search,icon:const OutlineIcon(Icons.search),label:Text(tr('Find a screen')))
+              else IconButton(tooltip:'Find a screen',onPressed:_search,icon:const OutlineIcon(Icons.search)),
               ValueListenableBuilder<bool?>(valueListenable:ShopSync.online,builder:(_,online,child)=>
                 IconButton(tooltip:_pending?'Pending entries':online==true?'Connected':online==false?'Offline / sync unavailable':'Checking connection',
                   onPressed:()=>_open(const SyncScreen()),icon:Badge(isLabelVisible:_pending,
@@ -240,14 +241,14 @@ class _HomeScreenState extends State<HomeScreen> {
                       color:online==true?sea:online==false?kRed:null)))),
               if(!phone) IconButton(tooltip:'Switch theme',onPressed:()=>setNight(!context.night),
                 icon:Icon(context.night?Icons.light_mode_outlined:Icons.dark_mode_outlined)),
-              if(widget.pinOn) IconButton(tooltip:'Lock',onPressed:widget.onLockNow,icon:const Icon(Icons.lock_outline)),
+              if(widget.pinOn) IconButton(tooltip:'Lock',onPressed:widget.onLockNow,icon:const OutlineIcon(Icons.lock_outline)),
 
             ])),
           Expanded(child:_pages()),
         ])),
       ])),
       bottomNavigationBar:phone?NavigationBar(selectedIndex:_tab,onDestinationSelected:_goTab,
-        destinations:[for(final d in _dests) NavigationDestination(icon:Icon(d.$1),selectedIcon:Icon(d.$2),label:tr(d.$3))]):null,
+        destinations:[for(final d in _dests) NavigationDestination(icon:OutlineIcon(d.$1,color:Theme.of(context).colorScheme.onSurface),selectedIcon:OutlineIcon(d.$2,color:Theme.of(context).colorScheme.onSurface),label:tr(d.$3))]):null,
     )));
   }
 }

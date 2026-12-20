@@ -1,3 +1,4 @@
+import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import 'approvals.dart';
 import '../stock/operations.dart';
@@ -22,7 +23,7 @@ class ComingSoon extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 48, color: kBlue),
+          OutlineIcon(icon, size: 48, color: kBlue),
           const SizedBox(height: 12),
           Text(tr(title), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
@@ -53,10 +54,10 @@ class MoreScreen extends StatelessWidget {
                 width: 52,
                 height: 52,
                 decoration: BoxDecoration(
-                  color: onTap == null ? const Color(0xFFEEF1F6) : const Color(0xFFEAF0FB),
+                  color: Theme.of(c).colorScheme.onSurface.withAlpha(12),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(icon, color: onTap == null ? const Color(0xFF9AA5B8) : kBlue),
+                child: OutlineIcon(icon, size:26, color:onTap == null ? Theme.of(c).disabledColor : Theme.of(c).colorScheme.onSurface),
               ),
               const SizedBox(height: 6),
               Text(tr(label), textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
