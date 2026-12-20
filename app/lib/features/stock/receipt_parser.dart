@@ -1,0 +1,126 @@
+import '../../data/models.dart';
+
+String normalized(String s)=>s.toLowerCase().replaceAll(RegExp(r'[\s._-]+'),'');
+String suggestedCategory(String name){
+  final v=name.toLowerCase();
+  const groups={
+    'Notebooks':['notebook','note book','register','diary','कॉपी','नोटबुक','નોટબુક'],
+    'Sharpeners':['sharpener','शार्पनर','સંચો'],
+    'Erasers':['eraser','rubber','रबर','રબર'],
+    'Pencils':['pencil','पेंसिल','પેન્સિલ'],
+    'Markers':['marker','highlighter','मार्कर','માર્કર'],
+    'Pens':['pen','पेन','પેન'],
+    'Adhesives':['glue','fevicol','adhesive','गोंद','ગુંદર'],
+    'Paper & Sheets':['paper','sheet','कागज','કાગળ'],
+    'Files':['folder','file','फाइल','ફાઇલ'],
+  };
+  for(final g in groups.entries){
+    for(final word in g.value){
+      if(RegExp('^[a-z]').hasMatch(word)
+          ?RegExp('(^|[^a-z])'+word+r's?([^a-z]|$)').hasMatch(v)
+          :v.contains(word))return g.key;
+    }
+  }
+  return '';
+}
+
+class ReceiptLine {
+  ReceiptLine(this.name,{this.quantity='',this.price='',this.pack='Piece',this.source='',
+      this.hsn='',this.tax='',this.barcode=''}){
+    category=suggestedCategory(name);
+    brand=RegExp(r'^(doms|classmate|apsara|cello|nataraj|camlin|reynolds|fevicol)\b',caseSensitive:false)
+        .firstMatch(name)?.group(0)??'';
+  }
+  final String source;
+  String name,quantity,price,pack,hsn,tax,barcode;
+  String category='',brand='',retail='',factor='';
+  Product? product;
+  int? get multiplier {
+    final p=product;
+    if(p!=null&&!p.pieces)return pack==p.unit?1:null;
+    if(pack=='Piece')return 1;
+    if(pack=='Dozen')return 12;
+    return p==null?int.tryParse(factor):p.packs[pack];
+  }
+  int get units=>(int.tryParse(quantity)??0)*(multiplier??0);
+  double get cost => (double.tryParse(price)??0)/(multiplier??1);
+  void match(List<Product> products){
+    final key=normalized(name);
+    final matches=products.where((p)=>p.active&&(barcode.isNotEmpty
+        ? p.barcode==barcode : normalized(p.name)==key||normalized('${p.brand??''} ${p.name}')==key));
+    if(matches.length==1)product=matches.first;
+  }
+  bool get valid {
+    final n=int.tryParse(quantity)??0;
+    final f=multiplier??0;
+    final rate=double.tryParse(price)??0;
+    final sale=double.tryParse(retail)??0;
+    final gst=double.tryParse(tax)??-1;
+    final decimal=RegExp(r'^\d+(\.\d{1,2})?$');
+    return name.trim().isNotEmpty&&n>0&&n<=1000000&&f>0&&f<=1000000&&
+      units<=2147483647&&rate>0&&rate<=99999999.99&&cost>=.005&&decimal.hasMatch(price)&&
+      (product!=null||(category.trim().isNotEmpty&&sale>0&&sale<=99999999.99&&
+      decimal.hasMatch(retail)&&gst>=0&&gst<=100&&decimal.hasMatch(tax)));
+  }
+  Map<String,dynamic> payload(){
+    if(!valid)throw StateError('Check receipt');
+    final p=product;
+    return {
+      'name':p?.name??name.trim(),'quantity':int.parse(quantity),'price':double.parse(price),
+      'pack':pack,'factor':multiplier,
+      if(p!=null)...{'id':p.id,'unit':p.unit,'stock':p.stock,'oldCost':p.purchasePrice}
+      else ...{'category':category.trim(),'brand':brand.trim(),'hsn':hsn.trim(),
+        'tax':double.parse(tax),'retail':double.parse(retail)},
+    };
+  }
+}
+
+class ParsedReceipt {
+  String supplier='',invoice='',date='';
+  final items=<ReceiptLine>[];
+  final skipped=<String>[];
+  static final _row=RegExp(
+    r'^(.+?)\s+(\d+)(?:\.0+)?(?:\s*(pcs?|pieces?|nos?|pkts?|packets?|packs?|box(?:es)?|doz(?:en)?s?|नग|डिब्बा|पैकेट|दर्जन|નંગ|બોક્સ|પેકેટ|ડઝન)\s*|\s+)(?:[x×@]\s*)?(\d+(?:\.\d{1,2})?)(?:\s+(\d+(?:\.\d{1,2})?))?$',
+    caseSensitive:false);
+  static String _digits(String s)=>s.replaceAllMapped(RegExp('[०-९૦-૯]'),(m)=>
+    (m[0]!.codeUnitAt(0)-(m[0]!.codeUnitAt(0)>=0xae6?0xae6:0x966)).toString());
+
+  ParsedReceipt(String input,List<Product> catalog){
+    for(final original in input.split('\n')){
+      var v=_digits(original).replaceAll(RegExp(r'₹|\bRs\.?\s*|\bINR\b',caseSensitive:false),' ')
+          .replaceAll(RegExp(r'(?<=\d),(?=\d{3}\b)'),'').replaceAll(RegExp(r'[\s|]+'),' ').trim();
+      if(v.isEmpty)continue;
+      final inv=RegExp(r'(?:invoice|bill|बिल|બિલ)\s*(?:no\.?|number|नं\.?|નં\.?|#|:)\s*[:#-]?\s*([a-z0-9/_-]+)',caseSensitive:false).firstMatch(v);
+      if(inv!=null)invoice=inv[1]!;
+      final day=RegExp(r'\b(\d{1,2})[./-](\d{1,2})[./-](\d{4})\b').firstMatch(v);
+      if(day!=null)date='${day[3]}-${day[2]!.padLeft(2,'0')}-${day[1]!.padLeft(2,'0')}';
+      if(inv!=null||day!=null)continue;
+      if(RegExp(r'^(?:sub\s*total|grand|total|net|tax|round|cgst|sgst|igst|gst|gstin|discount|amount|balance|payment|cash|phone|mobile|qty|description|item name|bill to|ship to|invoice)\b',caseSensitive:false).hasMatch(v)||v.startsWith('कुल')||v.startsWith('કુલ'))continue;
+      v=v.replaceFirst(RegExp(r'^\d{1,3}[.)]?\s+'),'');
+      final code=RegExp(r'^(\d{8,14})\s+').firstMatch(v);
+      if(code!=null)v=v.substring(code.end);
+      final tax=RegExp(r'\s+(\d+(?:\.\d+)?)\s*%').firstMatch(v);
+      if(tax!=null)v=v.replaceRange(tax.start,tax.end,'');
+      final match=_row.firstMatch(v);
+      if(match==null||!RegExp(r'[a-zA-Z\u0900-\u097f\u0a80-\u0aff]').hasMatch(match[1]!)){
+        if(supplier.isEmpty&&items.isEmpty&&!RegExp(r'\d').hasMatch(v)){
+          supplier=v.replaceFirst(RegExp(r'^(supplier|vendor|from)\s*:\s*',caseSensitive:false),'');
+        }else{skipped.add(original);}
+        continue;
+      }
+      final unit=match[3]?.toLowerCase()??'';
+      final pack=unit.startsWith('box')||unit=='डिब्बा'||unit=='બોક્સ'?'Box':
+          unit.startsWith('doz')||unit=='दर्जन'||unit=='ડઝન'?'Dozen':
+          unit.startsWith('pk')||unit.startsWith('pack')||unit=='पैकेट'||unit=='પેકેટ'?'Packet':'Piece';
+      var name=match[1]!;
+      final hsn=RegExp(r'\s+(?:HSN[: ]*)?(\d{4}|\d{6}|\d{8})$',caseSensitive:false).firstMatch(name);
+      if(hsn!=null)name=name.substring(0,hsn.start);
+      final total=double.tryParse(match[5]??'');
+      final mismatch=total!=null&&((int.tryParse(match[2]!)??0)*double.parse(match[4]!)-total).abs()>.01;
+      final item=ReceiptLine(name,source:original,quantity:match[2]!,price:mismatch?'':match[4]!,
+        tax:tax?[1]??'',pack:pack,hsn:hsn?[1]??'',barcode:code?[1]??'');
+      item.match(catalog);
+      items.add(item);
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import 'receipt_scan.dart';
 import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import '../../core/packs.dart';
@@ -209,6 +210,15 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(children: [
+            FilledButton.tonalIcon(
+              icon:const OutlineIcon(Icons.qr_code_scanner),label:Text(tr('Scan purchase bill')),
+              onPressed:_loading||_err!=null?null:()async{
+                final saved=await Navigator.push<bool>(context,MaterialPageRoute(
+                  builder:(_)=>ReceiptScan(_all,_cats)));
+                if(!mounted||saved!=true)return;
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr('Stock updated'))));
+                await _load();
+              }),
             TextButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ShopOperations())),
               icon:const Icon(Icons.move_to_inbox_outlined),label:Text(tr('Entries'))),
             for (final f in const [('all', 'Sab'), ('empty','Out of stock'), ('low', 'Low stock'), ('hidden', 'Website pe hidden'), ('inactive', 'Band')])
