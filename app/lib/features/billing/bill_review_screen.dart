@@ -1,3 +1,4 @@
+import '../../core/language.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/bill_models.dart';
@@ -74,6 +75,8 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
     }
     setState(() => _saving = true);
     try {
+      d.submitting=true;
+      await d.beforeSubmit?.call();
       final id = await BillRepo.createBill(
         customerId: d.cust?.id,
         isGst: d.gst,
@@ -85,7 +88,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
         walkInName: d.cust == null ? d.walkInCtl.text : null,
       );
       if (!mounted) return;
-      d.reset();
+      d.submitting=false; d.reset();
       if (id == null) {
         _msg('Bill pending hai. Dobara mat banayein. Sync ke baad Bills me check karein.');
         Navigator.of(context).pop();
@@ -94,6 +97,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
       await Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => BillPreviewScreen(billId: id)));
     } catch (e) {
       if (!mounted) return;
+      d.submitting=false; d.touch();
       setState(() => _saving = false);
       showDialog<void>(
         context: context,
@@ -150,7 +154,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
           child: AbsorbPointer(
             absorbing: _saving,
             child: Scaffold(
-          appBar: AppBar(title: const Text('Review bill')),
+          appBar: AppBar(title: Text(tr('Review bill'))),
           body: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
@@ -189,26 +193,26 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                     if(mounted && c!=null) _msg(d.setCustomer(c));
                   })),
                 ],
-                _section('BILL TYPE'),
+                _section(tr('BILL TYPE')),
                 SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: true, label: Text('GST bill'), icon: Icon(Icons.receipt_long)),
-                    ButtonSegment(value: false, label: Text('Non-GST bill'), icon: Icon(Icons.receipt_outlined)),
+                  segments: [
+                    ButtonSegment(value: true, label: Text(tr('GST bill')), icon: Icon(Icons.receipt_long)),
+                    ButtonSegment(value: false, label: Text(tr('Non-GST bill')), icon: Icon(Icons.receipt_outlined)),
                   ],
                   selected: {d.gst},
                   onSelectionChanged: (s) => _msg(d.setGst(s.first)),
                 ),
                 const SizedBox(height: 10),
                 SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: false, label: Text('Retail rate'), icon: Icon(Icons.storefront_outlined)),
-                    ButtonSegment(value: true, label: Text('Wholesale rate'), icon: Icon(Icons.inventory_2_outlined)),
+                  segments: [
+                    ButtonSegment(value: false, label: Text(tr('Retail rate')), icon: Icon(Icons.storefront_outlined)),
+                    ButtonSegment(value: true, label: Text(tr('Wholesale rate')), icon: Icon(Icons.inventory_2_outlined)),
                   ],
                   selected: {d.wsale},
                   onSelectionChanged: (s) => _msg(d.setWsale(s.first)),
                 ),
-                if (d.wsale) const Padding(padding: EdgeInsets.only(top: 6), child: Text('Jis item ka wholesale price set nahi, usme retail price lagega.', style: TextStyle(fontSize: 12, color: Color(0xFF6B7688)))),
-                _section('ITEMS'),
+                if (d.wsale) Padding(padding: EdgeInsets.only(top: 6), child: Text('Jis item ka wholesale price set nahi, usme retail price lagega.', style: TextStyle(fontSize: 12, color: Color(0xFF6B7688)))),
+                _section(tr('ITEMS')),
                 if (d.cart.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 20),
@@ -219,22 +223,22 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   )
                 else ...[
                   for (var i = 0; i < d.cart.length; i++) _line(i, d.cart[i]),
-                  Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.add), label: const Text('Aur item jodo'))),
+                  Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.add), label: Text(tr('Aur item jodo')))),
                 ],
                 const Divider(height: 24),
                 Row(children: [
-                  const Text('Total', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  Text(tr('Total'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                   const Spacer(),
                   Text(money(d.total), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: kBlue)),
                 ]),
                 if (d.gst) const Text('Rate GST samet hai. Bill me CGST/SGST alag dikhega.', style: TextStyle(fontSize: 12, color: Color(0xFF6B7688))),
                 TextButton.icon(onPressed:()=>_discount(),icon:const Icon(Icons.percent),
                   label:Text('Bill ${d.percent}%  ·  Total saved ${money(d.discount)}')),
-                _section('PAYMENT'),
+                _section(tr('PAYMENT')),
                 SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: true, label: Text('Poora mila')),
-                    ButtonSegment(value: false, label: Text('Udhar / kuch baaki')),
+                  segments: [
+                    ButtonSegment(value: true, label: Text(tr('Poora mila'))),
+                    ButtonSegment(value: false, label: Text(tr('Udhar / kuch baaki'))),
                   ],
                   selected: {d.full},
                   onSelectionChanged: (s) => d.setFull(s.first),

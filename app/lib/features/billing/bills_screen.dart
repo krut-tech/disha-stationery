@@ -1,3 +1,4 @@
+import '../../core/language.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
@@ -31,7 +32,7 @@ class _BillsScreenState extends State<BillsScreen> with ShopWatch<BillsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Bills')),
+      appBar: AppBar(title: Text(tr('Bills'))),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(

@@ -1,3 +1,4 @@
+import '../../core/packs.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -22,6 +23,7 @@ class ShopOperations extends StatefulWidget {
 class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOperations> {
   late String kind=widget.bill==null?'Purchase':'Return';
   String? product, vendor, line;
+  String? pack;
   final qty=TextEditingController(text:'1'), rate=TextEditingController(), note=TextEditingController();
   bool busy=false;
   List<Product> products=[];
@@ -74,8 +76,9 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
 
   Future<void> _submit()async{
     if(busy)return;
-    final count=int.tryParse(qty.text), cost=double.tryParse(rate.text);
-    if(count==null||count<1||(buying&&(vendor==null||cost==null||!cost.isFinite||cost<0))||
+    final factor=afterSale?1:products.where((p)=>p.id==product).firstOrNull?.packs[pack]??1;
+    final count=(int.tryParse(qty.text)??0)*factor, cost=double.tryParse(rate.text);
+    if(count<1||(buying&&(vendor==null||cost==null||!cost.isFinite||cost<0))||
        (kind!='Return'&&product==null)||(afterSale&&line==null)){
       message('Select details and check quantity / rate');return;
     }
@@ -147,8 +150,9 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
           ],
           if(kind!='Return')choose(afterSale?'Replacement':'Product',product,
             {for(final p in products)if(p.active)p.id:'${p.name} · stock ${p.stock} · ${money(p.retailPrice)}'},(id){
-              product=id;rate.text=products.firstWhere((p)=>p.id==id).purchasePrice.toString();
+              pack=null;product=id;rate.text=products.firstWhere((p)=>p.id==id).purchasePrice.toString();
             }),
+          if(!afterSale)for(final p in products)if(p.id==product)PackPicker(p,pack,(v)=>setState(()=>pack=v)),
           Row(children:[Expanded(child:TextField(controller:qty,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Quantity'))),
             if(buying)...[const SizedBox(width:10),Expanded(child:TextField(controller:rate,keyboardType:const TextInputType.numberWithOptions(decimal:true),
               decoration:const InputDecoration(labelText:'Unit cost ₹')))] ]),

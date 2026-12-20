@@ -69,12 +69,14 @@ class CartLine {
 }
 
 class ShopInfo {
-  ShopInfo({this.name = 'Disha Stationery', this.address = '', this.phone = '', this.gstin = '', this.state = 'Gujarat'});
+  ShopInfo({this.name = 'Disha Stationery', this.address = '', this.phone = '', this.gstin = '', this.state = 'Gujarat', this.logo='', this.accent=0xff0b4aa8,this.footer='Thank you for shopping with us!'});
   final String name;
   final String address;
   final String phone;
   final String gstin;
   final String state;
+  final String logo,footer;
+  final int accent;
 
   factory ShopInfo.fromMap(Map<String, dynamic>? m) {
     if (m == null) return ShopInfo();
@@ -88,11 +90,12 @@ class ShopInfo {
       address: s('address', ''),
       phone: s('phone', ''),
       gstin: s('gstin', ''),
-      state: s('state', 'Gujarat'),
+      state: s('state', 'Gujarat'), logo:s('logo',''),
+      accent:m['accent'] as int? ?? 0xff0b4aa8,footer:s('footer','Thank you for shopping with us!'),
     );
   }
 
-  Map<String, dynamic> toMap() => {'name': name, 'address': address, 'phone': phone, 'gstin': gstin, 'state': state};
+  Map<String, dynamic> toMap() => {'name': name, 'address': address, 'phone': phone, 'gstin': gstin, 'state': state,'logo':logo,'accent':accent,'footer':footer};
 }
 
 class BillRow {

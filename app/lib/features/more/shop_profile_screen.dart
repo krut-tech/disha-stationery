@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:ui' as ui;
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/bill_models.dart';
@@ -12,6 +15,22 @@ class ShopProfileScreen extends StatefulWidget {
 }
 
 class _ShopProfileScreenState extends State<ShopProfileScreen> {
+  final _footer=TextEditingController();
+  int accent=0xff0b4aa8;
+  String logo='';
+  Future<void> pickLogo()async{
+    try{
+      final file=await openFile(acceptedTypeGroups:[const XTypeGroup(label:'Image',extensions:['png','jpg','jpeg'],mimeTypes:['image/png','image/jpeg'])]);
+      if(file==null)return;
+      if(await file.length()>2000000)throw FormatException();
+      final codec=await ui.instantiateImageCodec(await file.readAsBytes(),targetWidth:256,allowUpscaling:false);
+      final frame=await codec.getNextFrame();
+      final png=await frame.image.toByteData(format:ui.ImageByteFormat.png);
+      frame.image.dispose();codec.dispose();
+      if(png==null||png.lengthInBytes>256000)throw FormatException();
+      if(mounted)setState((){logo=base64Encode(png.buffer.asUint8List());_err=null;});
+    }catch(_){if(mounted)setState(()=>_err='Choose a smaller PNG or JPG (under 2 MB).');}
+  }
   final _name = TextEditingController();
   final _address = TextEditingController();
   final _phone = TextEditingController();
@@ -28,7 +47,7 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
 
   @override
   void dispose() {
-    _name.dispose();
+    _footer.dispose();_name.dispose();
     _address.dispose();
     _phone.dispose();
     _gstin.dispose();
@@ -38,7 +57,8 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
   Future<void> _load() async {
     try {
       final s = await BillRepo.shop();
-      _name.text = s.name;
+      if(!mounted)return;
+      _footer.text=s.footer;accent=s.accent;logo=s.logo;_name.text = s.name;
       _address.text = s.address;
       _phone.text = s.phone;
       _gstin.text = s.gstin;
@@ -68,7 +88,7 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
         name: _name.text.trim().isEmpty ? 'Disha Stationery' : _name.text.trim(),
         address: _address.text.trim(),
         phone: _phone.text.trim(),
-        gstin: g,
+        gstin: g,accent:accent,logo:logo,footer:_footer.text.trim(),
       ));
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Shop info save ho gayi')));
@@ -93,6 +113,14 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 560),
                 child: ListView(padding: const EdgeInsets.all(16), children: [
+                  Wrap(crossAxisAlignment:WrapCrossAlignment.center,children:[
+                    if(logo.isNotEmpty) Image.memory(base64Decode(logo),width:56,height:56) else const DishaLogo(size:56),
+                    TextButton(onPressed:pickLogo,child:const Text('Invoice logo')),
+                    if(logo.isNotEmpty)IconButton(onPressed:()=>setState(()=>logo=''),icon:const Icon(Icons.restore)),
+                  ]),
+                  Wrap(children:[for(final c in [0xff0b4aa8,0xff006658,0xff622995,0xff982536,0xff192137])
+                    IconButton(onPressed:()=>setState(()=>accent=c),icon:Icon(c==accent?Icons.check_circle:Icons.circle,color:Color(c),size:32))]),
+                  TextField(controller:_footer,maxLength:100,decoration:const InputDecoration(labelText:'Invoice footer')),
                   const Text('Ye details bill par chhapti hain.', style: TextStyle(color: Color(0xFF6B7688))),
                   const SizedBox(height: 12),
                   TextField(controller: _name, decoration: const InputDecoration(labelText: 'Shop ka naam', border: OutlineInputBorder())),

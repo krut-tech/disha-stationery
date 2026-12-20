@@ -1,3 +1,6 @@
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'core/language.dart';
+import 'data/background.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -12,16 +15,20 @@ Future<void> main() async {
   runApp(const MaterialApp(debugShowCheckedModeBanner:false,home:SplashScreen(animate:true)));
   // Run configuration and the short reveal together, without delaying slow boots.
   final reveal = WidgetsBinding.instance.endOfFrame.then((_) =>
-      Future<void>.delayed(const Duration(milliseconds: 550)));
+      Future<void>.delayed(const Duration(milliseconds: 320)));
+  const storage=FlutterSecureStorage();
+  final prefs=Future.wait([storage.read(key:'night'),storage.read(key:'language')]).then((values){
+    if(values.first=='1')appearance.value=ThemeMode.dark;
+    if(languages.containsKey(values.last))language.value=values.last!;
+  }).catchError((Object _){});
   await SupabaseConfig.loadWindowsConfig();
   if (SupabaseConfig.isSet) {
     await Supabase.initialize(url: SupabaseConfig.url, anonKey: SupabaseConfig.anonKey);
   }
-  await reveal;
+  await Future.wait([reveal,prefs.timeout(const Duration(milliseconds:300),onTimeout:(){})]);
   runApp(const DishaApp());
-  try {
-    if (await const FlutterSecureStorage().read(key:'night') == '1') appearance.value = ThemeMode.dark;
-  } catch (_) {}
+  if(SupabaseConfig.isSet)scheduleSync();
+
 }
 
 class DishaApp extends StatelessWidget {
@@ -30,13 +37,16 @@ class DishaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context)  => ValueListenableBuilder<ThemeMode>(
     valueListenable: appearance,
-    builder: (_, mode, child) => MaterialApp(
+    builder: (_, mode, child) => ValueListenableBuilder<String>(
+      valueListenable:language,builder:(_,code,child)=>MaterialApp(
+        locale:Locale(code),supportedLocales:languages.keys.map((e)=>Locale(e)),
+        localizationsDelegates:GlobalMaterialLocalizations.delegates,
         themeMode: mode, darkTheme:buildTheme(true),
         title: 'Disha Stationery',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         home: SupabaseConfig.isSet ? const AppGate() : const _MissingConfig(),
-      ));
+      )));
 }
 
 class _MissingConfig extends StatelessWidget {

@@ -1,3 +1,5 @@
+import '../../core/language.dart';
+import 'approvals.dart';
 import '../stock/operations.dart';
 import 'package:flutter/material.dart';
 import '../auth/shop_security.dart';
@@ -22,7 +24,7 @@ class ComingSoon extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Icon(icon, size: 48, color: kBlue),
           const SizedBox(height: 12),
-          Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(tr(title), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
           const Text('Ye screen agle step me aayegi', style: TextStyle(color: Color(0xFF6B7688))),
         ]),
@@ -57,7 +59,7 @@ class MoreScreen extends StatelessWidget {
                 child: Icon(icon, color: onTap == null ? const Color(0xFF9AA5B8) : kBlue),
               ),
               const SizedBox(height: 6),
-              Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+              Text(tr(label), textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
             ]),
           ),
         ),
@@ -66,15 +68,21 @@ class MoreScreen extends StatelessWidget {
   Widget _group(String title, List<Widget> tiles) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 18, 0, 8),
-          child: Text(title, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF6B7688))),
+          child: Text(tr(title), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF6B7688))),
         ),
         Wrap(spacing: 8, runSpacing: 8, children: tiles),
       ]);
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     return ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('Workspace', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+      ValueListenableBuilder<String>(valueListenable:language,builder:(_,code,child)=>DropdownButtonFormField<String>(
+        value:code,decoration:const InputDecoration(labelText:'Language · भाषा · ભાષા',prefixIcon:Icon(Icons.language)),
+        items:[for(final l in languages.entries)DropdownMenuItem(value:l.key,child:Text(l.value))],
+        onChanged:(v){if(v!=null)chooseLanguage(v);})),
+      const SizedBox(height:16),
+      Text(tr('Workspace'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
       _group('SALES & CREDIT', [
         _tile(context, Icons.receipt_long, 'New Bill', () => onGoTab(1)),
         _tile(context, Icons.history, 'Bills', () => _push(context, const BillsScreen())),
@@ -93,6 +101,7 @@ class MoreScreen extends StatelessWidget {
         _tile(context, Icons.shopping_cart_outlined, 'Orders', () => onGoTab(3)),
       ]),
       _group('SETTINGS', [
+        _tile(context, Icons.fact_check_outlined,'Approvals',()=>_push(context,const Approvals())),
         _tile(context, Icons.history_edu, 'Activity', () => _push(context,const ShopOperations(activity:true))),
         _tile(context, Icons.storefront_outlined, 'Shop info', () => _push(context, const ShopProfileScreen())),
         _tile(context, Icons.group_outlined, 'Users', () => _push(context, const UsersScreen())),

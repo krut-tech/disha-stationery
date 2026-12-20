@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+import '../../core/language.dart';
 import '../../data/shop_sync.dart';
 import '../more/sync_screen.dart';
 import '../reports/reports_screen.dart';
@@ -52,8 +54,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _sync() async {
-    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
-    unawaited(_changes.check());
+    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) unawaited(_changes.check());
     try {
       final result = await BillQueue.sync();
       if (mounted && result != null) setState(() => _pending = result.startsWith("Pending"));
@@ -167,8 +168,8 @@ class _HomeScreenState extends State<HomeScreen> {
           onChanged:(s)=>update(()=>q=s.trim().toLowerCase())),
         content:SizedBox(width:420,height:320,child:ListView(children:[
           for (final a in actions)
-            if (a.$2.toLowerCase().contains(q))
-              ListTile(leading:Icon(a.$1),title:Text(a.$2),onTap:()=>Navigator.pop(ctx,a.$3)),
+            if (a.$2.toLowerCase().contains(q)||tr(a.$2).toLowerCase().contains(q))
+              ListTile(leading:Icon(a.$1),title:Text(tr(a.$2)),onTap:()=>Navigator.pop(ctx,a.$3)),
         ])),
       )));
     if(mounted) selected?.call();
@@ -183,7 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
           mainAxisAlignment:rail?MainAxisAlignment.center:MainAxisAlignment.start,children:[
             if(!rail) const SizedBox(width:14),
             Icon(icon,color:selected?Colors.white:const Color(0xffB4C8E9),size:21),
-            if(!rail)...[const SizedBox(width:12),Expanded(child:Text(name,style:TextStyle(fontWeight:selected?FontWeight.w700:FontWeight.w500,color:Colors.white)))],
+            if(!rail)...[const SizedBox(width:12),Expanded(child:Text(tr(name),style:TextStyle(fontWeight:selected?FontWeight.w700:FontWeight.w500,color:Colors.white)))],
           ]))))));
     return Container(width:rail?76:212,color:ink,child:ListView(padding:const EdgeInsets.all(12),children:[
       const SizedBox(height:8),
@@ -207,9 +208,15 @@ class _HomeScreenState extends State<HomeScreen> {
       icon:const Icon(Icons.refresh),label:Text('Retry · $_err'))));
     if (_profile?['challenge']!=null) return ShopSecurity(factor:_profile!['challenge'],onVerified:_loadProfile);
     if (_profile==null) return Scaffold(body:_AccessPending(onReload:_loadProfile));
+    Localizations.localeOf(context);
     final width=MediaQuery.sizeOf(context).width;
     final phone=width<740;
-    return Scaffold(
+    return CallbackShortcuts(bindings:{
+      for(var i=0;i<5;i++) SingleActivator([LogicalKeyboardKey.digit1,LogicalKeyboardKey.digit2,LogicalKeyboardKey.digit3,LogicalKeyboardKey.digit4,LogicalKeyboardKey.digit5][i],control:true):()=>_goTab(i),
+      const SingleActivator(LogicalKeyboardKey.keyK,control:true):_search,
+      const SingleActivator(LogicalKeyboardKey.comma,control:true):_openSettings,
+      if(widget.pinOn)const SingleActivator(LogicalKeyboardKey.keyL,control:true):widget.onLockNow,
+    },child:Focus(autofocus:true,child:Scaffold(
       body:SafeArea(child:Row(children:[
         if(!phone) _side(_compact||width<1120),
         Expanded(child:Column(children:[
@@ -219,9 +226,9 @@ class _HomeScreenState extends State<HomeScreen> {
               if(phone) const DishaLogo(size:36)
               else if(width>=1120) IconButton(tooltip:'Toggle sidebar',onPressed:()=>setState(()=>_compact=!_compact),icon:const Icon(Icons.menu)),
               const SizedBox(width:8),
-              Expanded(child:Text(phone?'Disha Stationery':_dests[_tab].$3,maxLines:1,overflow:TextOverflow.ellipsis,
+              Expanded(child:Text(phone?'Disha Stationery':tr(_dests[_tab].$3),maxLines:1,overflow:TextOverflow.ellipsis,
                 style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800))),
-              if(!phone) TextButton.icon(onPressed:_search,icon:const Icon(Icons.search),label:const Text('Find a screen'))
+              if(!phone) TextButton.icon(onPressed:_search,icon:const Icon(Icons.search),label:Text(tr('Find a screen')))
               else IconButton(tooltip:'Find a screen',onPressed:_search,icon:const Icon(Icons.search)),
               ValueListenableBuilder<bool?>(valueListenable:ShopSync.online,builder:(_,online,child)=>
                 IconButton(tooltip:_pending?'Pending entries':online==true?'Connected':online==false?'Offline / sync unavailable':'Checking connection',
@@ -237,8 +244,8 @@ class _HomeScreenState extends State<HomeScreen> {
         ])),
       ])),
       bottomNavigationBar:phone?NavigationBar(selectedIndex:_tab,onDestinationSelected:_goTab,
-        destinations:[for(final d in _dests) NavigationDestination(icon:Icon(d.$1),selectedIcon:Icon(d.$2),label:d.$3)]):null,
-    );
+        destinations:[for(final d in _dests) NavigationDestination(icon:Icon(d.$1),selectedIcon:Icon(d.$2),label:tr(d.$3))]):null,
+    )));
   }
 }
 

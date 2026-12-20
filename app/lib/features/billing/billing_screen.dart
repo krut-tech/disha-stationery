@@ -1,3 +1,5 @@
+import '../../core/language.dart';
+import '../../core/packs.dart';
 import 'dart:convert';
 import '../../data/bill_repo.dart';
 import '../../data/shop_sync.dart';
@@ -64,6 +66,8 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
         if (item.barcode != null) _byBarcode[item.barcode!] = item;
       }
     }
+    _d.beforeSubmit=_beforeSubmit;
+    for(final c in [_d.paidCtl,_d.walkInCtl,_d.upiCtl]){c.addListener(_persist);}
     _d.addListener(_rebuild);
     _sync();
 
@@ -71,6 +75,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
   }
 
   void _rebuild() {
+    _persist();
     if (mounted) setState(() {});
   }
 
@@ -102,6 +107,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
         if (_catId != null && _catId != '_none' && !cats.any((c) => c.id == _catId)) _catId = null;
         _loading = false;
       });
+      if(!recovered&&_d.cart.isEmpty)await _hold(automatic:true);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -165,9 +171,19 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
   }
 
   Future<void> _editQty(Product p) async {
-    final v = await askNumber(context, '${p.name} - qty', '${_d.qtyOf(p.id)}');
+    String? pack;
+    if(p.packs.length>1){
+      pack=await showDialog<String>(context:context,builder:(ctx)=>SimpleDialog(title:Text(p.name),children:[
+        for(final e in p.packs.entries)SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,e.key),
+          child:Text('${e.key} × ${e.value} ${p.unit}')),
+      ]));
+      if(pack==null||!mounted)return;
+    }
+    final factor=p.packs[pack]??1;
+    final v = await askNumber(context,'${pack??p.unit} × $factor',factor==1?'${_d.qtyOf(p.id)}':'1');
     if (v == null || !mounted) return;
-    final q = v.round();
+    if(v<0||v!=v.round()||v*factor>p.stock){_msg('Check quantity and available stock');return;}
+    final q = v.round()*factor;
     final i = _d.cart.indexWhere((l) => l.product.id == p.id);
     if (i >= 0) {
       _msg(_d.setQty(_d.cart[i], q));
@@ -186,24 +202,42 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     }
   }
 
+  String _snapshot()=>jsonEncode({
+          'gst':_d.gst,'customer':_d.cust?.id,'name':_d.walkInCtl.text,'wholesale':_d.wsale,
+          'discount':_d.percent,'mode':_d.mode,'paid':_d.paidCtl.text,'upi':_d.upiCtl.text,'full':_d.full,
+          'items':[for(final l in _d.cart)[l.product.id,l.qty,l.rate]],
+        });
+  late final String _key='draft_${BillQueue.prefix}';
+  bool recovered=false;
+  Future<void> writes=Future.value();
+  void _persist(){
+    if(!recovered||_d.submitting)return;
+    final encoded=_d.cart.isEmpty?null:_snapshot();
+    final key=_key;
+    writes=writes.then((_)=>encoded==null?BillQueue.storage.delete(key:key):
+      BillQueue.storage.write(key:key,value:encoded)).catchError((Object e){
+        if(mounted)_msg('Draft storage unavailable');
+      });
+  }
+  Future<void> _beforeSubmit()async{
+    await writes;
+    await BillQueue.storage.delete(key:_key);
+  }
+
   bool holding=false;
-  Future<void> _hold() async {
+  Future<void> _hold({bool automatic=false}) async {
     if(holding)return;
     setState(()=>holding=true);
     try{
-      final key='hold_${BillQueue.prefix}';
+      final key=automatic?_key:'hold_${BillQueue.prefix}';
       final saved=await BillQueue.storage.read(key:key);
       if(!mounted)return;
       if(_d.cart.isNotEmpty){
         if(saved!=null){_msg('One bill already held. Finish current bill to resume.');return;}
-        await BillQueue.storage.write(key:key,value:jsonEncode({
-          'gst':_d.gst,'customer':_d.cust?.id,'name':_d.walkInCtl.text,'wholesale':_d.wsale,
-          'discount':_d.percent,'mode':_d.mode,'paid':_d.paidCtl.text,'upi':_d.upiCtl.text,'full':_d.full,
-          'items':[for(final l in _d.cart)[l.product.id,l.qty,l.rate]],
-        }));
+        await BillQueue.storage.write(key:key,value:_snapshot());
         if(mounted){_d.reset();_msg('Bill held. Tap Resume on an empty cart.');}
       }else{
-        if(saved==null){_msg('No held bill');return;}
+        if(saved==null){if(!automatic)_msg('No held bill');return;}
         final data=jsonDecode(saved);
         final customer=data['customer']==null?null:await BillRepo.customer(data['customer']);
         if(!mounted)return;
@@ -216,10 +250,10 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
         _d.gst=data['gst'];_d.cust=customer;_d.wsale=data['wholesale'];_d.percent=numD(data['discount']);
         _d.walkInCtl.text=data['name'];_d.full=data['full'];_d.mode=data['mode'];_d.paidCtl.text=data['paid'];_d.upiCtl.text=data['upi'];
         _d.cart.addAll(items);_d.touch();
-        await BillQueue.storage.delete(key:key);
-        if(mounted)_msg('Bill resumed. Check stock and rates before saving.');
+        if(!automatic){await writes;await BillQueue.storage.delete(key:key);}
+        if(mounted)_msg('Draft restored. Check stock and rates before saving.');
       }
-    }catch(e){if(mounted)_msg(errText(e));}finally{if(mounted)setState(()=>holding=false);}
+    }catch(e){if(mounted)_msg(errText(e));}finally{if(automatic)recovered=true;if(mounted)setState(()=>holding=false);}
   }
 
   Future<void> _confirmClear() async {
@@ -320,6 +354,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
           border: Border.all(color: sel ? context.accent : context.line, width: sel ? 2 : 1),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Center(child:productImage(p,48)),
           Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: out ? context.hint : Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 2),
           Text(out ? 'Stock khatam' : 'Stock ${p.stock}${_d.gst && p.gstRate > 0 ? ' · GST ${p.gstRate.toStringAsFixed(0)}%' : ''}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: out ? kRed : const Color(0xFF7A7A8C))),
@@ -341,14 +376,21 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     );
   }
 
+  bool list=false;
   Widget _grid() {
     if (_loading && _prods.isEmpty) return const Center(child: CircularProgressIndicator());
     if (_err != null && _prods.isEmpty) return Padding(padding: const EdgeInsets.all(12), child: Text(_err!, style: const TextStyle(color: kRed)));
     final r = _results;
     if (r.isEmpty) return const Center(child: Text('Koi item nahi mila'));
+    if(list)return ListView.builder(itemCount:r.length,itemBuilder:(_,i){
+      final p=r[i];
+      return ListTile(leading:productImage(p,44),title:Text(p.name),subtitle:Text('${money(_d.rateFor(p))} · ${p.stock} ${p.unit}'),
+        onTap:()=>_msg(_d.add(p)),onLongPress:()=>_editQty(p),
+        trailing:TextButton(onPressed:()=>_editQty(p),child:Text('Qty ${_d.qtyOf(p.id)}')));
+    });
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(4, 0, 12, 12),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 210, mainAxisExtent: 136, crossAxisSpacing: 10, mainAxisSpacing: 10),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 210, mainAxisExtent: 194, crossAxisSpacing: 10, mainAxisSpacing: 10),
       itemCount: r.length,
       itemBuilder: (_, i) => _productCard(r[i]),
     );
@@ -366,7 +408,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
 
   Widget _picker(bool wide) {
     final n = _d.cart.length;
-    if(holding)return const Center(child:CircularProgressIndicator());
+    if(holding||(!recovered&&_loading))return Center(child:CircularProgressIndicator());
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.f2): _focus.requestFocus,
@@ -390,7 +432,8 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
               autofocus: wide,
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
-                hintText: 'Search item or scan barcode',
+                suffixIcon:IconButton(onPressed:()=>setState(()=>list=!list),icon:Icon(list?Icons.grid_view:Icons.view_list),tooltip:'Grid / list'),
+                hintText: tr('Search item or scan barcode'),
                 filled: true,
                 fillColor: context.panel,
                 isDense: true,
@@ -431,9 +474,9 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
           Expanded(
             child: SegmentedButton<bool>(
               style: const ButtonStyle(visualDensity: VisualDensity.compact),
-              segments: const [
-                ButtonSegment(value: true, label: Text('GST bill')),
-                ButtonSegment(value: false, label: Text('Non-GST bill')),
+              segments: [
+                ButtonSegment(value: true, label: Text(tr('GST bill'))),
+                ButtonSegment(value: false, label: Text(tr('Non-GST bill'))),
               ],
               selected: {_d.gst},
               onSelectionChanged: (s) => _msg(_d.setGst(s.first)),
@@ -462,7 +505,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: _navy, minimumSize: const Size(120, 50), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
             onPressed: n == 0 ? null : _review,
-            child: const Text('Review bill', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+            child: Text(tr('Review bill'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           ),
         ]),
       ),
@@ -511,7 +554,7 @@ class CartPanel extends StatelessWidget {
         })),
       const Divider(),
       Row(children:[
-        const Text('Total',style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),const SizedBox(width:14),
+        Text(tr('Total'),style:TextStyle(fontSize:18,fontWeight:FontWeight.bold)),SizedBox(width:14),
         Expanded(child:FittedBox(alignment:Alignment.centerRight,fit:BoxFit.scaleDown,
           child:Text(money(draft.total),style:TextStyle(color:context.accent,fontSize:26,fontWeight:FontWeight.w800)))),
       ]),

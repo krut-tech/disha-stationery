@@ -1,9 +1,10 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../data/bill_models.dart';
 import 'bill_calc.dart';
 import '../../core/theme.dart' show DishaLogo;
 
-const _blue = Color(0xFF0B4AA8);
+
 const _red = Color(0xFFD3142A);
 const _ink = Color(0xFF1B2430);
 const _line = Color(0xFFCFD8E6);
@@ -57,7 +58,8 @@ class BillPaperView extends StatelessWidget {
         child: Row(children: [_t(k, bold: bold, size: size, color: fg), const Spacer(), _t(v, bold: bold, size: size, color: fg)]),
       );
 
-  Widget _logo() => const DishaLogo(size:60);
+  Color get _blue=>Color(s.accent);
+  Widget _logo() => s.logo.isEmpty?const DishaLogo(size:60):Image.memory(base64Decode(s.logo),width:60,height:60,fit:BoxFit.contain);
 
   @override
   Widget build(BuildContext context) {
@@ -199,7 +201,7 @@ class BillPaperView extends StatelessWidget {
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                           _t('NOTE', size: 10, bold: true, color: _blue, ls: 1.2),
                           const SizedBox(height: 3),
-                          _t('GST is not charged on this bill. Goods once sold will not be taken back without the bill.', size: 11),
+                          _t('GST is not charged on this bill.', size: 11),
                         ]),
                       ),
                     _box(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -256,8 +258,8 @@ class BillPaperView extends StatelessWidget {
               const SizedBox(height: 28),
               Container(
                 padding: const EdgeInsets.only(top: 8),
-                decoration: const BoxDecoration(border: Border(top: BorderSide(color: _blue, width: 2))),
-                child: _t('Thank you for shopping with us! Goods once sold will not be taken back.', size: 10.5, color: const Color(0xFF777788), align: TextAlign.center),
+                decoration: BoxDecoration(border: Border(top: BorderSide(color: _blue, width: 2))),
+                child: _t(s.footer, size: 10.5, color: const Color(0xFF777788), align: TextAlign.center),
               ),
             ]),
           ),

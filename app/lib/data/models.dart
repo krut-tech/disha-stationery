@@ -20,7 +20,7 @@ class Product {
     this.categoryId,
     this.brand,
     this.barcode,
-    this.imageUrl,
+    this.imageUrl, this.packetSize, this.boxSize,
     this.hsn,
     required this.gstRate,
     required this.purchasePrice,
@@ -40,6 +40,15 @@ class Product {
   final String? brand;
   final String? barcode;
   final String? imageUrl;
+  final int? packetSize, boxSize;
+  bool get pieces => {'pcs','pc','piece','pieces','nos'}.contains(unit.trim().toLowerCase());
+  Map<String,int> get packs => {
+    if(!pieces) unit:1,
+    if(pieces)...{
+      'Piece':1, if(packetSize!=null) 'Packet':packetSize!, 'Dozen':12,
+      if(boxSize!=null) 'Box':boxSize!,
+    },
+  };
   final String? hsn;
   final double gstRate;
   final double purchasePrice;
@@ -60,7 +69,7 @@ class Product {
         categoryId: m['category_id'] as String?,
         brand: m['brand'] as String?,
         barcode: m['barcode'] as String?,
-        imageUrl: m['image_url'] as String?,
+        packetSize:m['packet_size'], boxSize:m['box_size'], imageUrl: m['image_url'] as String?,
         hsn: m['hsn'] as String?,
         gstRate: numD(m['gst_rate']),
         purchasePrice: numD(m['purchase_price']),

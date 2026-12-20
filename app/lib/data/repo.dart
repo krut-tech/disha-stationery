@@ -7,7 +7,10 @@ import 'bill_queue.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
 
-String errText(Object e) => e is PostgrestException ? e.message : e.toString();
+String errText(Object e) => e is PostgrestException ? (e.code=='23505'
+  ? (e.message.contains('customer')?'Customer already exists. Check phone or name.':
+     e.message.contains('product')?'Product already exists. Check barcode, name and brand.':'Duplicate entry')
+  : e.message) : e.toString();
 
 /// All server calls for the admin app. Rules (stock >= 0, roles) are enforced by Supabase.
 class Repo {
@@ -80,11 +83,11 @@ class Repo {
     }
   }
 
-  static Future<void> saveProduct(Map<String, dynamic> data, {String? id}) async {
+  static Future<bool> saveProduct(Map<String, dynamic> data, {String? id}) async {
     if (id == null) {
-      await _db.from('products').insert(data);
+      await _db.from('products').insert(data); return true;
     } else {
-      await _db.from('products').update(data).eq('id', id);
+      return (await _db.from('products').update(data).eq('id', id).select('id')).isNotEmpty;
     }
   }
 

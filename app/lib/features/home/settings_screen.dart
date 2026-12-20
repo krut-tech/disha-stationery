@@ -1,3 +1,4 @@
+import '../../core/language.dart';
 import 'dart:io' show Platform;
 import '../../core/theme.dart';
 import '../auth/shop_security.dart';
@@ -101,7 +102,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(tr('Settings'))),
       body: ListView(children: [
         const Padding(padding:EdgeInsets.all(16),child:Text('APPEARANCE',style:TextStyle(fontWeight:FontWeight.w800))),
         SwitchListTile(secondary:const Icon(Icons.dark_mode_outlined),title:const Text('Dark mode'),value:context.night,onChanged:setNight),

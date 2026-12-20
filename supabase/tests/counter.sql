@@ -5,6 +5,7 @@ end $$;
 \i supabase/phase6_khata.sql
 \i supabase/phase7_bill_status.sql
 \i supabase/phase8_shop.sql
+\i supabase/phase9_store.sql
 insert into auth.users(id,email,email_confirmed_at,phone,phone_confirmed_at)
 values('00000000-0000-0000-0000-000000000001','test@example.invalid',now(),'001',now());
 insert into auth.sessions(id,user_id) select '00000000-0000-0000-0000-000000000002',id from auth.users;
@@ -20,6 +21,21 @@ declare
  bid uuid; oid bigint; report jsonb;
 begin
  assert counter_access()->>'role'='staff';
+ update products set packet_size=6,box_size=48;
+ assert (select packet_size is null from products);
+ assert (select count(*) from product_reviews)=1;
+ begin
+  perform decide_product((select id from product_reviews),true);
+  raise exception using errcode='XX000',message='staff bypass';
+ exception when sqlstate 'P0001' then null; end;
+ begin
+  insert into products(name,retail_price,stock) values(' pen ',100,2);
+  raise exception using errcode='XX000',message='duplicate product';
+ exception when unique_violation then null; end;
+ begin
+  insert into customers(name,phone) values('Clone','00-1');
+  raise exception using errcode='XX000',message='duplicate customer';
+ exception when unique_violation then null; end;
  assert (select count(*) from shop_devices())=1;
  bid:=save_bill(null,true,cart,118,'cash','retail','Buyer','retry');
  assert bid=save_bill(null,true,cart,118,'cash','retail','Buyer','retry');
@@ -71,6 +87,8 @@ set local role authenticated;
 do $$
 declare p uuid:='00000000-0000-0000-0000-000000000003'; vendor uuid; bid uuid; line_id uuid; entry_id uuid;
 begin
+ perform decide_product((select id from product_reviews),true);
+ assert (select packet_size=6 and box_size=48 from products);
  insert into suppliers(name) values('Sample dealer') returning id into vendor;
  entry_id:=shop_entry('purchase','Purchase',jsonb_build_object('product',p,'qty',10,'rate',52,'supplier',vendor));
  assert entry_id=shop_entry('purchase','Purchase',jsonb_build_object('product',p,'qty',10,'rate',52,'supplier',vendor));

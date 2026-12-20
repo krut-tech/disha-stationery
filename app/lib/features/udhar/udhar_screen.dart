@@ -1,3 +1,4 @@
+import '../../core/language.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
@@ -39,8 +40,8 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Udhar khata')),
-      floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.person_add_alt_1), label: const Text('Naya customer')),
+      appBar: AppBar(title: Text(tr('Udhar khata'))),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.person_add_alt_1), label: Text(tr('Naya customer'))),
       body: FutureBuilder<List<Customer>>(
         future: _f,
         builder: (context, snap) {
@@ -91,7 +92,7 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
                   child: Row(children: [
                     Expanded(
                       child: TextField(
-                        decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Naam ya phone', border: OutlineInputBorder(), isDense: true),
+                        decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: tr('Naam ya phone'), border: OutlineInputBorder(), isDense: true),
                         onChanged: (v) => setState(() => _q = v),
                       ),
                     ),

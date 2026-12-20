@@ -1,3 +1,4 @@
+import '../../core/language.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../billing/bills_screen.dart';
 import '../../data/shop_sync.dart';
@@ -63,11 +64,41 @@ class _DashboardScreenState extends State<DashboardScreen> with ShopWatch<Dashbo
     }));
 }
 
-class Overview extends StatelessWidget {
+class Overview extends StatefulWidget {
   const Overview({super.key,required this.data,required this.go,required this.credit,required this.reload});
   final DashData data;
   final ValueChanged<int> go;
   final VoidCallback credit,reload;
+
+  @override
+  State<Overview> createState()=>_OverviewState();
+}
+
+class _OverviewState extends State<Overview>{
+  DashData get data=>widget.data;
+  ValueChanged<int> get go=>widget.go;
+  VoidCallback get credit=>widget.credit;
+  VoidCallback get reload=>widget.reload;
+  static const groups=['Sales','Tasks','Insights','Last 7 days','Shortcuts'];
+  static const store=FlutterSecureStorage();
+  Set<String> hidden={};
+  @override
+  void initState(){
+    super.initState();
+    store.read(key:'dashboard.hidden').then((v){
+      if(mounted&&v!=null)setState(()=>hidden=v.split('|').toSet());
+    }).catchError((Object _){});
+  }
+  Future<void> customize()async{
+    await showModalBottomSheet<void>(context:context,builder:(ctx)=>StatefulBuilder(builder:(_,update)=>
+      SafeArea(child:ListView(shrinkWrap:true,children:[
+        for(final g in groups)CheckboxListTile(title:Text(tr(g)),value:!hidden.contains(g),onChanged:(yes){
+          setState((){if(yes==true){hidden.remove(g);}else{hidden.add(g);}});
+          update((){});
+        }),
+      ]))));
+    await store.write(key:'dashboard.hidden',value:hidden.join('|'));
+  }
 
   Widget _sales(BuildContext context) => Container(
     padding:const EdgeInsets.all(22),
@@ -79,8 +110,8 @@ class Overview extends StatelessWidget {
           decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(width:12,color:Colors.white.withAlpha(13))))),
       Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         Row(children:[
-          const Expanded(child:Align(alignment:Alignment.centerLeft,child:FittedBox(
-            fit:BoxFit.scaleDown,child:Text("Today's sales",style:TextStyle(color:Colors.white,fontWeight:FontWeight.w600))))),
+          Expanded(child:Align(alignment:Alignment.centerLeft,child:FittedBox(
+            fit:BoxFit.scaleDown,child:Text(tr('Today’s sales'),style:TextStyle(color:Colors.white,fontWeight:FontWeight.w600))))),
           const SizedBox(width:8),
           DecoratedBox(decoration:BoxDecoration(color:Colors.white.withAlpha(35),borderRadius:BorderRadius.circular(20)),
             child:Padding(padding:const EdgeInsets.symmetric(horizontal:12,vertical:5),
@@ -91,7 +122,7 @@ class Overview extends StatelessWidget {
         Row(children:[
           for (final p in [('Cash',data.cash),('Online',data.online),('Credit',data.udhar)])
             Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text(p.$1,style:const TextStyle(color:Colors.white70,fontSize:12)),
+              Text(tr(p.$1),style:const TextStyle(color:Colors.white70,fontSize:12)),
               FittedBox(child:Text(money(p.$2),style:const TextStyle(color:Colors.white,fontSize:16,fontWeight:FontWeight.bold))),
             ])),
         ]),
@@ -106,7 +137,7 @@ class Overview extends StatelessWidget {
     ]) ListTile(contentPadding:const EdgeInsets.symmetric(horizontal:14),minVerticalPadding:10,
       leading:CircleAvatar(backgroundColor:Color.alphaBlend(item.$4.withAlpha(26),Colors.white),
         child:Icon(item.$1,color:item.$4,size:20)),
-      title:Text(item.$2,style:const TextStyle(fontWeight:FontWeight.w600,fontSize:14)),
+      title:Text(tr(item.$2),style:const TextStyle(fontWeight:FontWeight.w600,fontSize:14)),
       subtitle:item.$2=='Udhar due'?Text('${data.overdue} overdue · ${data.dueCustomers} accounts',style:const TextStyle(fontSize:11)):null,
       trailing:ConstrainedBox(constraints:const BoxConstraints(maxWidth:96),
         child:FittedBox(fit:BoxFit.scaleDown,child:Text(item.$3,style:const TextStyle(fontWeight:FontWeight.w800,fontSize:17)))),
@@ -123,14 +154,14 @@ class Overview extends StatelessWidget {
     return Card(margin:EdgeInsets.zero,child:Padding(padding:const EdgeInsets.all(18),child:Column(
       crossAxisAlignment:CrossAxisAlignment.start,children:[
         Row(children:[
-          const Expanded(child:Align(alignment:Alignment.centerLeft,child:FittedBox(fit:BoxFit.scaleDown,
-            child:Text('Last 7 days',style:TextStyle(fontWeight:FontWeight.w800,fontSize:18))))),
+          Expanded(child:Align(alignment:Alignment.centerLeft,child:FittedBox(fit:BoxFit.scaleDown,
+            child:Text(tr('Last 7 days'),style:TextStyle(fontWeight:FontWeight.w800,fontSize:18))))),
           TextButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ReportsScreen())),
             child:const Text('Reports  →')),
         ]),
         Wrap(spacing:16,runSpacing:6,children:[
           for(final s in series) Row(mainAxisSize:MainAxisSize.min,children:[
-            Icon(Icons.circle,size:10,color:s.$3),const SizedBox(width:5),Text(s.$2,style:const TextStyle(fontSize:12)),
+            Icon(Icons.circle,size:10,color:s.$3),const SizedBox(width:5),Text(tr(s.$2),style:const TextStyle(fontSize:12)),
           ]),
         ]),
         const SizedBox(height:18),
@@ -163,24 +194,26 @@ class Overview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder:(context,c) {
+    Localizations.localeOf(context);
     final wide=c.maxWidth>=810;
     return ListView(physics:const AlwaysScrollableScrollPhysics(),padding:EdgeInsets.all(wide?26:14),children:[
       Row(children:[
-        const Expanded(child:Align(alignment:Alignment.centerLeft,child:FittedBox(fit:BoxFit.scaleDown,
-          child:Text('Overview',style:TextStyle(fontSize:24,fontWeight:FontWeight.w800,letterSpacing:-.7))))),
+        Expanded(child:Align(alignment:Alignment.centerLeft,child:FittedBox(fit:BoxFit.scaleDown,
+          child:Text(tr('Overview'),style:TextStyle(fontSize:24,fontWeight:FontWeight.w800,letterSpacing:-.7))))),
+        IconButton(tooltip:'Widgets',onPressed:customize,icon:const Icon(Icons.dashboard_customize_outlined)),
         IconButton(tooltip:'Refresh',onPressed:reload,icon:const Icon(Icons.refresh_rounded)),
-        FilledButton.icon(onPressed:()=>go(1),icon:const Icon(Icons.add),label:const Text('New bill')),
+        FilledButton.icon(onPressed:()=>go(1),icon:const Icon(Icons.add),label:Text(tr('New bill'))),
       ]),
       const SizedBox(height:16),
-      if (wide) Row(children:[
+      if (wide&&!hidden.contains("Sales")&&!hidden.contains("Tasks")) Row(children:[
         Expanded(flex:6,child:_sales(context)),const SizedBox(width:18),
         Expanded(flex:5,child:_tasks(context)),
-      ]) else ...[_sales(context),const SizedBox(height:14),_tasks(context)],
+      ]) else ...[if(!hidden.contains('Sales'))_sales(context),const SizedBox(height:14),if(!hidden.contains('Tasks'))_tasks(context)],
       const SizedBox(height:18),
-      if(data.extra.isNotEmpty)_Insights(data.extra),
-      if(data.chart.isNotEmpty) _chart(context),
+      if(!hidden.contains('Insights')&&data.extra.isNotEmpty)_Insights(data.extra),
+      if(!hidden.contains('Last 7 days')&&data.chart.isNotEmpty) _chart(context),
       const SizedBox(height:18),
-      _QuickLinks(go,credit),
+      if(!hidden.contains('Shortcuts'))_QuickLinks(go,credit),
     ]);
   });
 }
@@ -210,11 +243,11 @@ class _QuickState extends State<_QuickLinks>{
       (Icons.grid_view,'More',()=>widget.go(4)),
     ];
     return Wrap(spacing:8,children:[
-      for(final item in links) if(!hidden.contains(item.$2))OutlinedButton.icon(onPressed:item.$3,icon:Icon(item.$1,size:18),label:Text(item.$2)),
+      for(final item in links) if(!hidden.contains(item.$2))OutlinedButton.icon(onPressed:item.$3,icon:Icon(item.$1,size:18),label:Text(tr(item.$2))),
       IconButton(tooltip:'Choose shortcuts',icon:const Icon(Icons.tune),onPressed:()async{
         await showModalBottomSheet<void>(context:context,builder:(ctx)=>StatefulBuilder(builder:(_,update)=>SafeArea(
           child:ListView(shrinkWrap:true,children:[
-            for(final item in links)CheckboxListTile(title:Text(item.$2),value:!hidden.contains(item.$2),
+            for(final item in links)CheckboxListTile(title:Text(tr(item.$2)),value:!hidden.contains(item.$2),
               onChanged:(v)=>update((){if(v==true){hidden.remove(item.$2);}else{hidden.add(item.$2);}}))
           ]))));
         if(mounted)setState((){});
@@ -235,20 +268,20 @@ class _Insights extends StatelessWidget {
     return Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       if(m!=null)Card(margin:const EdgeInsets.only(bottom:14),child:Padding(padding:const EdgeInsets.all(16),
         child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('Today · net profit',style:TextStyle(fontWeight:FontWeight.w700)),
+          Text(tr('Today · net profit'),style:TextStyle(fontWeight:FontWeight.w700)),
           Text(m['profit']==null?'Cost / exchange review needed':money(numD(m['profit'])),
             style:TextStyle(fontSize:22,fontWeight:FontWeight.bold,color:numD(m['profit'])<0?kRed:context.accent)),
           const Text('After recorded expenses, refunds and stock losses',style:TextStyle(fontSize:12)),
           const Divider(height:24),
           for(final row in [('Today','today','yesterday'),('Week','week','last_week'),('Month','month','last_month')])
             Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[
-              Expanded(child:Text(row.$1)),Flexible(child:FittedBox(child:Text(money(numD(m[row.$2])),style:const TextStyle(fontWeight:FontWeight.bold)))),
+              Expanded(child:Text(tr(row.$1))),Flexible(child:FittedBox(child:Text(money(numD(m[row.$2])),style:const TextStyle(fontWeight:FontWeight.bold)))),
               const SizedBox(width:12),Flexible(child:FittedBox(child:Text('Prev ${money(numD(m[row.$3]))}'))),
             ])),
           Text('Net sales vs previous full period',style:TextStyle(fontSize:12,color:context.hint)),
         ]))),
       if(recent.isNotEmpty)Card(margin:const EdgeInsets.only(bottom:14),child:ExpansionTile(
-        title:const Text('Recent bills'),children:[for(final b in recent) ListTile(
+        title:Text(tr('Recent bills')),children:[for(final b in recent) ListTile(
           title:Text(b['bill_no']),subtitle:Text(fmtDateTime(DateTime.parse(b['created_at']))),trailing:Text(money(numD(b['total']))))])),
       if(speed!=null)for(final type in ['fast','slow'])Card(margin:const EdgeInsets.only(bottom:12),child:ExpansionTile(
         title:Text(type=='fast'?'Top sellers · 30 days':'Slow sellers · 30 days'),

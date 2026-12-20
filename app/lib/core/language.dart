@@ -1,0 +1,98 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+final language=ValueNotifier('en');
+const languages={'en':'English','hi':'हिन्दी','gu':'ગુજરાતી'};
+Future<void> chooseLanguage(String code)async{
+  if(!languages.containsKey(code))return;
+  language.value=code;
+  await const FlutterSecureStorage().write(key:'language',value:code);
+}
+
+String tr(String key){
+  final entry=_labels[key];
+  if(entry==null)return key;
+  return switch(language.value){'gu'=>entry.$3,'hi'=>entry.$2,_=>entry.$1};
+}
+const _labels=<String,(String,String,String)>{
+  'Home':('Home','होम','હોમ'),
+  'Billing':('Billing','बिलिंग','બિલિંગ'),
+  'Stock':('Stock','स्टॉक','સ્ટોક'),
+  'Orders':('Orders','ऑर्डर','ઓર્ડર'),
+  'More':('More','और','વધુ'),
+  'Overview':('Overview','सारांश','સારાંશ'),
+  'Settings':('Settings','सेटिंग्स','સેટિંગ્સ'),
+  'Workspace':('Workspace','कार्यस्थल','કાર્યક્ષેત્ર'),
+  'New bill':('New bill','नया बिल','નવું બિલ'),
+  'New Bill':('New Bill','नया बिल','નવું બિલ'),
+  'Bills':('Bills','बिल','બિલ'),
+  'Udhar khata':('Credit ledger','उधार खाता','ઉધાર ખાતું'),
+  'Udhar':('Credit','उधार','ઉધાર'),
+  'Payment lo':('Collect payment','भुगतान लें','ચુકવણી લો'),
+  'Category':('Category','श्रेणी','શ્રેણી'),
+  'Reports':('Reports','रिपोर्ट','રિપોર્ટ'),
+  'Reports & GST':('Reports & GST','रिपोर्ट और जीएसटी','રિપોર્ટ અને GST'),
+  'Suppliers & entries':('Suppliers & entries','आपूर्तिकर्ता और एंट्री','સપ્લાયર અને નોંધ'),
+  'Kharcha':('Expenses','खर्च','ખર્ચ'),
+  'Expenses':('Expenses','खर्च','ખર્ચ'),
+  'Activity':('Activity','गतिविधि','પ્રવૃત્તિ'),
+  'Shop info':('Shop info','दुकान की जानकारी','દુકાનની વિગત'),
+  'Staff':('Staff','कर्मचारी','સ્ટાફ'),
+  'Users':('Users','उपयोगकर्ता','વપરાશકર્તાઓ'),
+  'Sync':('Sync','सिंक','સિંક'),
+  'Security':('Security','सुरक्षा','સુરક્ષા'),
+  'Approvals':('Approvals','मंजूरी','મંજૂરી'),
+  'Approve':('Approve','स्वीकार','મંજૂર કરો'),
+  'Reject':('Reject','अस्वीकार','નકારો'),
+  'SALES & CREDIT':('SALES & CREDIT','बिक्री और उधार','વેચાણ અને ઉધાર'),
+  'INVENTORY':('INVENTORY','माल','માલ'),
+  'REPORTS & OPERATIONS':('REPORTS & OPERATIONS','रिपोर्ट और कामकाज','રિપોર્ટ અને કામગીરી'),
+  'SETTINGS':('SETTINGS','सेटिंग्स','સેટિંગ્સ'),
+  'Find a screen':('Find a screen','स्क्रीन खोजें','સ્ક્રીન શોધો'),
+  'Sales':('Sales','बिक्री','વેચાણ'),
+  'Tasks':('Tasks','काम','કામ'),
+  'Insights':('Insights','विश्लेषण','વિશ્લેષણ'),
+  'Shortcuts':('Shortcuts','शॉर्टकट','શોર્ટકટ'),
+  'Cash':('Cash','नकद','રોકડ'),
+  'Online':('Online','ऑनलाइन','ઓનલાઇન'),
+  'Credit':('Credit','उधार','ઉધાર'),
+  'Low stock':('Low stock','कम स्टॉक','ઓછો સ્ટોક'),
+  'New orders':('New orders','नए ऑर्डर','નવા ઓર્ડર'),
+  'Udhar due':('Credit due','बाकी उधार','બાકી ઉધાર'),
+  'Last 7 days':('Last 7 days','पिछले 7 दिन','છેલ્લા 7 દિવસ'),
+  'Today · net profit':('Today · net profit','आज का शुद्ध लाभ','આજનો ચોખ્ખો નફો'),
+  'Today’s sales':('Today’s sales','आज की बिक्री','આજનું વેચાણ'),
+  'Recent bills':('Recent bills','हाल के बिल','તાજેતરનાં બિલ'),
+  'Review bill':('Review bill','बिल जाँचें','બિલ તપાસો'),
+  'GST bill':('GST bill','जीएसटी बिल','GST બિલ'),
+  'Non-GST bill':('Non-GST bill','बिना जीएसटी','GST વગર'),
+  'Retail rate':('Retail rate','खुदरा भाव','છૂટક ભાવ'),
+  'Wholesale rate':('Wholesale rate','थोक भाव','જથ્થાબંધ ભાવ'),
+  'Total':('Total','कुल','કુલ'),
+  'Save':('Save','सहेजें','સાચવો'),
+  'Cancel':('Cancel','रद्द करें','રદ કરો'),
+  'Search item or scan barcode':('Search item or scan barcode','वस्तु या बारकोड','વસ્તુ અથવા બારકોડ'),
+  'Naam, brand ya barcode search karo':('Name, brand or barcode','नाम, ब्रांड या बारकोड','નામ, બ્રાન્ડ કે બારકોડ'),
+  'Naam ya phone':('Name or phone','नाम या फ़ोन','નામ અથવા ફોન'),
+  'Packet':('Packet','पैकेट','પેકેટ'),
+  'Piece':('Piece','नग','નંગ'),
+  'Box':('Box','डिब्बा','બોક્સ'),
+  'Dozen':('Dozen','दर्जन','ડઝન'),
+  'Product':('Product','उत्पाद','વસ્તુ'),
+  'Product ka naam *':('Product name *','उत्पाद का नाम *','વસ્તુનું નામ *'),
+  'Kharid rate':('Purchase rate','खरीद भाव','ખરીદ ભાવ'),
+  'Retail rate *':('Retail rate *','खुदरा भाव *','છૂટક ભાવ *'),
+  'Pieces / packet':('Pieces / packet','नग प्रति पैकेट','નંગ પ્રતિ પેકેટ'),
+  'Pieces / box':('Pieces / box','नग प्रति डिब्बा','નંગ પ્રતિ બોક્સ'),
+  'Unit':('Unit','इकाई','એકમ'),
+  'PAYMENT':('PAYMENT','भुगतान','ચુકવણી'),
+  'ITEMS':('ITEMS','वस्तुएँ','વસ્તુઓ'),
+  'BILL TYPE':('BILL TYPE','बिल का प्रकार','બિલનો પ્રકાર'),
+  'Poora mila':('Paid in full','पूरा मिला','પૂરું મળ્યું'),
+  'Udhar / kuch baaki':('Credit / partial','उधार / बाकी','ઉધાર / બાકી'),
+  'Aur item jodo':('Add item','वस्तु जोड़ें','વસ્તુ ઉમેરો'),
+  'Walk-in customer':('Walk-in customer','सामान्य ग्राहक','સામાન્ય ગ્રાહક'),
+  'Naya customer':('New customer','नया ग्राहक','નવો ગ્રાહક'),
+  'Hisaab ki history':('Account history','खाते का इतिहास','ખાતાનો ઇતિહાસ'),
+  'Udhar baaki':('Balance due','बाकी उधार','બાકી ઉધાર'),
+};

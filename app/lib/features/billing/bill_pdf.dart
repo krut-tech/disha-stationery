@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:pdf/pdf.dart';
@@ -8,7 +9,7 @@ import 'bill_calc.dart';
 
 enum BillPaper { a4, thermal }
 
-final _blue = PdfColor.fromInt(0xFF0B4AA8);
+
 final _red = PdfColor.fromInt(0xFFD3142A);
 final _ink = PdfColor.fromInt(0xFF1B2430);
 final _line = PdfColor.fromInt(0xFFCFD8E6);
@@ -19,7 +20,8 @@ final _grey = PdfColor.fromInt(0xFF777788);
 /// Builds the bill PDF in the approved Disha design. A4 = full page, thermal = 80 mm roll.
 /// Uses a Google font for the rupee sign (needs internet once); falls back to "Rs." if it cannot load.
 Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String priceType) async {
-  final mark = pw.MemoryImage((await rootBundle.load('assets/disha.png')).buffer.asUint8List());
+  final _blue=PdfColor.fromInt(s.accent);
+  final mark = pw.MemoryImage(s.logo.isNotEmpty?base64Decode(s.logo):(await rootBundle.load('assets/disha.png')).buffer.asUint8List());
   pw.Font? fReg;
   pw.Font? fBold;
   var symbol = true;
@@ -105,8 +107,8 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
     w.add(pw.SizedBox(height: 4));
     w.add(t(rupeesInWords(c.grand), size: 7.5));
     w.add(pw.SizedBox(height: 6));
-    w.add(pw.Center(child: t('Thank you for shopping with us!', size: 8, color: _grey)));
-    if (!gst) w.add(pw.Center(child: t('GST not charged. Goods once sold will not be taken back.', size: 7, color: _grey, align: pw.TextAlign.center)));
+    w.add(pw.Center(child: t(s.footer, size: 8, color: _grey)));
+    if (!gst) w.add(pw.Center(child: t('GST not charged.', size: 7, color: _grey, align: pw.TextAlign.center)));
     doc.addPage(pw.Page(
       pageFormat: const PdfPageFormat(80 * PdfPageFormat.mm, double.infinity, marginAll: 4 * PdfPageFormat.mm),
       build: (_) => pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: w),
@@ -225,7 +227,7 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
           t('NOTE', size: 8, bold: true, color: _blue, ls: 1),
           gap(2),
-          t('GST is not charged on this bill. Goods once sold will not be taken back without the bill.', size: 9),
+          t('GST is not charged on this bill.', size: 9),
         ]),
       ),
     box(pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [t('Amount in words:', bold: true), t(rupeesInWords(c.grand))])),
@@ -334,7 +336,7 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
     footer: (_) => pad(pw.Column(mainAxisSize: pw.MainAxisSize.min, children: [
       pw.Container(height: 1.5, color: _blue),
       gap(4),
-      t('Thank you for shopping with us! Goods once sold will not be taken back.', size: 8, color: _grey, align: pw.TextAlign.center),
+      t(s.footer, size: 8, color: _grey, align: pw.TextAlign.center),
     ])),
     build: (_) => body,
   ));

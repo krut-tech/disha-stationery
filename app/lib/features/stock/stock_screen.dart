@@ -1,3 +1,5 @@
+import '../../core/language.dart';
+import '../../core/packs.dart';
 import 'operations.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
@@ -86,8 +88,9 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
     if (saved == true) _load();
   }
 
+  bool grid=false;
   Future<void> _adjust(Product p) async {
-    final qty = TextEditingController();
+    String? pack; final qty = TextEditingController();
     var mode = 'add';
     var reason = 'Purchase';
     String? err;
@@ -102,6 +105,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
+            PackPicker(p,pack,(v)=>setS(()=>pack=v)),
             Text('Abhi stock: ${p.stock} ${p.unit}', style: const TextStyle(color: Color(0xFF6B7688))),
             const SizedBox(height: 14),
             SegmentedButton<String>(
@@ -148,7 +152,8 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                         err = null;
                       });
                       try {
-                        confirmed = await Repo.adjustStock(p, mode == 'add' ? n : -n, reason);
+                        final units=n*(p.packs[pack]??1);
+                        confirmed = await Repo.adjustStock(p, mode == 'add' ? units : -units, '$reason · $n ${pack??p.unit}');
                         if (ctx.mounted) Navigator.pop(ctx, true);
                       } catch (e) {
                         setS(() {
@@ -157,7 +162,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                         });
                       }
                     },
-              child: const Text('Save'),
+              child: Text(tr('Save')),
             ),
           ]),
         ),
@@ -180,7 +185,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(null),
         icon: const Icon(Icons.add),
-        label: const Text('Product'),
+        label: Text(tr('Product')),
       ),
       body: Column(children: [
         if (_err != null && _all.isNotEmpty) TextButton(onPressed:_load,child:const Text("Last loaded stock · Retry")),
@@ -189,7 +194,8 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
           child: TextField(
             onChanged: (v) => setState(() => _q = v),
             decoration: InputDecoration(
-              hintText: 'Naam, brand ya barcode search karo',
+              suffixIcon:IconButton(icon:Icon(grid?Icons.view_list:Icons.grid_view),tooltip:'Grid / list',onPressed:()=>setState(()=>grid=!grid)),
+              hintText: tr('Naam, brand ya barcode search karo'),
               prefixIcon: const Icon(Icons.search),
               filled: true,
               fillColor: context.panel,
@@ -235,7 +241,18 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                               SizedBox(height: 120),
                               Center(child: Text('Koi product nahi mila.\nNeeche + Product se add karo.', textAlign: TextAlign.center)),
                             ])
-                          : ListView.builder(
+                          : grid?GridView.builder(padding:const EdgeInsets.fromLTRB(10,8,10,90),
+                              gridDelegate:const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:230,mainAxisExtent:216),
+                              itemCount:items.length,itemBuilder:(_,i){
+                                final p=items[i];
+                                return Card(child:InkWell(onTap:()=>_openForm(p),child:Padding(padding:const EdgeInsets.all(10),child:Column(children:[
+                                  Expanded(child:productImage(p,80)),
+                                  Text(p.name,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold)),
+                                  Text(inr(p.retailPrice)),
+                                  Row(children:[IconButton(onPressed:()=>barcodeLabel(context,p),icon:const Icon(Icons.qr_code_2)),
+                                    Expanded(child:TextButton(onPressed:()=>_adjust(p),child:FittedBox(child:Text('${p.stock} ${p.unit}'))))]),
+                                ]))));
+                              }):ListView.builder(
                               padding: const EdgeInsets.fromLTRB(12, 8, 12, 90),
                               itemCount: items.length,
                               itemBuilder: (c, i) {
@@ -248,7 +265,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                                     leading: IconButton(tooltip:'Generate / print barcode',
                                       icon:(p.imageUrl??'').startsWith('https://')?Badge(
                                         label:const Icon(Icons.qr_code_2,size:12),backgroundColor:context.panel,
-                                        child:CircleAvatar(backgroundImage:NetworkImage(p.imageUrl!))):const Icon(Icons.qr_code_2),
+                                        child:productImage(p,32)):const Icon(Icons.qr_code_2),
                                       onPressed:()=>barcodeLabel(context,p)),
 
                                     title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),

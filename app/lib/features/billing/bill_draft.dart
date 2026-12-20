@@ -5,6 +5,8 @@ import '../../data/models.dart';
 /// The bill being made. Shared by the product picker and the review screen.
 /// Methods that can refuse return a short message (or null when fine).
 class BillDraft extends ChangeNotifier {
+  Future<void> Function()? beforeSubmit;
+  bool submitting=false;
   bool gst = false;
   bool wsale = false; // false = retail rate, true = wholesale rate
   Customer? cust;

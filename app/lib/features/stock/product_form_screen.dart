@@ -1,3 +1,4 @@
+import '../../core/language.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/models.dart';
@@ -20,6 +21,13 @@ String _n(num? v) {
 class _ProductFormScreenState extends State<ProductFormScreen> {
   final _form = GlobalKey<FormState>();
   late final _name = TextEditingController(text: widget.product?.name ?? '');
+  late final _packet=TextEditingController(text:_n(widget.product?.packetSize));
+  late final _box=TextEditingController(text:_n(widget.product?.boxSize));
+  String? _pack(String? v) {
+    if(v==null||v.trim().isEmpty)return null;
+    final n=int.tryParse(v.trim())??0;
+    return n>0&&n<=1000000?null:'Enter 1 to 1000000';
+  }
   late final _image = TextEditingController(text:widget.product?.imageUrl ?? '');
   late final _brand = TextEditingController(text: widget.product?.brand ?? '');
   late final _barcode = TextEditingController(text: widget.product?.barcode ?? '');
@@ -42,7 +50,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   @override
   void dispose() {
-    for (final c in [_name, _image, _brand, _barcode, _hsn, _purchase, _mrp, _retail, _wholesale, _stock, _minStock, _unit]) {
+    for (final c in [_packet,_box,_name, _image, _brand, _barcode, _hsn, _purchase, _mrp, _retail, _wholesale, _stock, _minStock, _unit]) {
       c.dispose();
     }
     super.dispose();
@@ -69,6 +77,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     final data = <String, dynamic>{
       'name': _name.text.trim(),
       'category_id': _cat,
+      'packet_size':int.tryParse(_packet.text.trim()),'box_size':int.tryParse(_box.text.trim()),
       'image_url':_nz(_image),
       'brand': _nz(_brand),
       'barcode': _nz(_barcode),
@@ -85,7 +94,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     };
     if (widget.product == null) data['stock'] = int.tryParse(_stock.text.trim()) ?? 0;
     try {
-      await Repo.saveProduct(data, id: widget.product?.id);
+      final applied=await Repo.saveProduct(data, id: widget.product?.id);
+      if(mounted&&!applied) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Edit pending. Check More > Approvals.')));
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {
@@ -103,14 +113,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           controller: c,
           keyboardType: kb,
           validator: v,
-          decoration: InputDecoration(labelText: label, hintText: hint, border: const OutlineInputBorder(), filled: true, fillColor: context.panel),
+          decoration: InputDecoration(labelText: tr(label), hintText: hint, border: const OutlineInputBorder(), filled: true, fillColor: context.panel),
         ),
       );
 
   Widget _dd<T>(String label, T value, List<DropdownMenuItem<T>> items, void Function(T?) onChanged) => Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: InputDecorator(
-          decoration: InputDecoration(labelText: label, border: const OutlineInputBorder(), filled: true, fillColor: context.panel),
+          decoration: InputDecoration(labelText: tr(label), border: const OutlineInputBorder(), filled: true, fillColor: context.panel),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<T>(value: value, isExpanded: true, items: items, onChanged: onChanged),
           ),
@@ -197,6 +207,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(child: _field('Unit', _unit, hint: 'pcs, box, dozen')),
+              ]),
+              const Text('For piece stock use pcs. Rates and opening stock are per piece. A dozen is 12 pieces.'),
+              const SizedBox(height:12),
+              Row(children:[
+                Expanded(child:_field('Pieces / packet',_packet,kb:TextInputType.number,v:_pack)),
+                const SizedBox(width:12),
+                Expanded(child:_field('Pieces / box',_box,kb:TextInputType.number,v:_pack)),
               ]),
               if (!isNew)
                 const Padding(
