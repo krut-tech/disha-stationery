@@ -228,11 +228,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text(s == 'Returned' ? 'All items received back?' : tr('Cancel this order?')),
+          title: Text(s == 'Returned' ? tr('All items received back?') : tr('Cancel this order?')),
           content: Text(tr('Items will return to stock. Record refunds separately.')),
           actions: [
             TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('No'))),
-            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Confirm')),
+            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr('Confirm'))),
           ],
         ),
       );

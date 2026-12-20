@@ -374,4 +374,25 @@ const _labels=<String,(String,String,String)>{
   'Repair':('Repair','मरम्मत','સમારકામ'),
   'Packing':('Packing','पैकिंग','પૅકિંગ'),
   'Other':('Other','अन्य','અન્ય'),
+  'Payment exceeds balance':('Payment exceeds balance','भुगतान बकाया राशि से अधिक है','ચુકવણી બાકી રકમ કરતાં વધારે છે'),
+  'Confirm':('Confirm','पुष्टि करें','ખાતરી કરો'),
+  'All items received back?':('All items received back?','सभी उत्पाद वापस मिले?','બધી વસ્તુઓ પાછી મળી?'),
+  'Sync & conflicts':('Sync & conflicts','सिंक और टकराव','સિંક અને વિસંગતતા'),
+  'Checking…':('Checking…','जाँच जारी है…','તપાસ ચાલુ છે…'),
+  'Pending':('Pending','लंबित','બાકી'),
+  'Retry pending entries':('Retry pending entries','लंबित प्रविष्टियाँ फिर भेजें','બાકી નોંધ ફરી મોકલો'),
+  'Awaiting confirmation':('Awaiting confirmation','पुष्टि की प्रतीक्षा है','પુષ્ટિની રાહ છે'),
+  'Discard pending entry?':('Discard pending entry?','लंबित प्रविष्टि हटाएँ?','બાકી નોંધ દૂર કરવી છે?'),
+  'Discard':('Discard','हटाएँ','દૂર કરો'),
+  'Back':('Back','वापस','પાછા'),
+  'This requires a connection. A completed entry will remain in history.':('This requires a connection. A completed entry will remain in history.','इंटरनेट ज़रूरी है। पूरी हो चुकी प्रविष्टि इतिहास में रहेगी।','ઇન્ટરનેટ જરૂરી છે. પૂરી થયેલી નોંધ ઇતિહાસમાં રહેશે.'),
 };
+
+// Older databases send these messages with amounts embedded in the text.
+// Match only known responses so customer-provided text remains unchanged.
+String localizeServerMessage(String message){
+  if(message=='Select a customer for udhar')return tr('Select a customer for credit');
+  final match=RegExp(r'^Amount is more than udhar baaki \(([0-9.,]+)\)$').firstMatch(message);
+  if(match!=null)return '${tr('Payment exceeds balance')} (${match[1]})';
+  return message;
+}

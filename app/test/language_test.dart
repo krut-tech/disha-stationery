@@ -6,6 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main(){
   tearDown(()=>language.value='en');
+  test('Legacy server messages localize only known error formats',(){
+    language.value='gu';
+    expect(localizeServerMessage('Select a customer for udhar'),'ઉધાર માટે ગ્રાહક પસંદ કરો');
+    expect(localizeServerMessage('Amount is more than udhar baaki (90.50)'),'ચુકવણી બાકી રકમ કરતાં વધારે છે (90.50)');
+    expect(localizeServerMessage('Udhar Stores'),'Udhar Stores');
+  });
   for(final (code,login,received,balance) in [
     ('en','Login','Received','Balance due'),
     ('hi','लॉग इन करें','प्राप्त राशि','बकाया राशि'),

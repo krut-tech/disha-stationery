@@ -11,7 +11,7 @@ SupabaseClient get _db => Supabase.instance.client;
 String errText(Object e) => e is PostgrestException ? (e.code=='23505'
   ? (e.message.contains('customer')?tr('Customer already exists. Check phone or name.'):
      e.message.contains('product')?tr('Product already exists. Check barcode, name and brand.'):tr('Duplicate entry'))
-  : e.message) : e.toString();
+  : localizeServerMessage(e.message)) : e.toString();
 
 /// All server calls for the admin app. Rules (stock >= 0, roles) are enforced by Supabase.
 class Repo {
