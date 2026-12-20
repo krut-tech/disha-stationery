@@ -32,8 +32,14 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
     symbol = false;
   }
   final rs = symbol ? '₹' : 'Rs.';
+  final fallback=<pw.Font>[];
+  final content=[s.name,s.address,s.footer,b.custName,for(final i in b.items)i.name].join(' ');
+  try{
+    if(RegExp(r'[ऀ-ॿ]').hasMatch(content))fallback.add(await PdfGoogleFonts.notoSansDevanagariRegular());
+    if(RegExp(r'[઀-૿]').hasMatch(content))fallback.add(await PdfGoogleFonts.notoSansGujaratiRegular());
+  }catch(_){ /* Cached fonts can be unavailable on a first offline print. */ }
   final doc = pw.Document(
-    theme: (fReg != null && fBold != null) ? pw.ThemeData.withFont(base: fReg, bold: fBold) : pw.ThemeData(),
+    theme: (fReg != null && fBold != null) ? pw.ThemeData.withFont(base: fReg, bold: fBold,fontFallback:fallback) : pw.ThemeData(),
   );
 
   final gst = b.bill.isGst;

@@ -228,6 +228,9 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(width:8),
               Expanded(child:Text(phone?'Disha Stationery':tr(_dests[_tab].$3),maxLines:1,overflow:TextOverflow.ellipsis,
                 style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800))),
+              if(width>=960) IconButton(tooltip:'Keyboard shortcuts',icon:const Icon(Icons.keyboard_alt_outlined),
+                onPressed:()=>showDialog<void>(context:context,builder:(ctx)=>const AlertDialog(
+                  title:Text('Keyboard shortcuts'),content:Text('Ctrl + 1–5    Home to More\nCtrl + K    Search screens\nCtrl + ,    Settings\nCtrl + L    Lock (PIN enabled)\n\nBilling\nF2    Search product\nF4    Customer\nF8    Review bill\nF9    Clear cart')))),
               if(!phone) TextButton.icon(onPressed:_search,icon:const Icon(Icons.search),label:Text(tr('Find a screen')))
               else IconButton(tooltip:'Find a screen',onPressed:_search,icon:const Icon(Icons.search)),
               ValueListenableBuilder<bool?>(valueListenable:ShopSync.online,builder:(_,online,child)=>

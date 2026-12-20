@@ -110,6 +110,8 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
       if(!recovered&&_d.cart.isEmpty)await _hold(automatic:true);
     } catch (e) {
       if (!mounted) return;
+      if(!recovered&&_prods.isNotEmpty)await _hold(automatic:true);
+      if (!mounted) return;
       setState(() {
         _err = errText(e);
         _loading = false;
@@ -182,7 +184,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     final factor=p.packs[pack]??1;
     final v = await askNumber(context,'${pack??p.unit} × $factor',factor==1?'${_d.qtyOf(p.id)}':'1');
     if (v == null || !mounted) return;
-    if(v<0||v!=v.round()||v*factor>p.stock){_msg('Check quantity and available stock');return;}
+    if(!v.isFinite||v<0||v!=v.round()||v*factor>p.stock){_msg('Check quantity and available stock');return;}
     final q = v.round()*factor;
     final i = _d.cart.indexWhere((l) => l.product.id == p.id);
     if (i >= 0) {
@@ -202,17 +204,12 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     }
   }
 
-  String _snapshot()=>jsonEncode({
-          'gst':_d.gst,'customer':_d.cust?.id,'name':_d.walkInCtl.text,'wholesale':_d.wsale,
-          'discount':_d.percent,'mode':_d.mode,'paid':_d.paidCtl.text,'upi':_d.upiCtl.text,'full':_d.full,
-          'items':[for(final l in _d.cart)[l.product.id,l.qty,l.rate]],
-        });
   late final String _key='draft_${BillQueue.prefix}';
   bool recovered=false;
   Future<void> writes=Future.value();
   void _persist(){
     if(!recovered||_d.submitting)return;
-    final encoded=_d.cart.isEmpty?null:_snapshot();
+    final encoded=_d.cart.isEmpty?null:_d.snapshot();
     final key=_key;
     writes=writes.then((_)=>encoded==null?BillQueue.storage.delete(key:key):
       BillQueue.storage.write(key:key,value:encoded)).catchError((Object e){
@@ -234,22 +231,14 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
       if(!mounted)return;
       if(_d.cart.isNotEmpty){
         if(saved!=null){_msg('One bill already held. Finish current bill to resume.');return;}
-        await BillQueue.storage.write(key:key,value:_snapshot());
+        await BillQueue.storage.write(key:key,value:_d.snapshot());
         if(mounted){_d.reset();_msg('Bill held. Tap Resume on an empty cart.');}
       }else{
         if(saved==null){if(!automatic)_msg('No held bill');return;}
         final data=jsonDecode(saved);
         final customer=data['customer']==null?null:await BillRepo.customer(data['customer']);
         if(!mounted)return;
-        final items=<CartLine>[];
-        for(final l in data['items']){
-          final p=_prods.where((p)=>p.id==l[0]).firstOrNull;
-          if(p==null){_msg('Held product unavailable. Check stock.');return;}
-          items.add(CartLine(p,l[1],numD(l[2])));
-        }
-        _d.gst=data['gst'];_d.cust=customer;_d.wsale=data['wholesale'];_d.percent=numD(data['discount']);
-        _d.walkInCtl.text=data['name'];_d.full=data['full'];_d.mode=data['mode'];_d.paidCtl.text=data['paid'];_d.upiCtl.text=data['upi'];
-        _d.cart.addAll(items);_d.touch();
+        _d.restore(data,_prods,customer);
         if(!automatic){await writes;await BillQueue.storage.delete(key:key);}
         if(mounted)_msg('Draft restored. Check stock and rates before saving.');
       }
@@ -354,7 +343,11 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
           border: Border.all(color: sel ? context.accent : context.line, width: sel ? 2 : 1),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Center(child:productImage(p,48)),
+          Row(children:[
+            Expanded(child:Center(child:productImage(p,48))),
+            if(p.packs.length>1)IconButton(tooltip:'Pack / quantity',icon:const Icon(Icons.inventory_2_outlined),
+              onPressed:out?null:()=>_editQty(p)),
+          ]),
           Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: out ? context.hint : Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 2),
           Text(out ? 'Stock khatam' : 'Stock ${p.stock}${_d.gst && p.gstRate > 0 ? ' · GST ${p.gstRate.toStringAsFixed(0)}%' : ''}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: out ? kRed : const Color(0xFF7A7A8C))),
@@ -390,7 +383,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     });
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(4, 0, 12, 12),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 210, mainAxisExtent: 194, crossAxisSpacing: 10, mainAxisSpacing: 10),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 210, mainAxisExtent: 206, crossAxisSpacing: 10, mainAxisSpacing: 10),
       itemCount: r.length,
       itemBuilder: (_, i) => _productCard(r[i]),
     );

@@ -1,3 +1,4 @@
+import '../../core/language.dart';
 import 'dart:convert';
 import 'dart:ui' as ui;
 import 'package:file_selector/file_selector.dart';
@@ -105,7 +106,7 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Shop info')),
+      appBar: AppBar(title: Text(tr('Shop info'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Align(
@@ -115,17 +116,17 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
                 child: ListView(padding: const EdgeInsets.all(16), children: [
                   Wrap(crossAxisAlignment:WrapCrossAlignment.center,children:[
                     if(logo.isNotEmpty) Image.memory(base64Decode(logo),width:56,height:56) else const DishaLogo(size:56),
-                    TextButton(onPressed:pickLogo,child:const Text('Invoice logo')),
+                    TextButton(onPressed:pickLogo,child:Text(tr('Invoice logo'))),
                     if(logo.isNotEmpty)IconButton(onPressed:()=>setState(()=>logo=''),icon:const Icon(Icons.restore)),
                   ]),
                   Wrap(children:[for(final c in [0xff0b4aa8,0xff006658,0xff622995,0xff982536,0xff192137])
                     IconButton(onPressed:()=>setState(()=>accent=c),icon:Icon(c==accent?Icons.check_circle:Icons.circle,color:Color(c),size:32))]),
-                  TextField(controller:_footer,maxLength:100,decoration:const InputDecoration(labelText:'Invoice footer')),
+                  TextField(controller:_footer,maxLength:100,decoration:InputDecoration(labelText:tr('Invoice footer'))),
                   const Text('Ye details bill par chhapti hain.', style: TextStyle(color: Color(0xFF6B7688))),
                   const SizedBox(height: 12),
-                  TextField(controller: _name, decoration: const InputDecoration(labelText: 'Shop ka naam', border: OutlineInputBorder())),
+                  TextField(controller: _name, decoration: InputDecoration(labelText: tr('Shop ka naam'), border: OutlineInputBorder())),
                   const SizedBox(height: 12),
-                  TextField(controller: _address, maxLines: 2, decoration: const InputDecoration(labelText: 'Address', border: OutlineInputBorder())),
+                  TextField(controller: _address, maxLines: 2, decoration: InputDecoration(labelText: tr('Address'), border: OutlineInputBorder())),
                   const SizedBox(height: 12),
                   TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone', border: OutlineInputBorder())),
                   const SizedBox(height: 12),

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../data/bill_models.dart';
 import '../../data/models.dart';
@@ -127,6 +128,25 @@ class BillDraft extends ChangeNotifier {
   void setMode(String m) {
     mode = m;
     notifyListeners();
+  }
+
+  String snapshot()=>jsonEncode({
+          'gst':gst,'customer':cust?.id,'name':walkInCtl.text,'wholesale':wsale,
+          'discount':percent,'mode':mode,'paid':paidCtl.text,'upi':upiCtl.text,'full':full,
+          'items':[for(final l in cart)[l.product.id,l.qty,l.rate]],
+        });
+
+  void restore(Map<String,dynamic> data,List<Product> products,Customer? customer){
+    if(cart.isNotEmpty||data['customer']!=customer?.id)throw StateError('Draft mismatch');
+        final items=<CartLine>[];
+        for(final l in data['items']){
+          final p=products.where((p)=>p.id==l[0]).firstOrNull;
+          if(p==null){throw StateError('Draft product unavailable. Check stock.');}
+          items.add(CartLine(p,l[1],numD(l[2])));
+        }
+        gst=data['gst'];cust=customer;wsale=data['wholesale'];percent=numD(data['discount']);
+        walkInCtl.text=data['name'];full=data['full'];mode=data['mode'];paidCtl.text=data['paid'];upiCtl.text=data['upi'];
+        cart.addAll(items);touch();
   }
 
   void touch() => notifyListeners();

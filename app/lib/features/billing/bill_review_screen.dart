@@ -159,14 +159,14 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
-                _section('CUSTOMER'),
+                _section(tr('CUSTOMER')),
                 Card(
                   margin: EdgeInsets.zero,
                   child: ListTile(
                     leading: const Icon(Icons.person_outline),
-                    title: Text(d.cust?.name ?? 'Walk-in customer'),
+                    title: Text(d.cust?.name ?? tr('Walk-in customer')),
                     subtitle: Text(d.cust == null
-                        ? 'Udhar ya wholesale ke liye customer chuno'
+                        ? tr('Udhar ya wholesale ke liye customer chuno')
                         : [if (d.cust!.phone != null) d.cust!.phone!, if (d.cust!.wholesale) 'Wholesale customer', if (d.cust!.balance > 0) 'Baaki ${money(d.cust!.balance)}'].join(' · ')),
                     trailing: d.cust == null ? const Icon(Icons.chevron_right) : IconButton(icon: const Icon(Icons.close), onPressed: () => _msg(d.setCustomer(null))),
                     onTap: _pickCustomer,
@@ -178,7 +178,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                     child: TextField(
                       controller: d.walkInCtl, onChanged:(_)=>d.touch(),
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(labelText: 'Customer ka naam (optional, bill pe chhapega)', prefixIcon: Icon(Icons.badge_outlined), border: OutlineInputBorder(), isDense: true),
+                      decoration: InputDecoration(labelText: tr('Customer ka naam (optional, bill pe chhapega)'), prefixIcon: Icon(Icons.badge_outlined), border: OutlineInputBorder(), isDense: true),
                     ),
                   ),
                 if(d.cust==null) ...[
@@ -188,7 +188,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                     return Column(children:[for(final c in snap.data!.where((c)=>c.name.toLowerCase().contains(q)||(c.phone??'').contains(q)).take(4))
                       ListTile(title:Text(c.name),subtitle:Text(c.phone??''),trailing:Text(money(c.balance)),onTap:()=>_msg(d.setCustomer(c)))]);
                   }),
-                  Align(alignment:Alignment.centerLeft,child:TextButton.icon(icon:const Icon(Icons.person_add_alt),label:const Text('Add customer'),onPressed:()async{
+                  Align(alignment:Alignment.centerLeft,child:TextButton.icon(icon:const Icon(Icons.person_add_alt),label:Text(tr('Add customer')),onPressed:()async{
                     final c=await showCustomerForm(context,initialName:d.walkInCtl.text);
                     if(mounted && c!=null) _msg(d.setCustomer(c));
                   })),
@@ -249,7 +249,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                     child: TextField(
                       controller: d.paidCtl,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(labelText: 'Abhi kitna mila (₹)', border: OutlineInputBorder(), isDense: true),
+                      decoration: InputDecoration(labelText: tr('Abhi kitna mila (₹)'), border: OutlineInputBorder(), isDense: true),
                       onChanged: (_) => d.touch(),
                     ),
                   ),
@@ -273,7 +273,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   child: FilledButton(
                     style: FilledButton.styleFrom(backgroundColor: kRed),
                     onPressed: _saving || d.cart.isEmpty ? null : _save,
-                    child: Text(_saving ? 'Bill ban raha hai...' : 'Bill banao ${money(d.total)}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    child: Text(_saving ? tr('Bill ban raha hai...') : '${tr('Bill banao')} ${money(d.total)}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                   ),
                 ),
               ]),

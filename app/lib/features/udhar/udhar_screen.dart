@@ -78,7 +78,7 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
                   decoration: BoxDecoration(color: kRed, borderRadius: BorderRadius.circular(18)),
                   child: Row(children: [
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Total udhar baaki', style: TextStyle(color: Color(0xDDFFFFFF))),
+                    Text(tr('Total udhar baaki'), style: TextStyle(color: Color(0xDDFFFFFF))),
                     Text(money(due), style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800)),
                     Text('${all.where((c) => c.balance > 0).length} customers', style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 12)),
                     ])),
@@ -97,7 +97,7 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    FilterChip(label: const Text('Sirf udhar'), selected: _dueOnly, onSelected: (v) => setState(() => _dueOnly = v)),
+                    FilterChip(label: Text(tr('Sirf udhar')), selected: _dueOnly, onSelected: (v) => setState(() => _dueOnly = v)),
                   ]),
                 ),
                 Expanded(
@@ -117,7 +117,7 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
                                 title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                                 subtitle: Text([if(latePayment) 'OVERDUE',if (c.dueDate != null && c.balance > 0) 'Due ${fmtDate(c.dueDate!)}', if (c.phone != null) c.phone!, if (c.wholesale) 'Wholesale'].join(' · ')),
                                 trailing: Text(
-                                  c.balance > 0 ? money(c.balance) : 'Clear',
+                                  c.balance > 0 ? money(c.balance) : tr('Clear'),
                                   style: TextStyle(fontWeight: FontWeight.w800, color: latePayment ? (context.night?Colors.redAccent.shade100:kRed) : c.balance>0 ? context.accent : const Color(0xFF16A34A)),
                                 ),
                                 onTap: () => _open(c),

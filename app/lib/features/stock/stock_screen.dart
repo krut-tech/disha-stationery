@@ -100,7 +100,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
       context: context,
       isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) => Padding(
+        builder: (ctx, setS) => SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.of(ctx).viewInsets.bottom),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
@@ -109,9 +109,9 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
             Text('Abhi stock: ${p.stock} ${p.unit}', style: const TextStyle(color: Color(0xFF6B7688))),
             const SizedBox(height: 14),
             SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'add', label: Text('Stock badhao')),
-                ButtonSegment(value: 'remove', label: Text('Stock ghatao')),
+              segments: [
+                ButtonSegment(value: 'add', label: Text(tr('Stock badhao'))),
+                ButtonSegment(value: 'remove', label: Text(tr('Stock ghatao'))),
               ],
               selected: {mode},
               onSelectionChanged: (s) => setS(() => mode = s.first),
@@ -120,11 +120,11 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
             TextField(
               controller: qty,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Quantity', border: OutlineInputBorder()),
+              decoration: InputDecoration(labelText: tr('Quantity'), border: OutlineInputBorder()),
             ),
             const SizedBox(height: 12),
             InputDecorator(
-              decoration: const InputDecoration(labelText: 'Wajah', border: OutlineInputBorder()),
+              decoration: InputDecoration(labelText: tr('Wajah'), border: OutlineInputBorder()),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
                   value: reason,
@@ -208,12 +208,12 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: Row(children: [
             TextButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ShopOperations())),
-              icon:const Icon(Icons.move_to_inbox_outlined),label:const Text('Entries')),
+              icon:const Icon(Icons.move_to_inbox_outlined),label:Text(tr('Entries'))),
             for (final f in const [('all', 'Sab'), ('empty','Out of stock'), ('low', 'Low stock'), ('hidden', 'Website pe hidden'), ('inactive', 'Band')])
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: ChoiceChip(
-                  label: Text(f.$2),
+                  label: Text(tr(f.$2)),
                   selected: _filter == f.$1,
                   onSelected: (_) => setState(() => _filter = f.$1),
                 ),

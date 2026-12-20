@@ -1,3 +1,4 @@
+import '../../core/language.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
@@ -28,7 +29,7 @@ Color orderColor(String s) {
 Widget statusPill(String s) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(color: orderColor(s).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
-      child: Text(s, style: TextStyle(color: orderColor(s), fontWeight: FontWeight.w800, fontSize: 12)),
+      child: Text(tr(s), style: TextStyle(color: orderColor(s), fontWeight: FontWeight.w800, fontSize: 12)),
     );
 
 /// Website orders. Tab on Home.
@@ -97,7 +98,7 @@ class _OrdersScreenState extends State<OrdersScreen> with ShopWatch<OrdersScreen
               child: ListView(scrollDirection: Axis.horizontal, children: [
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(label: const Text('Sab'), selected: _status == null, onSelected: (_) {
+                  child: ChoiceChip(label: Text(tr('Sab')), selected: _status == null, onSelected: (_) {
                     setState(() => _status = null);
                     _load();
                   }),
@@ -105,7 +106,7 @@ class _OrdersScreenState extends State<OrdersScreen> with ShopWatch<OrdersScreen
                 for (final f in _filters)
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(label: Text(f), selected: _status == f, onSelected: (_) {
+                    child: ChoiceChip(label: Text(tr(f)), selected: _status == f, onSelected: (_) {
                       setState(() => _status = f);
                       _load();
                     }),
@@ -120,7 +121,7 @@ class _OrdersScreenState extends State<OrdersScreen> with ShopWatch<OrdersScreen
         child: () {
           if (_loading) return const Center(child: CircularProgressIndicator());
           if (_err != null) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: const TextStyle(color: kRed))));
-          if (_rows.isEmpty && _offset == 0) return const Center(child: Text('Koi order nahi'));
+          if (_rows.isEmpty && _offset == 0) return Center(child: Text(tr('Koi order nahi')));
           return RefreshIndicator(
             onRefresh: _load,
             child: ListView.builder(
@@ -129,9 +130,9 @@ class _OrdersScreenState extends State<OrdersScreen> with ShopWatch<OrdersScreen
               itemBuilder: (_, i) {
                 if (i == 50 || i == _rows.length) {
                   return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    TextButton(onPressed: _offset == 0 ? null : () => _load(_offset - 50), child: const Text('Previous')),
+                    TextButton(onPressed: _offset == 0 ? null : () => _load(_offset - 50), child: Text(tr('Previous'))),
                     Text('Page ${_offset ~/ 50 + 1}'),
-                    TextButton(onPressed: _rows.length <= 50 ? null : () => _load(_offset + 50), child: const Text('Next')),
+                    TextButton(onPressed: _rows.length <= 50 ? null : () => _load(_offset + 50), child: Text(tr('Next'))),
                   ]);
                 }
                 final o = _rows[i];
@@ -302,7 +303,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('ITEMS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: Color(0xFF6B7688))),
+                Text(tr('ITEMS'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: Color(0xFF6B7688))),
                 const SizedBox(height: 6),
                 if (_loading) const Center(child: CircularProgressIndicator()),
                 if (_err != null) Text(_err!, style: const TextStyle(color: kRed)),
@@ -316,7 +317,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
                   ),
                 const Divider(),
                 Row(children: [
-                  const Text('Total', style: TextStyle(fontWeight: FontWeight.w800)),
+                  Text(tr('Total'), style: TextStyle(fontWeight: FontWeight.w800)),
                   const Spacer(),
                   Text(money(o.total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: kBlue)),
                 ]),
@@ -336,7 +337,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
           const SizedBox(height: 8),
           if (_history.isNotEmpty) Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(
             crossAxisAlignment:CrossAxisAlignment.start,children:[
-              const Text('Order timeline',style:TextStyle(fontWeight:FontWeight.w800,fontSize:16)),
+              Text(tr('Order timeline'),style:TextStyle(fontWeight:FontWeight.w800,fontSize:16)),
               const SizedBox(height:14),
               for (final event in _history) Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
                 Column(children:[

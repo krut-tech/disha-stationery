@@ -131,7 +131,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   Widget build(BuildContext context) {
     final isNew = widget.product == null;
     return Scaffold(
-      appBar: AppBar(title: Text(isNew ? 'Naya product' : 'Product edit')),
+      appBar: AppBar(title: Text(tr(isNew ? 'Naya product' : 'Product edit'))),
       body: Form(
         key: _form,
         child: Center(
@@ -220,8 +220,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   padding: EdgeInsets.only(bottom: 10),
                   child: Text('Stock badalne ke liye Stock list me stock wale box par tap karo (record rehta hai).', style: TextStyle(color: Color(0xFF6B7688), fontSize: 12)),
                 ),
-              SwitchListTile(value: _web, onChanged: (v) => setState(() => _web = v), title: const Text('Website par dikhao')),
-              SwitchListTile(value: _active, onChanged: (v) => setState(() => _active = v), title: const Text('Product chalu hai')),
+              SwitchListTile(value: _web, onChanged: (v) => setState(() => _web = v), title: Text(tr('Website par dikhao'))),
+              SwitchListTile(value: _active, onChanged: (v) => setState(() => _active = v), title: Text(tr('Product chalu hai'))),
               if (_err != null) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(_err!, style: const TextStyle(color: kRed))),
               const SizedBox(height: 8),
               SizedBox(
@@ -230,7 +230,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   onPressed: _saving ? null : _save,
                   child: _saving
                       ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                      : const Text('Save', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                      : Text(tr('Save'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                 ),
               ),
             ]),

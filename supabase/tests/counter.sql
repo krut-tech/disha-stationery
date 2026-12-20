@@ -71,6 +71,22 @@ begin
  assert counter_change('discard','discard','{}')='discarded';
 end $$;
 reset role;
+-- Second counter session sees the first sale, cannot replay it or apply stale stock.
+insert into auth.sessions(id,user_id) select '00000000-0000-0000-0000-000000000004',id from auth.users;
+set local request.jwt.claims='{"sub":"00000000-0000-0000-0000-000000000001","session_id":"00000000-0000-0000-0000-000000000004","aal":"aal1"}';
+set local role authenticated;
+do $$ begin
+ assert (select count(*) from shop_devices())=2;
+ assert (select balance=68 from customers);
+ assert (select stock=10 from products);
+ perform counter_change('stock','stock','{}');
+ assert (select stock=10 from products);
+ begin
+  perform counter_change('second-stale','stock','{"product":"00000000-0000-0000-0000-000000000003","expected":11,"delta":2,"reason":"Purchase"}');
+  raise exception using errcode='XX000',message='Stale device overwrote stock';
+ exception when sqlstate 'P0001' then null; end;
+end $$;
+reset role;
 update profiles set features='{}';
 set local role authenticated;
 do $$ begin
