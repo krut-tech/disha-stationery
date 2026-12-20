@@ -1,3 +1,4 @@
+import '../core/language.dart';
 
 
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -8,8 +9,8 @@ import 'bill_queue.dart';
 SupabaseClient get _db => Supabase.instance.client;
 
 String errText(Object e) => e is PostgrestException ? (e.code=='23505'
-  ? (e.message.contains('customer')?'Customer already exists. Check phone or name.':
-     e.message.contains('product')?'Product already exists. Check barcode, name and brand.':'Duplicate entry')
+  ? (e.message.contains('customer')?tr('Customer already exists. Check phone or name.'):
+     e.message.contains('product')?tr('Product already exists. Check barcode, name and brand.'):tr('Duplicate entry'))
   : e.message) : e.toString();
 
 /// All server calls for the admin app. Rules (stock >= 0, roles) are enforced by Supabase.

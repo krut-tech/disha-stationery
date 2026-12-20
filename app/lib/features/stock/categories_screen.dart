@@ -1,3 +1,4 @@
+import '../../core/language.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
@@ -52,7 +53,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> with ShopWatch<Cate
       await f();
       await _load();
     } catch (e) {
-      if (mounted) _snack('Nahi hua: ${errText(e)}');
+      if (mounted) _snack('${tr('Failed')}: ${errText(e)}');
     }
   }
 
@@ -62,23 +63,23 @@ class _CategoriesScreenState extends State<CategoriesScreen> with ShopWatch<Cate
       context: context,
       builder: (d) => AlertDialog(
         title: Text(title),
-        content: TextField(controller: c, autofocus: true, decoration: const InputDecoration(labelText: 'Naam')),
+        content: TextField(controller: c, autofocus: true, decoration: InputDecoration(labelText: tr('Name'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.pop(d), child: Text(tr('Cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(d, c.text.trim()), child: Text(tr('Save'))),
         ],
       ),
     );
   }
 
   Future<void> _add() async {
-    final n = await _ask('Nayi category');
+    final n = await _ask(tr('New category'));
     if (n == null || n.isEmpty) return;
     _run(() => Repo.addCategory(n));
   }
 
   Future<void> _rename(Category c) async {
-    final n = await _ask('Category ka naam badlo', initial: c.name);
+    final n = await _ask(tr('Rename category'), initial: c.name);
     if (n == null || n.isEmpty || n == c.name) return;
     _run(() => Repo.renameCategory(c.id, n));
   }
@@ -87,11 +88,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> with ShopWatch<Cate
     final yes = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: Text('${c.name} delete karein?'),
-        content: const Text('Agar is category me products hain to delete nahi hoga.'),
+        title: Text('${tr('Delete')} ${c.name}?'),
+        content: Text(tr('Remove products from this category before deleting it.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Nahi')),
-          FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Delete')),
+          TextButton(onPressed: () => Navigator.pop(d, false), child: Text(tr('No'))),
+          FilledButton(onPressed: () => Navigator.pop(d, true), child: Text(tr('Delete'))),
         ],
       ),
     );
@@ -101,14 +102,14 @@ class _CategoriesScreenState extends State<CategoriesScreen> with ShopWatch<Cate
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Category')),
-      floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add), label: const Text('Category')),
+      appBar: AppBar(title: Text(tr('Category'))),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add), label: Text(tr('Category'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _err != null
               ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: const TextStyle(color: kRed))))
               : _list.isEmpty
-                  ? const Center(child: Text('Abhi koi category nahi.\nNeeche + Category se add karo.', textAlign: TextAlign.center))
+                  ? Center(child: Text(tr('No categories yet. Tap + Category to add one.'), textAlign: TextAlign.center))
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
                       itemCount: _list.length,
@@ -117,13 +118,13 @@ class _CategoriesScreenState extends State<CategoriesScreen> with ShopWatch<Cate
                         return Card(
                           child: ListTile(
                             title: Text(cat.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                            subtitle: Text(cat.visibleOnWeb ? 'Website par dikhti hai' : 'Website par hidden'),
+                            subtitle: Text(cat.visibleOnWeb ? tr('Visible on website') : tr('Hidden on website')),
                             leading: Switch(value: cat.visibleOnWeb, onChanged: (v) => _run(() => Repo.setCategoryVisible(cat.id, v))),
                             trailing: PopupMenuButton<String>(
                               onSelected: (v) => v == 'rename' ? _rename(cat) : _delete(cat),
-                              itemBuilder: (_) => const [
-                                PopupMenuItem(value: 'rename', child: Text('Naam badlo')),
-                                PopupMenuItem(value: 'delete', child: Text('Delete')),
+                              itemBuilder: (_) => [
+                                PopupMenuItem(value: 'rename', child: Text(tr('Rename'))),
+                                PopupMenuItem(value: 'delete', child: Text(tr('Delete'))),
                               ],
                             ),
                           ),

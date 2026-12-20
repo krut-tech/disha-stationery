@@ -26,7 +26,7 @@ class ComingSoon extends StatelessWidget {
           const SizedBox(height: 12),
           Text(tr(title), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          const Text('Ye screen agle step me aayegi', style: TextStyle(color: Color(0xFF6B7688))),
+          Text(tr('Screen coming soon'), style: TextStyle(color: Color(0xFF6B7688))),
         ]),
       );
 }
@@ -39,7 +39,7 @@ class MoreScreen extends StatelessWidget {
   void _push(BuildContext c, Widget w) => Navigator.of(c).push(MaterialPageRoute(builder: (_) => w));
 
   void _soon(BuildContext c) =>
-      ScaffoldMessenger.of(c).showSnackBar(const SnackBar(content: Text('Ye feature agle step me aayega')));
+      ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(tr('Feature coming soon'))));
 
   Widget _tile(BuildContext c, IconData icon, String label, VoidCallback? onTap) => SizedBox(
         width: 102,

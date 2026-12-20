@@ -41,7 +41,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
       if (message != _syncMessage) setState(() => _syncMessage = message);
       if (message.contains('synced')) await _load();
     } catch (_) {
-      if (mounted) setState(() => _syncMessage = 'Device storage check karein. Sync unavailable.');
+      if (mounted) setState(() => _syncMessage = tr('Sync unavailable. Check device storage.'));
     }
   }
 
@@ -132,7 +132,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     final hit = _byBarcode[code];
     if (hit != null) {
       if (!_d.gst && hit.gstRate > 0) {
-        _msg('Pehle GST bill select karo');
+        _msg(tr('Select GST billing first'));
         return;
       }
       _msg(_d.add(hit));
@@ -149,7 +149,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     }
     var read = false;
     final code = await Navigator.of(context).push<String>(MaterialPageRoute(builder:(ctx)=>Scaffold(
-      appBar:AppBar(title:const Text('Scan product barcode')),
+      appBar:AppBar(title:Text(tr('Scan product barcode'))),
       body:MobileScanner(onDetect:(capture){
         if (read || capture.barcodes.isEmpty || !ctx.mounted || ModalRoute.of(ctx)?.isCurrent!=true) return;
         final value=capture.barcodes.first.rawValue?.trim();
@@ -160,7 +160,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     )));
     if (code==null || !mounted) return;
     if (!_byBarcode.containsKey(code)) {
-      _msg('Barcode not found. Check stock.');
+      _msg(tr('Barcode not found. Check stock.'));
       return;
     }
     _onSearchSubmit(code);
@@ -184,7 +184,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     final factor=p.packs[pack]??1;
     final v = await askNumber(context,'${pack??p.unit} × $factor',factor==1?'${_d.qtyOf(p.id)}':'1');
     if (v == null || !mounted) return;
-    if(!v.isFinite||v<0||v!=v.round()||v*factor>p.stock){_msg('Check quantity and available stock');return;}
+    if(!v.isFinite||v<0||v!=v.round()||v*factor>p.stock){_msg(tr('Check quantity and available stock'));return;}
     final q = v.round()*factor;
     final i = _d.cart.indexWhere((l) => l.product.id == p.id);
     if (i >= 0) {
@@ -234,7 +234,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
         await BillQueue.storage.write(key:key,value:_d.snapshot());
         if(mounted){_d.reset();_msg('Bill held. Tap Resume on an empty cart.');}
       }else{
-        if(saved==null){if(!automatic)_msg('No held bill');return;}
+        if(saved==null){if(!automatic)_msg(tr('No held bill'));return;}
         final data=jsonDecode(saved);
         final customer=data['customer']==null?null:await BillRepo.customer(data['customer']);
         if(!mounted)return;
@@ -250,10 +250,10 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Saare items hata dein?'),
+        title: Text(tr('Remove all items?')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Nahi')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Haan, hata do')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('No'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr('Remove'))),
         ],
       ),
     );
@@ -345,12 +345,12 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children:[
             Expanded(child:Center(child:productImage(p,48))),
-            if(p.packs.length>1)IconButton(tooltip:'Pack / quantity',icon:const Icon(Icons.inventory_2_outlined),
+            if(p.packs.length>1)IconButton(tooltip:tr('Pack / quantity'),icon:const Icon(Icons.inventory_2_outlined),
               onPressed:out?null:()=>_editQty(p)),
           ]),
           Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: out ? context.hint : Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 2),
-          Text(out ? 'Stock khatam' : 'Stock ${p.stock}${_d.gst && p.gstRate > 0 ? ' · GST ${p.gstRate.toStringAsFixed(0)}%' : ''}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: out ? kRed : const Color(0xFF7A7A8C))),
+          Text(out ? tr('Out of stock') : '${tr('Stock')} ${p.stock}${_d.gst && p.gstRate > 0 ? ' · GST ${p.gstRate.toStringAsFixed(0)}%' : ''}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: out ? kRed : const Color(0xFF7A7A8C))),
           const Spacer(),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
             Expanded(child: FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(money(_d.rateFor(p)), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: context.accent)))),
@@ -374,7 +374,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     if (_loading && _prods.isEmpty) return const Center(child: CircularProgressIndicator());
     if (_err != null && _prods.isEmpty) return Padding(padding: const EdgeInsets.all(12), child: Text(_err!, style: const TextStyle(color: kRed)));
     final r = _results;
-    if (r.isEmpty) return const Center(child: Text('Koi item nahi mila'));
+    if (r.isEmpty) return Center(child: Text(tr('No items found')));
     if(list)return ListView.builder(itemCount:r.length,itemBuilder:(_,i){
       final p=r[i];
       return ListTile(leading:productImage(p,44),title:Text(p.name),subtitle:Text('${money(_d.rateFor(p))} · ${p.stock} ${p.unit}'),
@@ -391,6 +391,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder:(ctx,box) {
+    Localizations.localeOf(ctx);
     final wide = box.maxWidth >= 930;
     return Row(children:[
       Expanded(child:_picker(wide)),
@@ -425,7 +426,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
               autofocus: wide,
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
-                suffixIcon:IconButton(onPressed:()=>setState(()=>list=!list),icon:Icon(list?Icons.grid_view:Icons.view_list),tooltip:'Grid / list'),
+                suffixIcon:IconButton(onPressed:()=>setState(()=>list=!list),icon:Icon(list?Icons.grid_view:Icons.view_list),tooltip:tr('Grid / list')),
                 hintText: tr('Search item or scan barcode'),
                 filled: true,
                 fillColor: context.panel,
@@ -440,7 +441,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
           ),
           const SizedBox(width: 8),
           FloatingActionButton.small(
-            heroTag:null,tooltip:'Scan barcode',onPressed:_scan,backgroundColor:kBlue,
+            heroTag:null,tooltip:tr('Scan barcode'),onPressed:_scan,backgroundColor:kBlue,
             foregroundColor:Colors.white,child:const Icon(Icons.qr_code_scanner)),
         ]),
       ),
@@ -452,8 +453,8 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
           child: ListTile(
             dense: true,
             leading: const CircleAvatar(backgroundColor: Color(0xFFE8EEFF), child: Icon(Icons.person_outline, color: kBlue)),
-            title: Text(_d.cust?.name ?? 'Walk-in', style: const TextStyle(fontWeight: FontWeight.w800)),
-            subtitle: Text('${_d.cust == null ? 'Bina party (cash)' : [if (_d.cust!.phone != null) _d.cust!.phone!, if (_d.cust!.wholesale) 'Wholesale'].join(' · ')} · ${_d.gst ? 'CGST + SGST' : 'Non-GST'}'),
+            title: Text(_d.cust?.name ?? tr('Walk-in'), style: const TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: Text('${_d.cust == null ? tr('Cash sale') : [if (_d.cust!.phone != null) _d.cust!.phone!, if (_d.cust!.wholesale) tr('Wholesale')].join(' · ')} · ${_d.gst ? 'CGST + SGST' : 'Non-GST'}'),
             trailing: _d.cust == null
                 ? const Icon(Icons.chevron_right)
                 : IconButton(icon: const Icon(Icons.close), onPressed: () => _msg(_d.setCustomer(null))),
@@ -475,9 +476,9 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
               onSelectionChanged: (s) => _msg(_d.setGst(s.first)),
             ),
           ),
-          IconButton(tooltip:n==0?'Resume held bill':'Hold bill',onPressed:holding?null:_hold,
+          IconButton(tooltip:n==0?tr('Resume held bill'):tr('Hold bill'),onPressed:holding?null:_hold,
             icon:Icon(n==0?Icons.play_circle_outline:Icons.pause_circle_outline)),
-          IconButton(tooltip: 'Saare items hatao', onPressed: n == 0 ? null : _confirmClear, icon: const Icon(Icons.delete_sweep_outlined)),
+          IconButton(tooltip: tr('Remove all items'), onPressed: n == 0 ? null : _confirmClear, icon: const Icon(Icons.delete_sweep_outlined)),
         ]),
       ),
       Expanded(
@@ -519,15 +520,15 @@ class CartPanel extends StatelessWidget {
       Row(children:[
         const Icon(Icons.shopping_bag_outlined),
         const SizedBox(width:10),
-        const Expanded(child:Text('Current bill',style:TextStyle(fontSize:19,fontWeight:FontWeight.w800))),
-        IconButton(tooltip:'Clear cart',onPressed:draft.cart.isEmpty?null:clear,icon:const Icon(Icons.delete_outline)),
+        Expanded(child:Text(tr('Current bill'),style:TextStyle(fontSize:19,fontWeight:FontWeight.w800))),
+        IconButton(tooltip:tr('Clear cart'),onPressed:draft.cart.isEmpty?null:clear,icon:const Icon(Icons.delete_outline)),
       ]),
-      Text("${draft.cust?.name ?? 'Walk-in'}  ·  ${draft.wsale?'Wholesale':'Retail'}  ·  ${draft.gst?'GST':'Non-GST'}",
+      Text("${draft.cust?.name ?? tr('Walk-in')}  ·  ${draft.wsale?tr('Wholesale'):tr('Retail')}  ·  ${draft.gst?'GST':'Non-GST'}",
         style:TextStyle(color:context.hint),maxLines:2,overflow:TextOverflow.ellipsis),
       const Divider(height:28),
       Expanded(child:draft.cart.isEmpty?Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
         Icon(Icons.add_shopping_cart_rounded,color:context.accent,size:38),
-        const SizedBox(height:14),const Text('Select an item or scan a barcode',textAlign:TextAlign.center),
+        const SizedBox(height:14),Text(tr('Select an item or scan a barcode'),textAlign:TextAlign.center),
       ])):ListView.separated(
         itemCount:draft.cart.length,separatorBuilder:(_,i)=>const Divider(),
         itemBuilder:(_,i) {
@@ -553,6 +554,6 @@ class CartPanel extends StatelessWidget {
       ]),
       const SizedBox(height:14),
       SizedBox(width:double.infinity,height:52,child:FilledButton.icon(
-        onPressed:draft.cart.isEmpty?null:review,icon:const Icon(Icons.arrow_forward),label:const Text('Review bill  ·  F8'))),
+        onPressed:draft.cart.isEmpty?null:review,icon:const Icon(Icons.arrow_forward),label:Text(tr('Review bill  ·  F8')))),
     ]));
 }

@@ -65,7 +65,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   String? _optNum(String? v) {
     if (v == null || v.trim().isEmpty) return null;
-    return double.tryParse(v.trim()) == null ? 'Number daalo' : null;
+    return double.tryParse(v.trim()) == null ? tr('Enter a number') : null;
   }
 
   Future<void> _save() async {
@@ -138,7 +138,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: ListView(padding: const EdgeInsets.all(16), children: [
-              _field('Product ka naam *', _name, v: (v) => (v == null || v.trim().isEmpty) ? 'Naam zaruri hai' : null),
+              _field('Product ka naam *', _name, v: (v) => (v == null || v.trim().isEmpty) ? tr('Name is required') : null),
               _field('Product image URL (optional)',_image,v:(v) {
                 if (v==null || v.trim().isEmpty) return null;
                 final uri=Uri.tryParse(v.trim());
@@ -148,7 +148,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 'Category',
                 _cat,
                 [
-                  const DropdownMenuItem<String?>(value: null, child: Text('Koi nahi')),
+                  DropdownMenuItem<String?>(value: null, child: Text(tr('None'))),
                   for (final c in widget.categories) DropdownMenuItem<String?>(value: c.id, child: Text(c.name)),
                 ],
                 (v) => setState(() => _cat = v),
@@ -171,9 +171,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 ),
               ]),
               if (_gst == 0)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(bottom: 14),
-                  child: Text('0% = Non-GST item. Ye bill of supply me jaayega.', style: TextStyle(color: Color(0xFF6B7688), fontSize: 12)),
+                  child: Text(tr('Items with 0% GST appear on the bill of supply.'), style: TextStyle(color: Color(0xFF6B7688), fontSize: 12)),
                 ),
               Row(children: [
                 Expanded(child: _field('Kharid rate', _purchase, kb: TextInputType.number, v: _optNum)),
@@ -184,7 +184,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 Expanded(
                   child: _field('Retail rate *', _retail, kb: TextInputType.number, v: (v) {
                     final n = double.tryParse((v ?? '').trim());
-                    return (n == null || n <= 0) ? 'Rate daalo' : null;
+                    return (n == null || n <= 0) ? tr('Enter a price') : null;
                   }),
                 ),
                 const SizedBox(width: 12),
@@ -195,14 +195,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   Expanded(
                     child: _field('Shuru ka stock', _stock, kb: TextInputType.number, v: (v) {
                       final n = int.tryParse((v ?? '').trim());
-                      return (n == null || n < 0) ? 'Poora number daalo' : null;
+                      return (n == null || n < 0) ? tr('Enter a whole number') : null;
                     }),
                   ),
                 if (isNew) const SizedBox(width: 12),
                 Expanded(
                   child: _field('Min stock (alert)', _minStock, kb: TextInputType.number, v: (v) {
                     final n = int.tryParse((v ?? '').trim());
-                    return (n == null || n < 0) ? 'Poora number daalo' : null;
+                    return (n == null || n < 0) ? tr('Enter a whole number') : null;
                   }),
                 ),
                 const SizedBox(width: 12),
@@ -216,9 +216,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 Expanded(child:_field('Pieces / box',_box,kb:TextInputType.number,v:_pack)),
               ]),
               if (!isNew)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(bottom: 10),
-                  child: Text('Stock badalne ke liye Stock list me stock wale box par tap karo (record rehta hai).', style: TextStyle(color: Color(0xFF6B7688), fontSize: 12)),
+                  child: Text(tr('Tap the quantity in the stock list to record an adjustment.'), style: TextStyle(color: Color(0xFF6B7688), fontSize: 12)),
                 ),
               SwitchListTile(value: _web, onChanged: (v) => setState(() => _web = v), title: Text(tr('Website par dikhao'))),
               SwitchListTile(value: _active, onChanged: (v) => setState(() => _active = v), title: Text(tr('Product chalu hai'))),

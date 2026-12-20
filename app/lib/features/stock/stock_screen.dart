@@ -106,7 +106,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
             Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             PackPicker(p,pack,(v)=>setS(()=>pack=v)),
-            Text('Abhi stock: ${p.stock} ${p.unit}', style: const TextStyle(color: Color(0xFF6B7688))),
+            Text('${tr('Current stock')}: ${p.stock} ${p.unit}', style: const TextStyle(color: Color(0xFF6B7688))),
             const SizedBox(height: 14),
             SegmentedButton<String>(
               segments: [
@@ -144,7 +144,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                   : () async {
                       final n = int.tryParse(qty.text.trim());
                       if (n == null || n <= 0) {
-                        setS(() => err = 'Sahi quantity daalo');
+                        setS(() => err = tr('Enter a valid quantity'));
                         return;
                       }
                       setS(() {
@@ -179,6 +179,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     final items = _shown;
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -194,7 +195,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
           child: TextField(
             onChanged: (v) => setState(() => _q = v),
             decoration: InputDecoration(
-              suffixIcon:IconButton(icon:Icon(grid?Icons.view_list:Icons.grid_view),tooltip:'Grid / list',onPressed:()=>setState(()=>grid=!grid)),
+              suffixIcon:IconButton(icon:Icon(grid?Icons.view_list:Icons.grid_view),tooltip:tr('Grid / list'),onPressed:()=>setState(()=>grid=!grid)),
               hintText: tr('Naam, brand ya barcode search karo'),
               prefixIcon: const Icon(Icons.search),
               filled: true,
@@ -228,18 +229,18 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                       child: Padding(
                         padding: const EdgeInsets.all(24),
                         child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          Text('Stock load nahi hua:\n$_err', textAlign: TextAlign.center, style: const TextStyle(color: kRed)),
+                          Text('${tr('Could not load stock')}:\n$_err', textAlign: TextAlign.center, style: const TextStyle(color: kRed)),
                           const SizedBox(height: 12),
-                          FilledButton(onPressed: _load, child: const Text('Dobara try karo')),
+                          FilledButton(onPressed: _load, child: Text(tr('Try again'))),
                         ]),
                       ),
                     )
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: items.isEmpty
-                          ? ListView(children: const [
+                          ? ListView(children: [
                               SizedBox(height: 120),
-                              Center(child: Text('Koi product nahi mila.\nNeeche + Product se add karo.', textAlign: TextAlign.center)),
+                              Center(child: Text(tr('No products found. Tap + Product to add one.'), textAlign: TextAlign.center)),
                             ])
                           : grid?GridView.builder(padding:const EdgeInsets.fromLTRB(10,8,10,90),
                               gridDelegate:const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:230,mainAxisExtent:216),

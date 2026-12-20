@@ -32,7 +32,7 @@ void main() {
     expect(full.due, 0);
     final text = billText(BillFull(bill: full,items: []), ShopInfo());
     expect(text, contains('Received: ₹90'));
-    expect(text, contains('Baaki (udhar): ₹0'));
+    expect(text, contains('Balance due: ₹0'));
   });
   testWidgets('Coalesce writes and defer hidden tab refresh', (tester) async {
     var count = 0;

@@ -109,7 +109,7 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
     if (b.bill.upiPart>0) w.add(t(b.bill.splitLabel.replaceAll('₹',rs)));
     w.add(kv('Received', fmt2(b.bill.collected)));
     w.add(kv('Status', b.bill.status));
-    w.add(kv('Baaki (Udhar)', '$rs ${fmt2(due)}', bold: true, size: 9.5));
+    w.add(kv('Balance due', '$rs ${fmt2(due)}', bold: true, size: 9.5));
     w.add(pw.SizedBox(height: 4));
     w.add(t(rupeesInWords(c.grand), size: 7.5));
     w.add(pw.SizedBox(height: 6));
@@ -258,7 +258,7 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
     totalRow('GRAND TOTAL', '$rs ${fmt2(c.grand)}', bg: _blue, fg: PdfColors.white, bold: true, size: 12),
     if(b.bill.discount>0) totalRow('Discount included',fmt2(b.bill.discount)),
     totalRow('Received', fmt2(b.bill.collected)),
-    totalRow('Baaki (Udhar)', '$rs ${fmt2(due)}', bg: PdfColor.fromInt(due > 0 ? 0xFFFDECEE : 0xFFE8F5E9), fg: due > 0 ? _red : _blue, bold: true, size: 11),
+    totalRow('Balance due', '$rs ${fmt2(due)}', bg: PdfColor.fromInt(due > 0 ? 0xFFFDECEE : 0xFFE8F5E9), fg: due > 0 ? _red : _blue, bold: true, size: 11),
   ]);
 
   pw.Widget sigLine(String label) => pw.Container(

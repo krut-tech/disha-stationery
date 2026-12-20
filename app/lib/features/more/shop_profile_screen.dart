@@ -77,7 +77,7 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
   Future<void> _save() async {
     final g = _gstin.text.trim().toUpperCase();
     if (g.isNotEmpty && g.length != 15) {
-      setState(() => _err = 'GSTIN 15 character ka hota hai');
+      setState(() => _err = tr('GSTIN must have 15 characters'));
       return;
     }
     setState(() {
@@ -92,13 +92,13 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
         gstin: g,accent:accent,logo:logo,footer:_footer.text.trim(),
       ));
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Shop info save ho gayi')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Shop details saved'))));
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _saving = false;
-        _err = 'Save nahi hua (sirf owner badal sakta hai): ${errText(e)}';
+        _err = '${tr('Only the owner can change shop details')}: ${errText(e)}';
       });
     }
   }
@@ -122,18 +122,18 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
                   Wrap(children:[for(final c in [0xff0b4aa8,0xff006658,0xff622995,0xff982536,0xff192137])
                     IconButton(onPressed:()=>setState(()=>accent=c),icon:Icon(c==accent?Icons.check_circle:Icons.circle,color:Color(c),size:32))]),
                   TextField(controller:_footer,maxLength:100,decoration:InputDecoration(labelText:tr('Invoice footer'))),
-                  const Text('Ye details bill par chhapti hain.', style: TextStyle(color: Color(0xFF6B7688))),
+                  Text(tr('These details appear on bills.'), style: TextStyle(color: Color(0xFF6B7688))),
                   const SizedBox(height: 12),
                   TextField(controller: _name, decoration: InputDecoration(labelText: tr('Shop ka naam'), border: OutlineInputBorder())),
                   const SizedBox(height: 12),
                   TextField(controller: _address, maxLines: 2, decoration: InputDecoration(labelText: tr('Address'), border: OutlineInputBorder())),
                   const SizedBox(height: 12),
-                  TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone', border: OutlineInputBorder())),
+                  TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: tr('Phone'), border: OutlineInputBorder())),
                   const SizedBox(height: 12),
-                  TextField(controller: _gstin, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'GSTIN (GST bill ke liye)', border: OutlineInputBorder())),
+                  TextField(controller: _gstin, textCapitalization: TextCapitalization.characters, decoration: InputDecoration(labelText: tr('GSTIN for tax invoices'), border: OutlineInputBorder())),
                   if (_err != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_err!, style: const TextStyle(color: kRed))),
                   const SizedBox(height: 16),
-                  FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Save ho raha...' : 'Save')),
+                  FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? tr('Saving…') : tr('Save'))),
                 ]),
               ),
             ),

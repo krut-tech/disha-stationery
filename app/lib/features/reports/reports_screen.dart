@@ -1,3 +1,4 @@
+import '../../core/language.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import 'export.dart';
@@ -18,7 +19,7 @@ class _ReportsScreenState extends State<ReportsScreen> with ShopWatch<ReportsScr
   @override
   void refreshShop() { if (!_loading) _load(); }
 
-  static const _periods = ['Aaj', 'Kal', '7 din', 'Is mahine', 'Pichla mahina'];
+  List<String> get _periods => ['Today','Yesterday','7 days','This month','Last month'].map(tr).toList();
   int _p = 0;
   Map<String, dynamic>? _r;
   bool _loading = true;
@@ -60,7 +61,7 @@ class _ReportsScreenState extends State<ReportsScreen> with ShopWatch<ReportsScr
     setState(() => _exporting = true);
     try {
       if (await exportReport(_r!,label,format) && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Report saved')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Report saved'))));
       }
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(errText(e))));
@@ -137,53 +138,53 @@ class _ReportsScreenState extends State<ReportsScreen> with ShopWatch<ReportsScr
           const SizedBox(height:6),
           Wrap(spacing:18,children:[Text('Collected  ${money(paid)}'),Text('Credit  ${money(sale-paid)}')]),
         ]))),
-      _card('BIKRI', [
-        _kv('Kul bikri', money(sale), bold: true, color: kBlue),
-        _kv('Refunds',money(numD(b['refunds']))),
-        _kv('Sales after refunds',money(sale-numD(b['refunds']))),
-        _kv('Bills', '$cnt'),
-        _kv('GST bills ki bikri', money(numD(b['gst_sale']))),
-        _kv('Non-GST bills ki bikri', money(numD(b['non_gst_sale']))),
+      _card(tr('Sales'), [
+        _kv(tr('Total sales'), money(sale), bold: true, color: kBlue),
+        _kv(tr('Refunds'),money(numD(b['refunds']))),
+        _kv(tr('Sales after refunds'),money(sale-numD(b['refunds']))),
+        _kv(tr('Bills'), '$cnt'),
+        _kv(tr('GST sales'), money(numD(b['gst_sale']))),
+        _kv(tr('Non-GST sales'), money(numD(b['non_gst_sale']))),
       ]),
-      _card('PAISA MILA', [
-        _kv('Cash', money(numD(b['cash']))),
-        _kv('Online (UPI/Card/Bank)', money(numD(b['online']))),
-        _kv('Kul mila', money(paid), bold: true),
-        _kv('Udhar diya (is period me)', money(r2(sale - paid)), color: kRed),
+      _card(tr('Collections'), [
+        _kv(tr('Cash'), money(numD(b['cash']))),
+        _kv(tr('Online (UPI/Card/Bank)'), money(numD(b['online']))),
+        _kv(tr('Total received'), money(paid), bold: true),
+        _kv(tr('Credit issued this period'), money(r2(sale - paid)), color: kRed),
       ]),
-      _card('MUNAFA · BEFORE RETURNS (estimate)', [
-        _kv('Kharcha', money(exp), color: kRed),
-        _kv('Munafa (bina kharcha)', tWithCost > 0 ? money(profit) : '—'),
-        _kv('Munafa (kharcha ghata ke)', tWithCost > 0 ? money(profit - exp) : '—', bold: true),
+      _card(tr('Estimated profit before returns'), [
+        _kv(tr('Kharcha'), money(exp), color: kRed),
+        _kv(tr('Profit before expenses'), tWithCost > 0 ? money(profit) : '—'),
+        _kv(tr('Profit after expenses'), tWithCost > 0 ? money(profit - exp) : '—', bold: true),
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(
             tWithCost > 0
-                ? 'Sirf un items ka jinki purchase price daali hai (${coverage.toStringAsFixed(0)}% bikri cover hui). Munafa GST ke bina, purchase price se nikala hai.'
-                : 'Purchase price daalne ke baad hi munafa dikhega.',
+                ? '${tr('Profit excludes tax and uses only items with known costs. Sales covered')} ${coverage.toStringAsFixed(0)}%'
+                : tr('Enter purchase costs to see profit.'),
             style: const TextStyle(fontSize: 12, color: Color(0xFF6B7688)),
           ),
         ),
       ]),
-      _card('GST (sirf GST bills)', [
-        if (gst.isEmpty) const Text('Is period me GST bill nahi'),
+      _card(tr('GST invoices only'), [
+        if (gst.isEmpty) Text(tr('No GST invoices in this period')),
         for (final g in gst) ...[
           _kv('${numD(g['rate']).toStringAsFixed(numD(g['rate']) % 1 == 0 ? 0 : 1)}% · taxable', money(numD(g['taxable']))),
           _kv('   CGST + SGST', '${money(numD(g['tax']) / 2)} + ${money(numD(g['tax']) / 2)}'),
         ],
         if (gst.isNotEmpty) ...[
           const Divider(),
-          _kv('Kul GST', money(gst.fold<double>(0, (s, g) => s + numD(g['tax']))), bold: true),
+          _kv(tr('Total GST'), money(gst.fold<double>(0, (s, g) => s + numD(g['tax']))), bold: true),
         ],
       ]),
       _card('HSN • GST bills', [
         for (final h in r['hsn']) ...[
           _kv("${h['hsn']} · ${h['rate']}% · Qty ${h['qty']}",money(numD(h['taxable']))),
-          _kv('Tax',money(numD(h['tax']))),
+          _kv(tr('Tax'),money(numD(h['tax']))),
         ],
       ]),
-      _card('TOP 10 ITEMS', [
-        if (top.isEmpty) const Text('Koi bikri nahi'),
+      _card(tr('TOP 10 ITEMS'), [
+        if (top.isEmpty) Text(tr('No sales')),
         for (final t in top) _kv('${t['name']}  × ${numD(t['qty']).round()}', money(numD(t['amount']))),
       ]),
     ]);
@@ -192,7 +193,7 @@ class _ReportsScreenState extends State<ReportsScreen> with ShopWatch<ReportsScr
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Reports'), actions: [
+      appBar: AppBar(title: Text(tr('Reports')), actions: [
         if (_exporting) const Center(child: CircularProgressIndicator())
         else if (!_loading && _err == null && _r != null)
           PopupMenuButton<String>(icon: const Icon(Icons.download),tooltip:'Export report',

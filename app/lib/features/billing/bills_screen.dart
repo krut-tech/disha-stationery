@@ -41,7 +41,7 @@ class _BillsScreenState extends State<BillsScreen> with ShopWatch<BillsScreen> {
             Padding(
               padding: const EdgeInsets.all(16),
               child: TextField(
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Bill number (jaise INV-00001)', border: OutlineInputBorder(), isDense: true),
+                decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: tr('Bill number (e.g. INV-00001)'), border: OutlineInputBorder(), isDense: true),
                 onSubmitted: _search,
               ),
             ),
@@ -52,23 +52,23 @@ class _BillsScreenState extends State<BillsScreen> with ShopWatch<BillsScreen> {
                   if (!snap.hasData && snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
                   if (snap.hasError) return Center(child: Text(errText(snap.error!), style: const TextStyle(color: kRed)));
                   final list = snap.data!;
-                  if (list.isEmpty && _offset == 0) return const Center(child: Text('Koi bill nahi mila'));
+                  if (list.isEmpty && _offset == 0) return Center(child: Text(tr('No bills found')));
                   return ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                     itemCount: (list.length > 50 ? 50 : list.length) + 1,
                     itemBuilder: (_, i) {
                       if (i == 50 || i == list.length) {
                         return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                          TextButton(onPressed: _offset == 0 ? null : () => _search(_query, _offset - 50), child: const Text('Previous')),
+                          TextButton(onPressed: _offset == 0 ? null : () => _search(_query, _offset - 50), child: Text(tr('Previous'))),
                           Text('Page ${_offset ~/ 50 + 1}'),
-                          TextButton(onPressed: list.length <= 50 ? null : () => _search(_query, _offset + 50), child: const Text('Next')),
+                          TextButton(onPressed: list.length <= 50 ? null : () => _search(_query, _offset + 50), child: Text(tr('Next'))),
                         ]);
                       }
                       final b = list[i];
                       return Card(
                         child: ListTile(
-                          title: Text('${b.billNo}  ·  ${b.customerName ?? 'Walk-in'}', style: const TextStyle(fontWeight: FontWeight.w700)),
-                          subtitle: Text('${fmtDateTime(b.createdAt)} · ${b.isGst ? 'GST' : 'Non-GST'}\nMila ${money(b.collected)} · Baaki ${money(b.due)}'),
+                          title: Text('${b.billNo}  ·  ${b.customerName ?? tr('Walk-in')}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                          subtitle: Text('${fmtDateTime(b.createdAt)} · ${b.isGst ? 'GST' : 'Non-GST'}\n${tr('Received')} ${money(b.collected)} · ${tr('Balance due')} ${money(b.due)}'),
                           trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                             Text(money(b.total), style: const TextStyle(fontWeight: FontWeight.w800)),
                             Text(b.status, style: TextStyle(color: b.due <= 0 ? const Color(0xff159447) : b.collected > 0 ? const Color(0xffc27305) : kRed, fontSize: 11, fontWeight: FontWeight.w700)),

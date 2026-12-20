@@ -1,3 +1,4 @@
+import '../../core/language.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
@@ -55,30 +56,30 @@ class _UsersScreenState extends State<UsersScreen> with ShopWatch<UsersScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Staff jodo'),
+        title: Text(tr('Add staff')),
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Pehle Supabase > Authentication > Users me is email ka user banao (Auto Confirm ON), phir yahan jodo. Password kisi ko chat me mat bhejo.', style: TextStyle(fontSize: 12)),
+          Text(tr('First create the user in Supabase under Authentication > Users with Auto Confirm enabled. Never share passwords in chat.'), style: TextStyle(fontSize: 12)),
           const SizedBox(height: 10),
-          TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email', border: OutlineInputBorder(), isDense: true)),
+          TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: InputDecoration(labelText: tr('Email'), border: OutlineInputBorder(), isDense: true)),
           const SizedBox(height: 10),
-          TextField(controller: name, decoration: const InputDecoration(labelText: 'Naam', border: OutlineInputBorder(), isDense: true)),
+          TextField(controller: name, decoration: InputDecoration(labelText: tr('Name'), border: OutlineInputBorder(), isDense: true)),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Jodo')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('Cancel'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr('Add'))),
         ],
       ),
     );
     if (ok != true) return;
     if (email.text.trim().isEmpty) {
-      _msg('Email likho');
+      _msg(tr('Enter an email address'));
       return;
     }
     try {
       await OpsRepo.addStaff(email.text, name.text);
       _load();
     } catch (e) {
-      _msg('Nahi hua: ${errText(e)}');
+      _msg('${tr('Failed')}: ${errText(e)}');
     }
   }
 
@@ -90,15 +91,15 @@ class _UsersScreenState extends State<UsersScreen> with ShopWatch<UsersScreen> {
       if (!mounted) return;
       final save = await showDialog<bool>(context: context, builder: (ctx) => StatefulBuilder(
         builder: (_, update) => AlertDialog(
-          title: Text(member.name ?? 'Staff access'),
+          title: Text(member.name ?? tr('Staff access')),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min,children:[
             for (final key in const ['billing','stock','credit','orders','expenses','reports'])
               SwitchListTile(title: Text(key.toUpperCase()),value: selected.contains(key),
                 onChanged: (v) => update(() {if (v == true) {selected.add(key);} else {selected.remove(key);}})),
           ])),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx),child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx,true),child: const Text('Save access')),
+            TextButton(onPressed: () => Navigator.pop(ctx),child: Text(tr('Cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(ctx,true),child: Text(tr('Save access'))),
           ],
         )));
       if (save != true) return;
@@ -113,11 +114,11 @@ class _UsersScreenState extends State<UsersScreen> with ShopWatch<UsersScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('${s.name ?? s.email} ko hata dein?'),
-        content: const Text('Wo app me kaam nahi kar payega. Uska login Supabase me rahega.'),
+        title: Text('${tr('Remove')} ${s.name ?? s.email}?'),
+        content: Text(tr('App access will be removed. The Supabase account will remain.')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Nahi')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Haan, hata do')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('No'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr('Remove'))),
         ],
       ),
     );
@@ -126,15 +127,15 @@ class _UsersScreenState extends State<UsersScreen> with ShopWatch<UsersScreen> {
       await OpsRepo.removeStaff(s.id);
       _load();
     } catch (e) {
-      _msg('Nahi hua: ${errText(e)}');
+      _msg('${tr('Failed')}: ${errText(e)}');
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Users')),
-      floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.person_add_alt), label: const Text('Staff jodo')),
+      appBar: AppBar(title: Text(tr('Users'))),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.person_add_alt), label: Text(tr('Add staff'))),
       body: () {
         if (_loading) return const Center(child: CircularProgressIndicator());
         if (_err != null) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: const TextStyle(color: kRed))));
@@ -145,7 +146,7 @@ class _UsersScreenState extends State<UsersScreen> with ShopWatch<UsersScreen> {
               child: ListTile(
                 leading: CircleAvatar(child: Icon(s.role == 'owner' ? Icons.verified_user_outlined : Icons.person_outline)),
                 title: Text(s.name ?? s.email ?? 'User', style: const TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Text('${s.email ?? ''} · ${s.role == 'owner' ? 'Owner' : 'Staff'}'),
+                subtitle: Text('${s.email ?? ''} · ${s.role == 'owner' ? 'Owner' : tr('Staff')}'),
                 trailing: s.role == 'owner' ? null : Wrap(children:[
                   IconButton(tooltip:'Permissions',icon: const Icon(Icons.tune),onPressed: () => _permissions(s)),
                   IconButton(icon: const Icon(Icons.person_remove_outlined), onPressed: () => _remove(s)),

@@ -1,3 +1,4 @@
+import '../../core/language.dart';
 import 'package:flutter/material.dart';
 import '../../core/pin_store.dart';
 import '../../core/theme.dart';
@@ -20,7 +21,7 @@ class _PinSetScreenState extends State<PinSetScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: widget.onSkip == null ? AppBar(title: const Text('PIN lock')) : null,
+      appBar: widget.onSkip == null ? AppBar(title: Text(tr('PIN lock'))) : null,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -30,18 +31,18 @@ class _PinSetScreenState extends State<PinSetScreen> {
                 const SizedBox(height: 12),
                 const DishaLogo(size: 64),
                 const SizedBox(height: 16),
-                const Text('4 digit ka PIN banao', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                Text(tr('Create a 4-digit PIN'), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.symmetric(horizontal: 40),
                   child: Text(
-                    'Ye PIN sirf is device par app kholne ke liye hai. Settings me kabhi bhi band kar sakte ho.',
+                    tr('This PIN unlocks the app on this device. You can disable it in Settings.'),
                     textAlign: TextAlign.center,
                     style: _grey,
                   ),
                 ),
                 const SizedBox(height: 22),
-                Text(_first == null ? 'Naya PIN daalo' : 'PIN dobara daalo', style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(_first == null ? tr('Enter a new PIN') : tr('Confirm PIN'), style: const TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 14),
                 PinPad(
                   key: ValueKey(_first == null),
@@ -52,7 +53,7 @@ class _PinSetScreenState extends State<PinSetScreen> {
                     }
                     if (pin != _first) {
                       setState(() => _first = null);
-                      return 'PIN match nahi hua, dobara try karo';
+                      return tr('PINs do not match. Try again.');
                     }
                     await PinStore.setPin(pin);
                     widget.onDone();
@@ -60,7 +61,7 @@ class _PinSetScreenState extends State<PinSetScreen> {
                   },
                 ),
                 if (widget.onSkip != null)
-                  TextButton(onPressed: widget.onSkip, child: const Text('Abhi nahi, baad me')),
+                  TextButton(onPressed: widget.onSkip, child: Text(tr('Later'))),
                 const SizedBox(height: 12),
               ]),
             ),
@@ -73,7 +74,7 @@ class _PinSetScreenState extends State<PinSetScreen> {
 
 /// Ask for the existing PIN. 5 wrong tries log the user out.
 class PinLockScreen extends StatelessWidget {
-  const PinLockScreen({super.key, required this.onUnlocked, required this.onForgot, this.biometric=false,this.title = 'PIN daalo'});
+  const PinLockScreen({super.key, required this.onUnlocked, required this.onForgot, this.biometric=false,this.title = 'Enter PIN'});
   final VoidCallback onUnlocked;
   final VoidCallback onForgot;
   final bool biometric;
@@ -83,11 +84,11 @@ class PinLockScreen extends StatelessWidget {
     final yes = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('PIN bhool gaye?'),
-        content: const Text('Logout hoga. Phir email aur password se dobara login karke naya PIN banana padega.'),
+        title: Text(tr('Forgot PIN?')),
+        content: Text(tr('You will be signed out. Sign in again with your email and password to set a new PIN.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Nahi')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Logout')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('No'))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Logout'))),
         ],
       ),
     );
@@ -107,7 +108,7 @@ class PinLockScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 const Text('Disha Stationery', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
-                Text(title, style: _grey),
+                Text(tr(title), style: _grey),
                 const SizedBox(height: 26),
                 PinPad(onDone: (pin) async {
                   final r = await PinStore.verify(pin);
@@ -117,17 +118,17 @@ class PinLockScreen extends StatelessWidget {
                   }
                   if (r.left == 0) {
                     onForgot();
-                    return 'Bahut galat PIN. Dobara login karo.';
+                    return tr('Too many incorrect attempts. Sign in again.');
                   }
-                  return 'Galat PIN. ${r.left} try bache';
+                  return '${tr('Incorrect PIN. Attempts left')} ${r.left}';
                 }),
                 const SizedBox(height: 16),
                 if(biometric)FutureBuilder<bool>(future:PinStore.biometricEnabled(),builder:(_,s)=>
                   s.data!=true?const SizedBox.shrink():OutlinedButton.icon(icon:const Icon(Icons.fingerprint),
-                    label:const Text('Biometric unlock'),onPressed:()async{
+                    label:Text(tr('Biometric unlock')),onPressed:()async{
                       if(await PinStore.authenticateBio() && context.mounted)onUnlocked();
                     })),
-                TextButton(onPressed: () => _confirmForgot(context), child: const Text('PIN bhool gaye?')),
+                TextButton(onPressed: () => _confirmForgot(context), child: Text(tr('Forgot PIN?'))),
               ]),
             ),
           ),

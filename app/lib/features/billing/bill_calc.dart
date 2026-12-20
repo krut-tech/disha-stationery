@@ -118,10 +118,10 @@ String payModeLabel(String? m) {
 
 String paymentText(BillFull b) {
   if (b.bill.upiPart>0) return b.bill.splitLabel;
-  if (b.bill.collected > b.bill.paid) return 'Khata updated (oldest dues first)';
+  if (b.bill.collected > b.bill.paid) return 'Account updated (oldest dues first)';
   final mode = payModeLabel(b.bill.mode);
-  if (b.bill.due > 0 && b.bill.paid > 0) return 'Part ${mode.isEmpty ? 'paid' : mode}, rest on Udhar';
-  if (b.bill.due > 0) return 'Udhar (poori rakam baaki)';
+  if (b.bill.due > 0 && b.bill.paid > 0) return 'Part ${mode.isEmpty ? 'paid' : mode}, balance on credit';
+  if (b.bill.due > 0) return 'On credit (full amount due)';
   return mode.isEmpty ? 'Paid' : 'Paid by $mode';
 }
 

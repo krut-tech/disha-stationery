@@ -56,21 +56,21 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
   Future<void> _save() async {
     if (_saving) return;
     if (d.cart.isEmpty) {
-      _msg('Pehle item add karo');
+      _msg(tr('Add an item first'));
       return;
     }
     if(!d.full && d.paidCtl.text.trim().isNotEmpty && !(double.tryParse(d.paidCtl.text.trim())?.isFinite ?? false)){
-      _msg('Check payment amount');return;
+      _msg(tr('Check payment amount'));return;
     }
     if(d.mode=='split' && (!d.upi.isFinite || d.upi<=0 || d.upi>=d.paid || r2(d.upi)!=d.upi)){
       _msg('UPI should be less than received and more than zero'); return;
     }
     if (d.paid < 0 || d.paid > d.total) {
-      _msg('Paid amount 0 se bill total ke beech hona chahiye');
+      _msg(tr('Payment must be between zero and the bill total.'));
       return;
     }
     if (d.due > 0 && d.cust == null) {
-      _msg('Udhar ke liye customer chuno');
+      _msg(tr('Select a customer for credit'));
       return;
     }
     setState(() => _saving = true);
@@ -90,7 +90,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
       if (!mounted) return;
       d.submitting=false; d.reset();
       if (id == null) {
-        _msg('Bill pending hai. Dobara mat banayein. Sync ke baad Bills me check karein.');
+        _msg(tr('Bill pending. Do not recreate it. Check Bills after sync.'));
         Navigator.of(context).pop();
         return;
       }
@@ -102,9 +102,9 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
       showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Bill nahi bana'),
+          title: Text(tr('Bill could not be saved')),
           content: Text(errText(e)),
-          actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Theek hai'))],
+          actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tr('OK')))],
         ),
       );
     }
@@ -167,7 +167,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                     title: Text(d.cust?.name ?? tr('Walk-in customer')),
                     subtitle: Text(d.cust == null
                         ? tr('Udhar ya wholesale ke liye customer chuno')
-                        : [if (d.cust!.phone != null) d.cust!.phone!, if (d.cust!.wholesale) 'Wholesale customer', if (d.cust!.balance > 0) 'Baaki ${money(d.cust!.balance)}'].join(' · ')),
+                        : [if (d.cust!.phone != null) d.cust!.phone!, if (d.cust!.wholesale) tr('Wholesale customer'), if (d.cust!.balance > 0) '${tr('Balance due')} ${money(d.cust!.balance)}'].join(' · ')),
                     trailing: d.cust == null ? const Icon(Icons.chevron_right) : IconButton(icon: const Icon(Icons.close), onPressed: () => _msg(d.setCustomer(null))),
                     onTap: _pickCustomer,
                   ),
@@ -211,14 +211,14 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   selected: {d.wsale},
                   onSelectionChanged: (s) => _msg(d.setWsale(s.first)),
                 ),
-                if (d.wsale) Padding(padding: EdgeInsets.only(top: 6), child: Text('Jis item ka wholesale price set nahi, usme retail price lagega.', style: TextStyle(fontSize: 12, color: Color(0xFF6B7688)))),
+                if (d.wsale) Padding(padding: EdgeInsets.only(top: 6), child: Text(tr('Items without a wholesale price use the retail price.'), style: TextStyle(fontSize: 12, color: Color(0xFF6B7688)))),
                 _section(tr('ITEMS')),
                 if (d.cart.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 20),
                     child: Column(children: [
-                      const Text('Koi item nahi bacha.'),
-                      TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Item chunne wapas jao')),
+                      Text(tr('No items left.')),
+                      TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Back to products'))),
                     ]),
                   )
                 else ...[
@@ -231,7 +231,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   const Spacer(),
                   Text(money(d.total), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: kBlue)),
                 ]),
-                if (d.gst) const Text('Rate GST samet hai. Bill me CGST/SGST alag dikhega.', style: TextStyle(fontSize: 12, color: Color(0xFF6B7688))),
+                if (d.gst) Text(tr('Prices include GST. CGST and SGST appear separately on the bill.'), style: TextStyle(fontSize: 12, color: Color(0xFF6B7688))),
                 TextButton.icon(onPressed:()=>_discount(),icon:const Icon(Icons.percent),
                   label:Text('Bill ${d.percent}%  ·  Total saved ${money(d.discount)}')),
                 _section(tr('PAYMENT')),
@@ -256,7 +256,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                 if (!d.full && d.due > 0)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text('Udhar baaki: ${money(d.due)}${d.cust == null ? '  (customer chuno)' : ''}', style: const TextStyle(color: kRed, fontWeight: FontWeight.w700)),
+                    child: Text('${tr('Balance due')}: ${money(d.due)}${d.cust == null ? '  (${tr('Select customer')})' : ''}', style: const TextStyle(color: kRed, fontWeight: FontWeight.w700)),
                   ),
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, children: [
@@ -267,7 +267,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   keyboardType:const TextInputType.numberWithOptions(decimal:true),
                   decoration:InputDecoration(labelText:'UPI amount',helperText:d.upi>0 && d.upi<d.paid?'Cash ${money(r2(d.paid-d.upi))}':'Cash + UPI')),
                 const SizedBox(height: 18),
-                const Text('Network band ho to bill device par pending rahega. Server confirmation ke baad hi final hoga.'),
+                Text(tr('Offline bills stay pending on this device until the server confirms them.')),
                 SizedBox(
                   height: 52,
                   child: FilledButton(

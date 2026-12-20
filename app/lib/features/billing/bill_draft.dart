@@ -1,3 +1,4 @@
+import '../../core/language.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../data/bill_models.dart';
@@ -44,12 +45,12 @@ class BillDraft extends ChangeNotifier {
   }
 
   String? add(Product p) {
-    if (p.stock <= 0) return '${p.name}: stock khatam';
+    if (p.stock <= 0) return '${p.name}: ${tr('Out of stock')}';
     final i = cart.indexWhere((l) => l.product.id == p.id);
     String? msg;
     if (i >= 0) {
       if (cart[i].qty >= p.stock) {
-        msg = '${p.name}: sirf ${p.stock} stock hai';
+        msg = '${p.name}: ${tr('Available quantity')} ${p.stock}';
       } else {
         cart[i].qty++;
       }
@@ -77,7 +78,7 @@ class BillDraft extends ChangeNotifier {
       cart.remove(l);
     } else if (q > l.product.stock) {
       l.qty = l.product.stock;
-      msg = 'Sirf ${l.product.stock} stock hai';
+      msg = '${tr('Available quantity')} ${l.product.stock}';
     } else {
       l.qty = q;
     }
@@ -98,7 +99,7 @@ class BillDraft extends ChangeNotifier {
       final before = cart.length;
       cart.removeWhere((l) => l.product.gstRate > 0);
       final removed = before - cart.length;
-      if (removed > 0) msg = 'Non-GST bill me taxed $removed item hata diye';
+      if (removed > 0) msg = '${tr('Taxable items removed from non-GST bill')} · $removed';
     }
     notifyListeners();
     return msg;
@@ -109,7 +110,7 @@ class BillDraft extends ChangeNotifier {
     wsale = v;
     _reprice();
     notifyListeners();
-    return cart.isEmpty ? null : (v ? 'Wholesale rate lag gaye' : 'Retail rate lag gaye');
+    return cart.isEmpty ? null : (v ? tr('Wholesale rates applied') : tr('Retail rates applied'));
   }
 
   String? setCustomer(Customer? c) {
@@ -117,7 +118,7 @@ class BillDraft extends ChangeNotifier {
     wsale = c?.wholesale ?? false;
     _reprice();
     notifyListeners();
-    return (c != null && cart.isNotEmpty) ? '${c.wholesale ? 'Wholesale' : 'Retail'} rate lag gaye' : null;
+    return (c != null && cart.isNotEmpty) ? (c.wholesale ? tr('Wholesale rates applied') : tr('Retail rates applied')) : null;
   }
 
   void setFull(bool v) {
@@ -187,7 +188,7 @@ Future<double?> askNumber(BuildContext context, String title, String initial, {b
       title: Text(title),
       content: TextField(controller: c, autofocus: true, keyboardType: TextInputType.numberWithOptions(decimal: decimal)),
       actions: [
-        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Cancel')),
+        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tr('Cancel'))),
         FilledButton(onPressed: () => Navigator.of(ctx).pop(double.tryParse(c.text.trim())), child: const Text('OK')),
       ],
     ),

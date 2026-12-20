@@ -1,3 +1,4 @@
+import '../../core/language.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
@@ -42,14 +43,14 @@ class _CustomerPickerState extends State<_CustomerPicker> with ShopWatch<_Custom
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
           child: Row(children: [
-            const Expanded(child: Text('Customer chuno', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-            FilledButton.tonalIcon(onPressed: _add, icon: const Icon(Icons.person_add_alt_1), label: const Text('Naya')),
+            Expanded(child: Text(tr('Select customer'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+            FilledButton.tonalIcon(onPressed: _add, icon: const Icon(Icons.person_add_alt_1), label: Text(tr('New'))),
           ]),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
-            decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Naam ya phone', border: OutlineInputBorder()),
+            decoration: InputDecoration(prefixIcon: Icon(Icons.search), hintText: tr('Naam ya phone'), border: OutlineInputBorder()),
             onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
           ),
         ),
@@ -62,14 +63,14 @@ class _CustomerPickerState extends State<_CustomerPicker> with ShopWatch<_Custom
               final list = snap.data!
                   .where((c) => _q.isEmpty || c.name.toLowerCase().contains(_q) || (c.phone ?? '').contains(_q))
                   .toList();
-              if (list.isEmpty) return const Center(child: Text('Koi customer nahi mila'));
+              if (list.isEmpty) return Center(child: Text(tr('No customer found')));
               return ListView.builder(
                 itemCount: list.length,
                 itemBuilder: (_, i) {
                   final c = list[i];
                   return ListTile(
                     title: Text(c.name),
-                    subtitle: Text([if (c.phone != null) c.phone!, if (c.wholesale) 'Wholesale'].join(' · ')),
+                    subtitle: Text([if (c.phone != null) c.phone!, if (c.wholesale) tr('Wholesale')].join(' · ')),
                     trailing: c.balance > 0 ? Text(money(c.balance), style: const TextStyle(color: kRed, fontWeight: FontWeight.w700)) : null,
                     onTap: () => Navigator.of(context).pop(c),
                   );
@@ -112,7 +113,7 @@ class _CustomerFormDialogState extends State<_CustomerFormDialog> {
 
   Future<void> _save() async {
     if (_name.text.trim().isEmpty) {
-      setState(() => _err = 'Naam daalo');
+      setState(() => _err = tr('Enter a name'));
       return;
     }
     setState(() {
@@ -134,7 +135,7 @@ class _CustomerFormDialogState extends State<_CustomerFormDialog> {
       final t = errText(e);
       setState(() {
         _saving = false;
-        _err = t.contains('duplicate') ? 'Ye phone number pehle se kisi customer ka hai' : t;
+        _err = t.contains('duplicate') ? tr('Phone number already registered') : t;
       });
     }
   }
@@ -142,21 +143,21 @@ class _CustomerFormDialogState extends State<_CustomerFormDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.edit == null ? 'Naya customer' : 'Customer edit'),
+      title: Text(widget.edit == null ? tr('Naya customer') : tr('Edit customer')),
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: const InputDecoration(labelText: 'Naam')),
-          TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone (optional)')),
+          TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('Name'))),
+          TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: tr('Phone (optional)'))),
           TextField(controller: _address, maxLines: 2, maxLength: 250,
-              decoration: const InputDecoration(labelText: 'Address (optional)')),
+              decoration: InputDecoration(labelText: tr('Address (optional)'))),
           TextField(
             controller: _limit,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Udhar limit ₹ (khali = koi limit nahi)'),
+            decoration: InputDecoration(labelText: tr('Credit limit ₹ (blank for unlimited)')),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('Wholesale customer'),
+            title: Text(tr('Wholesale customer')),
             value: _wholesale,
             onChanged: (v) => setState(() => _wholesale = v),
           ),
@@ -164,8 +165,8 @@ class _CustomerFormDialogState extends State<_CustomerFormDialog> {
         ]),
       ),
       actions: [
-        TextButton(onPressed: _saving ? null : () => Navigator.of(context).pop(), child: const Text('Cancel')),
-        FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Save ho raha...' : 'Save')),
+        TextButton(onPressed: _saving ? null : () => Navigator.of(context).pop(), child: Text(tr('Cancel'))),
+        FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? tr('Saving…') : tr('Save'))),
       ],
     );
   }

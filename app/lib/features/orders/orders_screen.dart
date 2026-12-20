@@ -88,6 +88,7 @@ class _OrdersScreenState extends State<OrdersScreen> with ShopWatch<OrdersScreen
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 4, 4),
@@ -227,10 +228,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: Text(s == 'Returned' ? 'All items received back?' : 'Order cancel karein?'),
-          content: const Text('Stock wapas jud jayega. Refund alag se record karein.'),
+          title: Text(s == 'Returned' ? 'All items received back?' : tr('Cancel this order?')),
+          content: Text(tr('Items will return to stock. Record refunds separately.')),
           actions: [
-            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Nahi')),
+            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('No'))),
             FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Confirm')),
           ],
         ),
@@ -256,7 +257,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Nahi hua: ${errText(e)}')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${tr('Failed')}: ${errText(e)}')));
     }
   }
 
@@ -274,6 +275,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     final o = widget.order;
     return PopScope(
       canPop: false,
@@ -289,12 +291,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('CUSTOMER AUR ADDRESS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: Color(0xFF6B7688))),
+                Text(tr('Customer and address'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: Color(0xFF6B7688))),
                 const SizedBox(height: 6),
                 Text(o.custName ?? 'Customer', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 if (o.custPhone != null) Text(o.custPhone!),
                 const SizedBox(height: 6),
-                if (o.addressLines.isEmpty) const Text('Address nahi mila') else for (final l in o.addressLines) Text(l),
+                if (o.addressLines.isEmpty) Text(tr('No address available')) else for (final l in o.addressLines) Text(l),
               ]),
             ),
           ),
@@ -329,10 +331,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
           OutlinedButton.icon(
             onPressed: () {
               Clipboard.setData(ClipboardData(text: _slip()));
-              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Parcel slip copy ho gayi')));
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Parcel slip copied'))));
             },
             icon: const Icon(Icons.copy),
-            label: const Text('Parcel slip copy karo'),
+            label: Text(tr('Copy parcel slip')),
           ),
           const SizedBox(height: 8),
           if (_history.isNotEmpty) Card(child:Padding(padding:const EdgeInsets.all(18),child:Column(
@@ -361,7 +363,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
                 child: FilledButton(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), backgroundColor: s == 'Cancelled' ? kRed : kBlue),
                   onPressed: _busy ? null : () => _set(s),
-                  child: Text(s == 'Cancelled' ? 'Order cancel karo' : 'Mark as $s'),
+                  child: Text(s == 'Cancelled' ? tr('Cancel order') : 'Mark as $s'),
                 ),
               ),
         ]),

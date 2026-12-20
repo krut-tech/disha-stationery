@@ -58,7 +58,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _turnOff() {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (ctx) => PinLockScreen(
-        title: 'PIN band karne ke liye PIN daalo',
+        title: tr('Enter PIN to disable the lock'),
         onUnlocked: () async {
           await PinStore.disable();
           if (ctx.mounted) Navigator.of(ctx).pop();
@@ -85,7 +85,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void _change() {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (ctx) => PinLockScreen(
-        title: 'Purana PIN daalo',
+        title: tr('Enter current PIN'),
         onUnlocked: () {
           Navigator.of(ctx).pushReplacement(MaterialPageRoute(
             builder: (ctx2) => PinSetScreen(onDone: () {

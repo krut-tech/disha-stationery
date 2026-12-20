@@ -1,3 +1,4 @@
+import '../../core/language.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme.dart';
@@ -27,7 +28,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
     final email = _email.text.trim();
     final pass = _pass.text;
     if (email.isEmpty || pass.isEmpty) {
-      setState(() => _error = 'Email aur password dono daalo');
+      setState(() => _error = tr('Enter your email and password'));
       return;
     }
     setState(() {
@@ -39,7 +40,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
     } on AuthException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Network ya server ki dikkat. Internet check karke dobara try karo.');
+      if (mounted) setState(() => _error = tr('Connection failed. Check your internet and try again.'));
     }
     if (mounted) setState(() => _loading = false);
   }
@@ -47,7 +48,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
   Future<void> _forgot() async {
     final email = _email.text.trim();
     if (email.isEmpty) {
-      setState(() => _error = 'Pehle email daalo, phir Password bhool gaye dabao');
+      setState(() => _error = tr('Enter your email before requesting a reset link.'));
       return;
     }
     try {
@@ -55,7 +56,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
     } catch (_) {}
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Agar ye email registered hai to reset link bhej diya gaya hai.')),
+      SnackBar(content: Text(tr('If this email is registered, a reset link has been sent.'))),
     );
   }
 
@@ -82,8 +83,8 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                 const SizedBox(height: 16),
                 const Text('Disha Stationery', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
-                const Text(
-                  'Sign in to your shop counter',
+                Text(
+                  tr('Sign in to your shop counter'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Color(0xFF6B7688)),
                 ),
@@ -92,7 +93,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                   controller: _email,
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
-                  decoration: _dec('Email', Icons.person_outline),
+                  decoration: _dec(tr('Email'), Icons.person_outline),
                 ),
                 const SizedBox(height: 16),
                 TextField(
@@ -101,7 +102,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                   onSubmitted: (_) => _login(),
                   autofillHints: const [AutofillHints.password],
                   decoration: _dec(
-                    'Password',
+                    tr('Password'),
                     Icons.lock_outline,
                     suffix: IconButton(
                       icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined),
@@ -111,7 +112,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                 ),
                 Align(
                   alignment: Alignment.centerRight,
-                  child: TextButton(onPressed: _forgot, child: const Text('Password bhool gaye?')),
+                  child: TextButton(onPressed: _forgot, child: Text(tr('Forgot password?'))),
                 ),
                 if (_error != null)
                   Padding(
@@ -124,12 +125,12 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                     onPressed: _loading ? null : _login,
                     child: _loading
                         ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                        : const Text('Login', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                        : Text(tr('Login'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                   ),
                 ),
                 const SizedBox(height: 18),
-                const Text(
-                  'Access is managed by the shop owner.',
+                Text(
+                  tr('Access is managed by the shop owner.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Color(0xFF6B7688), fontSize: 12),
                 ),

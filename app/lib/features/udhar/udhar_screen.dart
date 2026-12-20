@@ -53,7 +53,7 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Text(errText(snap.error!), style: const TextStyle(color: kRed)),
                   const SizedBox(height: 12),
-                  FilledButton(onPressed: _reload, child: const Text('Dobara try karo')),
+                  FilledButton(onPressed: _reload, child: Text(tr('Try again'))),
                 ]),
               ),
             );
@@ -102,7 +102,7 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
                 ),
                 Expanded(
                   child: list.isEmpty
-                      ? Center(child: Text(_dueOnly ? 'Kisi ka udhar baaki nahi' : 'Koi customer nahi'))
+                      ? Center(child: Text(_dueOnly ? tr('No outstanding balances') : tr('No customers')))
                       : ListView.builder(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
                           itemCount: list.length,
@@ -115,7 +115,7 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
                                 leading:CircleAvatar(backgroundColor:latePayment?const Color(0xffffe4e9):const Color(0xffe1ecff),
                                   child:Icon(latePayment?Icons.schedule:Icons.person_outline,color:latePayment?kRed:kBlue)),
                                 title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                subtitle: Text([if(latePayment) 'OVERDUE',if (c.dueDate != null && c.balance > 0) 'Due ${fmtDate(c.dueDate!)}', if (c.phone != null) c.phone!, if (c.wholesale) 'Wholesale'].join(' · ')),
+                                subtitle: Text([if(latePayment) 'OVERDUE',if (c.dueDate != null && c.balance > 0) '${tr('Due date')} ${fmtDate(c.dueDate!)}', if (c.phone != null) c.phone!, if (c.wholesale) tr('Wholesale')].join(' · ')),
                                 trailing: Text(
                                   c.balance > 0 ? money(c.balance) : tr('Clear'),
                                   style: TextStyle(fontWeight: FontWeight.w800, color: latePayment ? (context.night?Colors.redAccent.shade100:kRed) : c.balance>0 ? context.accent : const Color(0xFF16A34A)),

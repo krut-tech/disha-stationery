@@ -1,3 +1,4 @@
+import '../core/language.dart';
 import '../core/fmt.dart';
 import 'models.dart';
 
@@ -124,7 +125,7 @@ class BillRow {
   // paid is immutable checkout history. received includes later khata payments.
   final double? received;
   final double upiPart, discount;
-  String get splitLabel => 'Cash ${money(r2(paid-upiPart))} + UPI ${money(upiPart)}';
+  String get splitLabel => '${tr('Cash')} ${money(r2(paid-upiPart))} + UPI ${money(upiPart)}';
   double get collected => received ?? paid;
   double get due => r2(total - collected);
   String get status => due <= 0 ? 'Paid' : collected > 0 ? 'Partially paid' : 'Unpaid';
@@ -219,11 +220,11 @@ String billText(BillFull b, ShopInfo s) {
   final w = StringBuffer();
   w.writeln(s.name);
   if (s.address.isNotEmpty) w.writeln(s.address);
-  if (s.phone.isNotEmpty) w.writeln('Ph: ${s.phone}');
+  if (s.phone.isNotEmpty) w.writeln('${tr('Phone')}: ${s.phone}');
   if (b.bill.isGst && s.gstin.isNotEmpty) w.writeln('GSTIN: ${s.gstin}');
-  w.writeln(b.bill.isGst ? 'TAX INVOICE' : 'BILL');
-  w.writeln('No: ${b.bill.billNo}   ${fmtDateTime(b.bill.createdAt)}');
-  w.writeln('Customer: ${b.custName ?? 'Walk-in'}${b.custPhone != null ? ' (${b.custPhone})' : ''}');
+  w.writeln(b.bill.isGst ? tr('Tax invoice').toUpperCase() : tr('Bill').toUpperCase());
+  w.writeln('${tr('Number')}: ${b.bill.billNo}   ${fmtDateTime(b.bill.createdAt)}');
+  w.writeln('${tr('Customer')}: ${b.custName ?? tr('Walk-in')}${b.custPhone != null ? ' (${b.custPhone})' : ''}');
   w.writeln('------------------------');
   var n = 1;
   for (final i in b.items) {
@@ -233,15 +234,15 @@ String billText(BillFull b, ShopInfo s) {
   w.writeln('------------------------');
   for (final e in b.taxBreakup.entries) {
     final half = e.value.tax / 2;
-    w.writeln('GST ${e.key.toStringAsFixed(e.key % 1 == 0 ? 0 : 1)}%: taxable ${money(e.value.taxable)}, CGST ${money(half)}, SGST ${money(half)}');
+    w.writeln('GST ${e.key.toStringAsFixed(e.key % 1 == 0 ? 0 : 1)}%: ${tr('Taxable')} ${money(e.value.taxable)}, CGST ${money(half)}, SGST ${money(half)}');
   }
-  w.writeln('TOTAL: ${money(b.bill.total)}');
+  w.writeln('${tr('Total')}: ${money(b.bill.total)}');
   if (b.bill.upiPart>0) w.writeln(b.bill.splitLabel);
-  if (b.bill.discount>0) w.writeln('Discount included: ${money(b.bill.discount)}');
-  w.writeln('Payment: ${b.bill.status}');
-  if (b.bill.collected > b.bill.paid) w.writeln('At checkout: ${money(b.bill.paid)}');
-  w.writeln('Received: ${money(b.bill.collected)}');
-  w.writeln('Baaki (udhar): ${money(b.bill.due)}');
-  w.writeln('Dhanyavaad!');
+  if (b.bill.discount>0) w.writeln('${tr('Discount included')}: ${money(b.bill.discount)}');
+  w.writeln('${tr('Payment')}: ${tr(b.bill.status)}');
+  if (b.bill.collected > b.bill.paid) w.writeln('${tr('At checkout')}: ${money(b.bill.paid)}');
+  w.writeln('${tr('Received')}: ${money(b.bill.collected)}');
+  w.writeln('${tr('Balance due')}: ${money(b.bill.due)}');
+  w.writeln(tr('Thank you!'));
   return w.toString();
 }

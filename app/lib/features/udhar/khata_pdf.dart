@@ -1,3 +1,4 @@
+import '../../core/language.dart';
 import 'dart:typed_data';
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/material.dart';
@@ -21,7 +22,7 @@ class KhataReport {
   ];
 
   factory KhataReport.statement(Customer c, Khata k, String period) =>
-      KhataReport('Udhar statement', [
+      KhataReport('Account statement', [
         ...customer(c), period,
         'Opening: ${money(k.opening)}    Purchases: ${money(k.purchased)}',
         'New credit: ${money(k.credit)}    Received incl. checkout: ${money(k.received)}',
@@ -113,12 +114,12 @@ Future<void> exportKhata(BuildContext context, KhataReport report) async {
       for (final (key, title, icon) in [
         ('share', 'WhatsApp / Share PDF', Icons.share_outlined),
         ('save', 'Save PDF', Icons.download_outlined),
-        ('print', 'Print', Icons.print_outlined),
+        ('print', tr('Print'), Icons.print_outlined),
       ]) ListTile(leading: Icon(icon), title: Text(title), onTap: () => Navigator.pop(ctx, key)),
     ])));
   if (action == null || !context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
-  final progress = messenger.showSnackBar(const SnackBar(content: Text('PDF ban raha hai...')));
+  final progress = messenger.showSnackBar(SnackBar(content: Text(tr('Creating PDF…'))));
   try {
     final bytes = await khataPdf(report, await BillRepo.shop());
     if (!context.mounted) return;
@@ -137,7 +138,7 @@ Future<void> exportKhata(BuildContext context, KhataReport report) async {
   } catch (_) {
     if (context.mounted) {
       progress.close();
-      messenger.showSnackBar(const SnackBar(content: Text('PDF export nahi hua. Dobara try karein.')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('PDF export failed. Try again.'))));
     }
   }
 }

@@ -266,13 +266,13 @@ class _AccessPending extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Shop access pending', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              Text(tr('Shop access pending'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               const SizedBox(height: 8),
-              const Text(
-                'Shop owner se is account ka access maangiye. Access milne par dobara check karein.',
+              Text(
+                tr('Request access from the shop owner, then check again.'),
               ),
               const SizedBox(height: 16),
-              FilledButton(onPressed: onReload, child: const Text('Dobara check karo')),
+              FilledButton(onPressed: onReload, child: Text(tr('Check again'))),
               TextButton(onPressed: () => Supabase.instance.client.auth.signOut(), child: const Text("Sign out")),
             ]),
           ),

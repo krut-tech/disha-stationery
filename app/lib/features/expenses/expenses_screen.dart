@@ -1,3 +1,4 @@
+import '../../core/language.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
@@ -75,10 +76,10 @@ class _ExpensesScreenState extends State<ExpensesScreen> with ShopWatch<Expenses
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('${e.category} ${money(e.amount)} hata dein?'),
+        title: Text('${tr('Delete')} ${tr(e.category)} ${money(e.amount)}?'),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Nahi')),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Haan')),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('No'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr('Yes'))),
         ],
       ),
     );
@@ -88,15 +89,15 @@ class _ExpensesScreenState extends State<ExpensesScreen> with ShopWatch<Expenses
       _load();
     } catch (err) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Nahi hua (sirf owner hata sakta hai): ${errText(err)}')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${tr('Only the owner can delete expenses')}: ${errText(err)}')));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Kharcha')),
-      floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add), label: const Text('Kharcha jodo')),
+      appBar: AppBar(title: Text(tr('Expenses'))),
+      floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.add), label: Text(tr('Add expense'))),
       body: Column(children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
@@ -111,7 +112,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> with ShopWatch<Expenses
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Row(children: [
-              const Text('Is mahine ka kul kharcha', style: TextStyle(fontWeight: FontWeight.w700)),
+              Text(tr('Monthly expenses'), style: TextStyle(fontWeight: FontWeight.w700)),
               const Spacer(),
               Text(money(_total), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: kRed)),
             ]),
@@ -121,7 +122,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> with ShopWatch<Expenses
           child: () {
             if (_loading) return const Center(child: CircularProgressIndicator());
             if (_err != null) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: const TextStyle(color: kRed))));
-            if (_rows.isEmpty) return const Center(child: Text('Is mahine koi kharcha nahi'));
+            if (_rows.isEmpty) return Center(child: Text(tr('No expenses this month')));
             return ListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
               itemCount: _rows.length,
@@ -131,7 +132,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> with ShopWatch<Expenses
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
                     onLongPress: () => _delete(e),
-                    title: Text(e.category, style: const TextStyle(fontWeight: FontWeight.w800)),
+                    title: Text(tr(e.category), style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text('${fmtDate(e.spentOn)}${e.note != null ? ' · ${e.note}' : ''}'),
                     trailing: Text(money(e.amount), style: const TextStyle(fontWeight: FontWeight.w800)),
                   ),
@@ -174,7 +175,7 @@ class _AddExpenseState extends State<_AddExpense> {
   Future<void> _save() async {
     final a = double.tryParse(_amt.text.trim());
     if (a == null || a <= 0) {
-      setState(() => _err = 'Sahi amount likho');
+      setState(() => _err = tr('Enter a valid amount'));
       return;
     }
     setState(() {
@@ -199,23 +200,23 @@ class _AddExpenseState extends State<_AddExpense> {
       padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(context).viewInsets.bottom + 16),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Naya kharcha', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(tr('New expense'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 4, children: [
-            for (final c in _cats) ChoiceChip(label: Text(c), selected: _cat == c, onSelected: (_) => setState(() => _cat = c)),
+            for (final c in _cats) ChoiceChip(label: Text(tr(c)), selected: _cat == c, onSelected: (_) => setState(() => _cat = c)),
           ]),
           const SizedBox(height: 12),
-          TextField(controller: _amt, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount (₹)', border: OutlineInputBorder())),
+          TextField(controller: _amt, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('Amount (₹)'), border: OutlineInputBorder())),
           const SizedBox(height: 10),
-          TextField(controller: _note, decoration: const InputDecoration(labelText: 'Note (optional)', border: OutlineInputBorder())),
+          TextField(controller: _note, decoration: InputDecoration(labelText: tr('Note (optional)'), border: OutlineInputBorder())),
           const SizedBox(height: 10),
-          OutlinedButton.icon(onPressed: _pickDate, icon: const Icon(Icons.calendar_today), label: Text('Tarikh: ${fmtDate(_date)}')),
+          OutlinedButton.icon(onPressed: _pickDate, icon: const Icon(Icons.calendar_today), label: Text('${tr('Date')}: ${fmtDate(_date)}')),
           if (_err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_err!, style: const TextStyle(color: kRed))),
           const SizedBox(height: 12),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
             onPressed: _saving ? null : _save,
-            child: Text(_saving ? 'Save ho raha hai...' : 'Save karo'),
+            child: Text(_saving ? tr('Saving…') : tr('Save')),
           ),
         ]),
       ),
