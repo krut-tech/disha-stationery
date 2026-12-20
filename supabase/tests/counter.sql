@@ -6,6 +6,7 @@ end $$;
 \i supabase/phase7_bill_status.sql
 \i supabase/phase8_shop.sql
 \i supabase/phase9_store.sql
+\i supabase/phase10_receipts.sql
 insert into auth.users(id,email,email_confirmed_at,phone,phone_confirmed_at)
 values('00000000-0000-0000-0000-000000000001','test@example.invalid',now(),'001',now());
 insert into auth.sessions(id,user_id) select '00000000-0000-0000-0000-000000000002',id from auth.users;
@@ -91,6 +92,10 @@ update profiles set features='{}';
 set local role authenticated;
 do $$ begin
  assert not allowed('stock');
+ begin
+  perform receive_invoice('Test','403',current_date,'[{}]',true);
+  raise exception using errcode='XX000',message='unauthorized receipt';
+ exception when sqlstate 'P0001' then assert sqlerrm='Stock permission and confirmation required'; end;
  assert (select count(*) from products)=0;
  begin
   perform adjust_stock('00000000-0000-0000-0000-000000000003',1,'test');
@@ -120,6 +125,38 @@ begin
  assert (shop_summary_v2() ? 'metrics');
  assert (shop_report_v2(now()-interval '1 day',now()+interval '1 day')#>>'{bills,refunds}')::numeric=100;
  assert exists(select from counter_activity);
+end $$;
+do $$
+declare
+ item jsonb:='{"name":"DOMS Pencil","category":"Pencils","pack":"Box","factor":10,"quantity":2,"price":50,"retail":8,"tax":0}';
+ existing jsonb;
+begin
+ begin
+  perform receive_invoice('Vendor','A-1',current_date,jsonb_build_array(item),false);
+  raise exception using errcode='XX000',message='confirmation bypass';
+ exception when sqlstate 'P0001' then assert sqlerrm='Stock permission and confirmation required'; end;
+ begin
+  perform receive_invoice('Vendor','A-1',current_date,jsonb_build_array(item,'{}'::jsonb),true);
+  raise exception using errcode='XX000',message='partial receipt';
+ exception when sqlstate 'P0001' then assert sqlerrm like 'Check quantity%'; end;
+ assert not exists(select from suppliers where name='Vendor');
+ assert not exists(select from categories where name='Pencils');
+ assert not exists(select from products where name='DOMS Pencil');
+ perform receive_invoice('Vendor','A-1',current_date,jsonb_build_array(item),true);
+ select jsonb_build_object('id',id,'stock',stock,'oldCost',purchase_price,'unit',unit)
+ into existing from products where name='DOMS Pencil';
+ assert (existing->>'stock')::int=20 and (existing->>'oldCost')::numeric=5;
+ begin
+  perform receive_invoice(' vendor ','a-1',current_date,jsonb_build_array(item||existing),true);
+  raise exception using errcode='XX000',message='duplicate receipt';
+ exception when sqlstate 'P0001' then assert sqlerrm='Invoice already recorded'; end;
+ perform receive_invoice('Vendor','A-2',current_date,jsonb_build_array(item||existing),true);
+ assert (select stock=40 from products where name='DOMS Pencil');
+ begin
+  perform receive_invoice('Vendor','A-3',current_date,jsonb_build_array(item||existing),true);
+  raise exception using errcode='XX000',message='stale receipt';
+ exception when sqlstate 'P0001' then assert sqlerrm like 'Stock, cost%'; end;
+ assert (select count(*) from purchase_receipts)=2;
 end $$;
 reset role;
 insert into auth.mfa_factors(id,user_id,status,factor_type) select gen_random_uuid(),id,'verified','totp' from auth.users;

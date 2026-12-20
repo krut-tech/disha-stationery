@@ -7,6 +7,15 @@ void main() {
   final res = Directory('android/app/src/main/res');
   if (!res.existsSync()) return;
   File('android/app/src/main/res/values/disha_colors.xml').writeAsStringSync('<resources><color name="disha_launch">#E4F3FF</color></resources>');
+  // Include the Hindi recognizer in both generated and existing Android hosts.
+  for(final suffix in ['.kts','']){
+    final file=File('android/app/build.gradle$suffix');
+    if(!file.existsSync())continue;
+    if(!file.readAsStringSync().contains('com.google.mlkit:text-recognition-devanagari:')){
+      file.writeAsStringSync('\ndependencies { implementation("com.google.mlkit:text-recognition-devanagari:16.0.1") }\n',mode:FileMode.append);
+    }
+    break;
+  }
   final manifest=File('android/app/src/main/AndroidManifest.xml');
   if(manifest.existsSync()){
     final xml=manifest.readAsStringSync();
