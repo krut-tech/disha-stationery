@@ -123,7 +123,7 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
   }
 
   // ---------- A4 ----------
-  pw.Widget pad(pw.Widget child) => pw.Padding(padding: const pw.EdgeInsets.symmetric(horizontal: 28), child: child);
+  // Page margins keep the item table directly splittable by MultiPage.
   pw.Widget gap(double h) => pw.SizedBox(height: h);
 
   pw.Widget bar() => pw.Row(children: [
@@ -158,7 +158,7 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
       );
 
   pw.Widget totalRow(String k, String v, {PdfColor? bg, PdfColor? fg, bool bold = false, double size = 9.5}) => pw.Container(
-        padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        padding: const pw.EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
         decoration: pw.BoxDecoration(color: bg, border: bg == null ? pw.Border(bottom: pw.BorderSide(color: _soft, width: 0.8)) : null),
         child: pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [t(k, bold: bold, size: size, color: fg), t(v, bold: bold, size: size, color: fg)]),
       );
@@ -199,6 +199,7 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
     border: pw.TableBorder.all(color: _line, width: 0.6),
     children: [
       pw.TableRow(
+        repeat: true,
         decoration: pw.BoxDecoration(color: _head),
         children: [for (var i = 0; i < heads.length; i++) cell(heads[i], a: aligns[i], bold: true, size: 8.5, color: _blue, ls: 0.4)],
       ),
@@ -257,8 +258,8 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
     totalRow('Round off', signed2(c.roundOff)),
     totalRow('GRAND TOTAL', '$rs ${fmt2(c.grand)}', bg: _blue, fg: PdfColors.white, bold: true, size: 12),
     if(b.bill.discount>0) totalRow('Discount included',fmt2(b.bill.discount)),
-    totalRow('Received', fmt2(b.bill.collected)),
-    totalRow('Balance due', '$rs ${fmt2(due)}', bg: PdfColor.fromInt(due > 0 ? 0xFFFDECEE : 0xFFE8F5E9), fg: due > 0 ? _red : _blue, bold: true, size: 11),
+    totalRow('Received', '$rs ${fmt2(b.bill.collected)}'),
+    if (due > 0) totalRow('Balance due', '$rs ${fmt2(due)}', bg: PdfColor.fromInt(0xFFFDECEE), fg: _red, bold: true, size: 11),
   ]);
 
   pw.Widget sigLine(String label) => pw.Container(
@@ -270,15 +271,15 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
 
   final body = <pw.Widget>[
     gap(16),
-    pad(pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-      pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+    pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+      pw.Expanded(child: pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.center, children: [
         logo(),
         pw.SizedBox(width: 8),
-        pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-          t(s.name.toUpperCase(), size: 19, bold: true, color: _blue),
+        pw.Expanded(child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+          t(s.name.toUpperCase(), size: 18, bold: true, color: _blue),
           t('BOOKS • PENS • OFFICE • SCHOOL', size: 8, bold: true, color: _red, ls: 0.8),
-        ]),
-      ]),
+        ])),
+      ])),
       pw.Container(
         width: 200,
         child: pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.end, children: [
@@ -288,17 +289,17 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
           if (!gst) t('Bill of Supply - GST not charged', size: 8.8, bold: true),
         ]),
       ),
-    ])),
+    ]),
     gap(12),
-    pad(pw.Container(
+    pw.Container(
       width: double.infinity,
       padding: const pw.EdgeInsets.symmetric(vertical: 6),
       alignment: pw.Alignment.center,
       decoration: pw.BoxDecoration(color: _blue, borderRadius: pw.BorderRadius.circular(5)),
       child: t(billTitle(gst), size: 11, bold: true, color: PdfColors.white, ls: 2),
-    )),
+    ),
     gap(10),
-    pad(pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+    pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
       card(pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
         t('BILL TO', size: 8, bold: true, color: _blue, ls: 1),
         gap(3),
@@ -315,35 +316,42 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
         kvr('Customer type', wholesale ? 'Wholesale' : 'Retail'),
         if (gst) kvr('Place of supply', placeOfSupply(s)),
       ])),
-    ])),
+    ]),
     gap(10),
-    pad(itemsTable),
+    itemsTable,
     gap(10),
-    pad(pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
-      pw.Expanded(flex: 5, child: left),
-      pw.SizedBox(width: 10),
-      pw.Expanded(flex: 4, child: right),
-    ])),
-    gap(30),
-    pad(pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-      pw.Column(children: [pw.SizedBox(height: 34), sigLine('Customer signature')]),
-      pw.Column(children: [
-        t('For ${s.name.toUpperCase()}', size: 9, bold: true),
-        pw.SizedBox(height: 34),
-        sigLine('Authorised signatory'),
+    pw.Container(child: pw.Column(children: [
+      pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.start, children: [
+        pw.Expanded(flex: 5, child: left),
+        pw.SizedBox(width: 10),
+        pw.Expanded(flex: 4, child: right),
+      ]),
+      gap(18),
+      pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
+        pw.Column(children: [pw.SizedBox(height: 34), sigLine('Customer signature')]),
+        pw.Column(children: [
+          t('For ${s.name.toUpperCase()}', size: 9, bold: true),
+          pw.SizedBox(height: 34),
+          sigLine('Authorised signatory'),
+        ]),
       ]),
     ])),
   ];
 
   doc.addPage(pw.MultiPage(
     pageFormat: PdfPageFormat.a4,
-    margin: const pw.EdgeInsets.only(bottom: 24),
-    header: (_) => bar(),
-    footer: (_) => pad(pw.Column(mainAxisSize: pw.MainAxisSize.min, children: [
+    margin: const pw.EdgeInsets.fromLTRB(28, 8, 28, 22),
+    maxPages: 100,
+    header: (ctx) => ctx.pageNumber == 1 ? bar() : pw.Column(mainAxisSize: pw.MainAxisSize.min, children: [
+      bar(), gap(8),
+      kvr(b.bill.billNo, 'Page ${ctx.pageNumber}', bold: true),
+      gap(6),
+    ]),
+    footer: (_) => pw.Column(mainAxisSize: pw.MainAxisSize.min, children: [
       pw.Container(height: 1.5, color: _blue),
       gap(4),
       t(s.footer, size: 8, color: _grey, align: pw.TextAlign.center),
-    ])),
+    ]),
     build: (_) => body,
   ));
   return doc.save();

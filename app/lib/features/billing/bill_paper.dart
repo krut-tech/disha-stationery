@@ -53,7 +53,7 @@ class BillPaperView extends StatelessWidget {
       );
 
   Widget _total(String k, String v, {Color? bg, Color? fg, bool bold = false, double size = 12}) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(color: bg, border: bg == null ? const Border(bottom: BorderSide(color: _soft)) : null),
         child: Row(children: [_t(k, bold: bold, size: size, color: fg), const Spacer(), _t(v, bold: bold, size: size, color: fg)]),
       );
@@ -101,12 +101,14 @@ class BillPaperView extends StatelessWidget {
       style: const TextStyle(fontSize: 12, color: _ink),
       child: Container(
         width: width,
+        constraints: const BoxConstraints(minHeight: 1123),
         color: Colors.white,
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
+        child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.spaceBetween, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Column(children: [
+          Padding(padding: const EdgeInsets.fromLTRB(38, 10, 38, 0), child: Row(children: [
             Expanded(flex: 5, child: Container(height: 10, color: _blue)),
             Expanded(flex: 1, child: Container(height: 10, color: _red)),
-          ]),
+          ])),
           Padding(
             padding: const EdgeInsets.fromLTRB(38, 24, 38, 24),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -116,7 +118,7 @@ class BillPaperView extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    _t(s.name.toUpperCase(), size: 25, bold: true, color: _blue),
+                    _t(s.name.toUpperCase(), size: 24, bold: true, color: _blue),
                     _t('BOOKS • PENS • OFFICE • SCHOOL', size: 11, bold: true, color: _red, ls: 1),
                   ]),
                 ),
@@ -234,12 +236,12 @@ class BillPaperView extends StatelessWidget {
                     _total('Round off', signed2(c.roundOff)),
                     _total('GRAND TOTAL', '₹ ${fmt2(c.grand)}', bg: _blue, fg: Colors.white, bold: true, size: 15),
                     if(b.bill.discount>0) _total('Discount included',fmt2(b.bill.discount)),
-                    _total('Received', fmt2(b.bill.collected)),
-                    _total('Balance due', '₹ ${fmt2(due)}', bg: due > 0 ? const Color(0xFFFDECEE) : const Color(0xFFE8F5E9), fg: due > 0 ? _red : _blue, bold: true, size: 14),
+                    _total('Received', '₹ ${fmt2(b.bill.collected)}'),
+                    if (due > 0) _total('Balance due', '₹ ${fmt2(due)}', bg: const Color(0xFFFDECEE), fg: _red, bold: true, size: 14),
                   ]),
                 ),
               ]),
-              const SizedBox(height: 36),
+              const SizedBox(height: 24),
               Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                 Column(children: [
                   const SizedBox(width: 190, height: 40),
@@ -255,13 +257,16 @@ class BillPaperView extends StatelessWidget {
                   Container(width: 190, padding: const EdgeInsets.only(top: 4), decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFF333333)))), child: _t('Authorised signatory', size: 11, align: TextAlign.center)),
                 ]),
               ]),
-              const SizedBox(height: 28),
-              Container(
+            ]),
+          ),
+          ]),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(38, 4, 38, 28),
+            child: Container(
                 padding: const EdgeInsets.only(top: 8),
                 decoration: BoxDecoration(border: Border(top: BorderSide(color: _blue, width: 2))),
                 child: _t(s.footer, size: 10.5, color: const Color(0xFF777788), align: TextAlign.center),
               ),
-            ]),
           ),
         ]),
       ),
