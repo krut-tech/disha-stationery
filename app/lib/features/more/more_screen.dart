@@ -42,36 +42,49 @@ class MoreScreen extends StatelessWidget {
   void _soon(BuildContext c) =>
       ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(tr('Feature coming soon'))));
 
-  Widget _tile(BuildContext c, IconData icon, String label, VoidCallback? onTap) => SizedBox(
-        width: 102,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap ?? () => _soon(c),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Column(children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: Theme.of(c).colorScheme.onSurface.withAlpha(12),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: OutlineIcon(icon, size:26, color:onTap == null ? Theme.of(c).disabledColor : Theme.of(c).colorScheme.onSurface),
-              ),
-              const SizedBox(height: 6),
-              Text(tr(label), textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
-            ]),
+  Widget _tile(BuildContext c, IconData icon, String label, VoidCallback? onTap) {
+    final colors = Theme.of(c).colorScheme;
+    return InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap ?? () => _soon(c),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(children: [
+          Container(
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colors.primary.withAlpha(20),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: OutlineIcon(icon, size: 26,
+                color: onTap == null ? Theme.of(c).disabledColor : colors.primary),
           ),
-        ),
-      );
+          const SizedBox(height: 7),
+          Text(tr(label), textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12.5, height: 1.25, fontWeight: FontWeight.w600)),
+        ]),
+      ),
+    );
+  }
 
   Widget _group(String title, List<Widget> tiles) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 18, 0, 8),
           child: Text(tr(title), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF6B7688))),
         ),
-        Wrap(spacing: 8, runSpacing: 8, children: tiles),
+        LayoutBuilder(builder: (context, constraints) {
+          const gap = 6.0;
+          final scale = MediaQuery.textScalerOf(context).scale(12.5) / 12.5;
+          final available = ((constraints.maxWidth + gap) / (76 * scale.clamp(1, 2) + gap)).floor();
+          var columns = available.clamp(1, tiles.length).toInt();
+          if (tiles.length == 4 && columns == 3) columns = 2;
+          final width = ((constraints.maxWidth + gap) / columns - gap).clamp(0.0, 132.0).toDouble();
+          return Wrap(spacing: gap, runSpacing: 6, children: [
+            for (final tile in tiles) SizedBox(width: width, child: tile),
+          ]);
+        }),
       ]);
 
   @override
@@ -103,12 +116,12 @@ class MoreScreen extends StatelessWidget {
       ]),
       _group('SETTINGS', [
         _tile(context, Icons.fact_check_outlined,'Approvals',()=>_push(context,const Approvals())),
-        _tile(context, Icons.history_edu, 'Activity', () => _push(context,const ShopOperations(activity:true))),
+        _tile(context, Icons.timeline_outlined, 'Activity', () => _push(context,const ShopOperations(activity:true))),
         _tile(context, Icons.storefront_outlined, 'Shop info', () => _push(context, const ShopProfileScreen())),
         _tile(context, Icons.group_outlined, 'Users', () => _push(context, const UsersScreen())),
         _tile(context, Icons.settings_outlined, 'Settings', () => _push(context, SettingsScreen(onPinChanged: onPinChanged))),
         _tile(context, Icons.cloud_sync_outlined, 'Sync', () => _push(context,const SyncScreen())),
-        _tile(context, Icons.security, 'Security', () => _push(context,const ShopSecurity())),
+        _tile(context, Icons.shield_outlined, 'Security', () => _push(context,const ShopSecurity())),
       ]),
     ]);
   }

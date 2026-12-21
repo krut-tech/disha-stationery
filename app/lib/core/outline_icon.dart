@@ -16,9 +16,14 @@ class OutlineIcon extends StatelessWidget {
     final side = size ?? theme.size ?? 24;
     final ink = color ?? theme.color ?? Theme.of(context).colorScheme.onSurface;
     final opacity = theme.opacity ?? 1;
-    return CustomPaint(
-      size: Size.square(side),
-      painter: _OutlinePainter(path, ink.withAlpha((ink.alpha * opacity).round())),
+    // Match Icon sizing even when the parent forces a larger tap target.
+    return Center(
+      widthFactor: 1,
+      heightFactor: 1,
+      child: CustomPaint(
+        size: Size.square(side),
+        painter: _OutlinePainter(path, ink.withAlpha((ink.alpha * opacity).round())),
+      ),
     );
   }
 }
