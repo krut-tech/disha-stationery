@@ -8,6 +8,8 @@ import '../../core/theme.dart' show DishaLogo;
 const _red = Color(0xFFD3142A);
 const _ink = Color(0xFF1B2430);
 const _line = Color(0xFFCFD8E6);
+// Hairline strokes stay one physical pixel wide in the scaled preview.
+final _grid = TableBorder.all(color: const Color(0xFFDEE5EF), width: 0);
 const _soft = Color(0xFFE6ECF5);
 const _head = Color(0xFFEAF1FC);
 
@@ -166,7 +168,7 @@ class BillPaperView extends StatelessWidget {
               // items
               Table(
                 columnWidths: widths,
-                border: TableBorder.all(color: _line),
+                border: _grid,
                 children: [
                   TableRow(decoration: const BoxDecoration(color: _head), children: [for (var i = 0; i < heads.length; i++) _hcell(heads[i], a: aligns[i])]),
                   for (var i = 0; i < c.lines.length; i++) TableRow(children: rowCells(i)),
@@ -181,7 +183,7 @@ class BillPaperView extends StatelessWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     if (gst && c.tax.isNotEmpty)
                       Table(
-                        border: TableBorder.all(color: _line),
+                        border: _grid,
                         children: [
                           TableRow(decoration: const BoxDecoration(color: Color(0xFFF4F6FA)), children: [
                             for (final h in ['GST %', 'Taxable', 'CGST', 'SGST', 'Total tax']) _cell(h, a: TextAlign.center, bold: true, size: 10),

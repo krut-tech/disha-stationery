@@ -13,6 +13,7 @@ enum BillPaper { a4, thermal }
 final _red = PdfColor.fromInt(0xFFD3142A);
 final _ink = PdfColor.fromInt(0xFF1B2430);
 final _line = PdfColor.fromInt(0xFFCFD8E6);
+final _grid = pw.TableBorder.all(color: PdfColor.fromInt(0xFFDEE5EF), width: 0.35);
 final _soft = PdfColor.fromInt(0xFFE6ECF5);
 final _head = PdfColor.fromInt(0xFFEAF1FC);
 final _grey = PdfColor.fromInt(0xFF777788);
@@ -196,7 +197,7 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
 
   final itemsTable = pw.Table(
     columnWidths: widths,
-    border: pw.TableBorder.all(color: _line, width: 0.6),
+    border: _grid,
     children: [
       pw.TableRow(
         repeat: true,
@@ -211,7 +212,7 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
   final left = pw.Column(crossAxisAlignment: pw.CrossAxisAlignment.stretch, children: [
     if (gst && c.tax.isNotEmpty)
       pw.Table(
-        border: pw.TableBorder.all(color: _line, width: 0.6),
+        border: _grid,
         children: [
           pw.TableRow(
             decoration: pw.BoxDecoration(color: PdfColor.fromInt(0xFFF4F6FA)),
