@@ -14,14 +14,34 @@ void main() {
     if(!file.readAsStringSync().contains('com.google.mlkit:text-recognition-devanagari:')){
       file.writeAsStringSync('\ndependencies { implementation("com.google.mlkit:text-recognition-devanagari:16.0.1") }\n',mode:FileMode.append);
     }
+    // The plugin references all scripts. Only Latin and Devanagari are bundled.
+    // Keep R8 checks enabled for every class except the six unused options.
+    const rulesName = 'disha-ocr.pro';
+    final rules = StringBuffer();
+    for (final script in ['Chinese', 'Japanese', 'Korean']) {
+      final options = 'com.google.mlkit.vision.text.${script.toLowerCase()}.${script}TextRecognizerOptions';
+      rules.writeln('-dontwarn $options');
+      rules.writeln('-dontwarn $options' r'$Builder');
+    }
+    File('android/app/$rulesName').writeAsStringSync(rules.toString());
+    if (!file.readAsStringSync().contains(rulesName)) {
+      file.writeAsStringSync(
+        '\nandroid.buildTypes.getByName("release").proguardFile(file("$rulesName"))\n',
+        mode: FileMode.append,
+      );
+    }
     break;
   }
   final manifest=File('android/app/src/main/AndroidManifest.xml');
   if(manifest.existsSync()){
-    final xml=manifest.readAsStringSync();
-    if(!xml.contains('android.permission.USE_BIOMETRIC')){
-      manifest.writeAsStringSync(xml.replaceFirst('<application','<uses-permission android:name="android.permission.USE_BIOMETRIC"/>\n    <application'));
+    var xml = manifest.readAsStringSync();
+    for (final permission in ['USE_BIOMETRIC', 'INTERNET']) {
+      final name = 'android.permission.$permission';
+      if (!xml.contains(name)) {
+        xml = xml.replaceFirst('<application', '<uses-permission android:name="$name"/>\n    <application');
+      }
     }
+    manifest.writeAsStringSync(xml);
   }
   for(final f in res.parent.listSync(recursive:true).whereType<File>()){
     if(f.path.endsWith('MainActivity.kt')||f.path.endsWith('MainActivity.java')){
