@@ -4,6 +4,7 @@ import '../../data/ops_repo.dart';
 import '../../data/repo.dart' show errText;
 
 /// Staff list (owner only). The login is created in Supabase first, then added here.
+/// Tap a staff member to choose what they can do.
 class UsersScreen extends StatefulWidget {
   const UsersScreen({super.key});
   @override
@@ -71,6 +72,51 @@ class _UsersScreenState extends State<UsersScreen> {
     }
     try {
       await OpsRepo.addStaff(email.text, name.text);
+      await _load();
+      // New staff has no permissions until the owner picks some.
+      final added = _rows.where((s) => (s.email ?? '').toLowerCase() == email.text.trim().toLowerCase());
+      if (added.isNotEmpty && mounted) _editFeatures(added.first);
+    } catch (e) {
+      _msg('Nahi hua: ${errText(e)}');
+    }
+  }
+
+  Future<void> _editFeatures(StaffRow s) async {
+    final sel = <String>{...s.features};
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) => AlertDialog(
+          title: Text('${s.name ?? s.email} kya kar sakta hai?'),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              for (final e in kStaffFeatures.entries)
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: sel.contains(e.key),
+                  title: Text(e.value),
+                  onChanged: (v) => set(() {
+                    if (v == true) {
+                      sel.add(e.key);
+                    } else {
+                      sel.remove(e.key);
+                    }
+                  }),
+                ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Save')),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await OpsRepo.setStaffFeatures(s.id, sel.toList());
+      _msg('Save ho gaya');
       _load();
     } catch (e) {
       _msg('Nahi hua: ${errText(e)}');
@@ -98,6 +144,12 @@ class _UsersScreenState extends State<UsersScreen> {
     }
   }
 
+  String _perm(StaffRow s) {
+    if (s.role == 'owner') return 'Owner · sab kuch';
+    if (s.features.isEmpty) return 'Koi permission nahi (tap karke do)';
+    return s.features.map((f) => kStaffFeatures[f]?.split(' (').first ?? f).join(', ');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -111,9 +163,11 @@ class _UsersScreenState extends State<UsersScreen> {
             Card(
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
+                onTap: s.role == 'owner' ? null : () => _editFeatures(s),
                 leading: CircleAvatar(child: Icon(s.role == 'owner' ? Icons.verified_user_outlined : Icons.person_outline)),
                 title: Text(s.name ?? s.email ?? 'User', style: const TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Text('${s.email ?? ''} · ${s.role == 'owner' ? 'Owner' : 'Staff'}'),
+                subtitle: Text('${s.email ?? ''}\n${_perm(s)}'),
+                isThreeLine: true,
                 trailing: s.role == 'owner' ? null : IconButton(icon: const Icon(Icons.person_remove_outlined), onPressed: () => _remove(s)),
               ),
             ),

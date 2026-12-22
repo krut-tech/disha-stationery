@@ -5,6 +5,16 @@ SupabaseClient get _db => Supabase.instance.client;
 
 String ymd(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
+/// Permissions an owner can give to staff (names are fixed by the server).
+const kStaffFeatures = <String, String>{
+  'billing': 'Billing (bill banana)',
+  'credit': 'Udhar / payment',
+  'stock': 'Stock aur kharidi',
+  'orders': 'Orders',
+  'expenses': 'Kharcha dekhna',
+  'reports': 'Reports aur GST',
+};
+
 class OrderRow {
   OrderRow({required this.id, required this.status, required this.source, required this.total, required this.createdAt, this.paymentMode, this.custName, this.custPhone, required this.address});
   final int id;
@@ -65,11 +75,12 @@ class Expense {
 }
 
 class StaffRow {
-  StaffRow({required this.id, this.name, required this.role, this.email});
+  StaffRow({required this.id, this.name, required this.role, this.email, this.features = const []});
   final String id;
   final String? name;
   final String role;
   final String? email;
+  final List<String> features;
 }
 
 /// Orders, kharcha, reports and staff. Status changes, reports and staff go through server functions.
@@ -127,9 +138,23 @@ class OpsRepo {
 
   static Future<List<StaffRow>> users() async {
     final r = await _db.rpc('list_users') as List;
+    // The owner can read every profile, so permissions come from there.
+    final fm = <String, List<String>>{};
+    try {
+      final f = await _db.from('profiles').select('id,features');
+      for (final m in f) {
+        fm[m['id'] as String] = [for (final x in (m['features'] as List? ?? const [])) '$x'];
+      }
+    } catch (_) {}
     return [
       for (final m in r)
-        StaffRow(id: m['id'] as String, name: m['name'] as String?, role: m['role'] as String, email: m['email'] as String?)
+        StaffRow(
+          id: m['id'] as String,
+          name: m['name'] as String?,
+          role: m['role'] as String,
+          email: m['email'] as String?,
+          features: fm[m['id'] as String] ?? const [],
+        )
     ];
   }
 
@@ -139,5 +164,25 @@ class OpsRepo {
 
   static Future<void> removeStaff(String id) async {
     await _db.rpc('remove_staff', params: {'p_user': id});
+  }
+
+  static Future<void> setStaffFeatures(String id, List<String> features) async {
+    await _db.rpc('staff_features', params: {'p_user': id, 'p_features': features});
+  }
+
+  /// Supplier purchase bill: adds stock and updates purchase price on the server.
+  static Future<void> receiveInvoice({
+    required String supplier,
+    required String invoice,
+    required DateTime day,
+    required List<Map<String, dynamic>> items,
+  }) async {
+    await _db.rpc('receive_invoice', params: {
+      'p_supplier': supplier.trim(),
+      'p_invoice': invoice.trim(),
+      'p_day': ymd(day),
+      'p_items': items,
+      'p_confirm': true,
+    });
   }
 }
