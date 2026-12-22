@@ -22,6 +22,7 @@ const labels = <String, Labels>{
   'backup': ('Shop backup', 'दुकान का बैकअप', 'દુકાનનો બેકઅપ'),
   'sync': ('Pending sync', 'सिंक बाकी है', 'સિંક બાકી છે'),
   'summary': ("Yesterday’s sales", 'कल की बिक्री', 'ગઈ કાલનું વેચાણ'),
+  'sale': ('Payment at checkout', 'बिल का भुगतान मिला', 'બિલની ચુકવણી મળી'),
   'stock': ('Stock added', 'स्टॉक जोड़ा गया', 'સ્ટોક ઉમેરાયો'),
 };
 const modules = {
@@ -29,6 +30,7 @@ const modules = {
   'stock': 'stock',
   'orders': 'orders',
   'payment': 'credit',
+  'sale': 'billing',
   'due': 'credit',
   'summary': 'reports',
 };
@@ -46,6 +48,7 @@ String alertBody(String id, Map data, String lang) {
   final n = data[id];
   String tr(Labels words) => local(lang, words);
   switch (id) {
+    case 'sale':
     case 'payment':
     case 'summary':
       return '₹${(n as num).toStringAsFixed(2)}';
@@ -53,7 +56,9 @@ String alertBody(String id, Map data, String lang) {
     case 'low':
       return tr(('Products: $n', 'उत्पाद: $n', 'ઉત્પાદનો: $n'));
     case 'orders':
-      return tr(('Orders: $n', 'ऑर्डर: $n', 'ઓર્ડર: $n'));
+      final count = tr(('Orders: $n', 'ऑर्डर: $n', 'ઓર્ડર: $n'));
+      final total = data['orderTotal'];
+      return total is num ? '$count · ₹${total.toStringAsFixed(2)}' : count;
     case 'due':
       return tr(('Customers: $n', 'ग्राहक: $n', 'ગ્રાહકો: $n'));
     case 'approval':
@@ -86,7 +91,7 @@ String alertBody(String id, Map data, String lang) {
 // after a change, or on a new shop day for reminders.
 Set<String> changes(Map old, Map data) {
   final out = <String>{};
-  for (final k in ['orders', 'stock', 'payment', 'login']) {
+  for (final k in ['orders', 'stock', 'payment', 'sale', 'login']) {
     if ((data[k] ?? 0) > 0) out.add(k);
   }
   for (final k in ['low', 'due', 'approval']) {

@@ -73,6 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
         case 'orders': case 'low': case 'stock':
           // Leave unsaved forms intact above the selected tab.
           _goTab(id=='orders'?3:2);break;
+        case 'sale': _open(const BillsScreen());break;
         case 'login': _open(const ShopSecurity());break;
         case 'approval': _open(const Approvals());break;
         case 'summary': _open(const ReportsScreen());break;

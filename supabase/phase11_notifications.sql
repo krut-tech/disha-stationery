@@ -1,5 +1,5 @@
 -- Aggregates only. No customer details, session identifiers or backup contents.
-create function public.shop_alerts(p_since timestamptz default null)
+create or replace function public.shop_alerts(p_since timestamptz default null)
 returns jsonb language plpgsql stable security definer
 set search_path=pg_catalog,pg_temp as $$
 declare
@@ -23,7 +23,11 @@ begin
        where delta>0 and created_at>cutoff and created_at<=stamp));
  end if;
  if public.allowed('orders') then
-   result:=result||jsonb_build_object('orders',(select count(*) from public.orders
+   select result||jsonb_build_object('orders',count(*),'orderTotal',coalesce(sum(total),0))
+     into result from public.orders where created_at>cutoff and created_at<=stamp;
+ end if;
+ if public.allowed('billing') then
+   result:=result||jsonb_build_object('sale',(select coalesce(sum(paid),0) from public.bills
      where created_at>cutoff and created_at<=stamp));
  end if;
  if public.allowed('credit') then

@@ -2,11 +2,11 @@ import 'package:disha_app/data/alert_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('All ten categories respect staff permissions and MFA', () {
-    expect(labels.length, 10);
+  test('All eleven categories respect staff permissions and MFA', () {
+    expect(labels.length, 11);
     expect(
       labels.keys.where((k) => visibleAlert(k, {'role': 'owner'})),
-      hasLength(10),
+      hasLength(11),
     );
     expect(
       labels.keys
@@ -50,11 +50,12 @@ void main() {
         ...state,
         'stock': 1,
         'payment': 50,
+        'sale': 100,
         'orders': 1,
         'login': 1,
         'reviewAt': 'b',
       }),
-      {'stock', 'payment', 'orders', 'login', 'approval'},
+      {'stock', 'payment', 'orders', 'sale', 'login', 'approval'},
     );
     expect(changes(last, {...state, 'day': '2026-12-23', 'late': true}), {
       'low',

@@ -27,7 +27,7 @@ declare
  bid uuid; oid bigint; report jsonb;
 begin
  assert counter_access()->>'role'='staff';
- assert shop_alerts() ? 'stock' and not (shop_alerts() ? 'approval');
+ assert shop_alerts() ? 'sale' and shop_alerts() ? 'stock' and not (shop_alerts() ? 'approval');
  update products set packet_size=6,box_size=48;
  assert (select packet_size is null from products);
  assert (select count(*) from product_reviews)=1;
@@ -95,7 +95,7 @@ do $$ begin
 end $$;
 reset role;
 update profiles set features='{}';
-do $$ begin assert not (shop_alerts() ?| array['stock','payment','orders','summary','backup','approval']); end $$;
+do $$ begin assert not (shop_alerts() ?| array['stock','payment','sale','orders','orderTotal','summary','backup','approval']); end $$;
 set local role authenticated;
 do $$ begin
  assert not allowed('stock');

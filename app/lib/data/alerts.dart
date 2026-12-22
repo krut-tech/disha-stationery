@@ -156,7 +156,9 @@ class ShopAlerts {
         if (off.contains(id) ||
             (!data.containsKey(id) && id != 'summary') ||
             (['low', 'due', 'approval'].contains(id) && data[id] == 0)) {
-          if (old.containsKey(id) || off.contains(id))
+          if ((old['allowed'] as List? ?? []).contains(id) &&
+                  !data.containsKey(id) ||
+              (old[id] is num && old[id] > 0))
             await plugin.cancel(number(id));
         } else if (alerts.contains(id)) {
           await show(
@@ -167,7 +169,13 @@ class ShopAlerts {
           );
         }
       }
-      await store.write(key: key, value: jsonEncode(checkpoint(data)));
+      await store.write(
+        key: key,
+        value: jsonEncode({
+          ...checkpoint(data),
+          'allowed': data.keys.where(labels.containsKey).toList(),
+        }),
+      );
     } on PostgrestException catch (e) {
       if (e.message == 'Access required') await clear();
     } catch (_) {
