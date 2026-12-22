@@ -30,6 +30,16 @@ void main() {
         mode: FileMode.append,
       );
     }
+    // Keep the Flutter default when it advances past API 37.
+    final source = file.readAsStringSync();
+    final sdk = RegExp(r'^(\s*)compileSdk(?:Version)?\s*(?:=\s*)?(flutter\.compileSdkVersion|[0-9]+)\s*$', multiLine: true);
+    final adjusted = source.replaceFirstMapped(sdk, (m) {
+      final value = m[2]!;
+      if ((int.tryParse(value) ?? 0) >= 37) return m[0]!;
+      final target = value.startsWith('flutter.') ? 'Math.max(flutter.compileSdkVersion, 37)' : '37';
+      return '${m[1]}compileSdk = $target';
+    });
+    if (source != adjusted) file.writeAsStringSync(adjusted);
     if (!file.readAsStringSync().contains('desugar_jdk_libs')) {
       final flag = suffix.isEmpty ? 'coreLibraryDesugaringEnabled' : 'isCoreLibraryDesugaringEnabled';
       file.writeAsStringSync(
