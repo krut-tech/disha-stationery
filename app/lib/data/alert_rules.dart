@@ -1,0 +1,120 @@
+typedef Labels = (String, String, String);
+String local(String lang, Labels labels) => lang == 'gu'
+    ? labels.$3
+    : lang == 'hi'
+    ? labels.$2
+    : labels.$1;
+const labels = <String, Labels>{
+  'low': ('Low stock', 'कम स्टॉक', 'ઓછો સ્ટોક'),
+  'orders': ('New orders', 'नए ऑर्डर', 'નવા ઓર્ડર'),
+  'payment': ('Credit payment received', 'उधार की रकम मिली', 'ઉધારની રકમ મળી'),
+  'due': (
+    'Credit due today or overdue',
+    'आज तक का बकाया',
+    'આજ સુધીની બાકી રકમ',
+  ),
+  'login': (
+    'New sign-in to your account',
+    'आपके खाते में नया लॉगिन',
+    'તમારા ખાતામાં નવું લૉગિન',
+  ),
+  'approval': ('Pending approvals', 'मंज़ूरी बाकी है', 'મંજૂરી બાકી છે'),
+  'backup': ('Shop backup', 'दुकान का बैकअप', 'દુકાનનો બેકઅપ'),
+  'sync': ('Pending sync', 'सिंक बाकी है', 'સિંક બાકી છે'),
+  'summary': ("Yesterday’s sales", 'कल की बिक्री', 'ગઈ કાલનું વેચાણ'),
+  'stock': ('Stock added', 'स्टॉक जोड़ा गया', 'સ્ટોક ઉમેરાયો'),
+};
+const modules = {
+  'low': 'stock',
+  'stock': 'stock',
+  'orders': 'orders',
+  'payment': 'credit',
+  'due': 'credit',
+  'summary': 'reports',
+};
+bool visibleAlert(String id, Map profile) {
+  if (!labels.containsKey(id) || profile['challenge'] != null) return false;
+  if (profile['role'] == 'owner') return true;
+  return profile['role'] == 'staff' &&
+      (id == 'login' ||
+          id == 'sync' ||
+          (modules.containsKey(id) &&
+              (profile['features'] as List? ?? []).contains(modules[id])));
+}
+
+String alertBody(String id, Map data, String lang) {
+  final n = data[id];
+  String tr(Labels words) => local(lang, words);
+  switch (id) {
+    case 'payment':
+    case 'summary':
+      return '₹${(n as num).toStringAsFixed(2)}';
+    case 'stock':
+    case 'low':
+      return tr(('Products: $n', 'उत्पाद: $n', 'ઉત્પાદનો: $n'));
+    case 'orders':
+      return tr(('Orders: $n', 'ऑर्डर: $n', 'ઓર્ડર: $n'));
+    case 'due':
+      return tr(('Customers: $n', 'ग्राहक: $n', 'ગ્રાહકો: $n'));
+    case 'approval':
+      return tr(('Requests: $n', 'अनुरोध: $n', 'વિનંતીઓ: $n'));
+    case 'backup':
+      return data['late'] == true
+          ? tr((
+              'Backup overdue. Check recovery.',
+              'बैकअप में देरी है। जाँच करें।',
+              'બેકઅપ મોડું છે. તપાસો.',
+            ))
+          : tr(('Snapshot saved', 'बैकअप सहेजा गया', 'બેકઅપ સાચવ્યું')) +
+                ' · $n';
+    case 'login':
+      return tr((
+        'Check your active sessions',
+        'अपने सक्रिय सत्र जाँचें',
+        'તમારા સક્રિય સત્રો તપાસો',
+      ));
+    default:
+      return tr((
+        'Open Sync to review',
+        'सिंक की स्थिति जाँचें',
+        'સિંકની સ્થિતિ તપાસો',
+      ));
+  }
+}
+
+// Events are deltas since the last successful fetch. State alerts repeat only
+// after a change, or on a new shop day for reminders.
+Set<String> changes(Map old, Map data) {
+  final out = <String>{};
+  for (final k in ['orders', 'stock', 'payment', 'login']) {
+    if ((data[k] ?? 0) > 0) out.add(k);
+  }
+  for (final k in ['low', 'due', 'approval']) {
+    if ((data[k] ?? 0) > 0 &&
+        (old[k] != data[k] ||
+            old['day'] != data['day'] ||
+            (k == 'approval' && old['reviewAt'] != data['reviewAt'])))
+      out.add(k);
+  }
+  if (data.containsKey('backup') &&
+      (data['backup'] != old['backup'] || data['late'] != old['late']))
+    out.add('backup');
+  if (data.containsKey('summary') && old['summaryDay'] != data['day'])
+    out.add('summary');
+  return out;
+}
+
+Map<String, dynamic> checkpoint(Map data) => {
+  for (final k in [
+    'asOf',
+    'day',
+    'low',
+    'due',
+    'approval',
+    'reviewAt',
+    'backup',
+    'late',
+  ])
+    if (data.containsKey(k)) k: data[k],
+  if (data.containsKey('summary')) 'summaryDay': data['day'],
+};

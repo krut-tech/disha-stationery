@@ -1,3 +1,4 @@
+import 'alerts.dart';
 import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -16,7 +17,8 @@ void counterWorker(){
         authOptions:const FlutterAuthClientOptions(autoRefreshToken:false,detectSessionInUri:false));
       final session=Supabase.instance.client.auth.currentSession;
       if(session==null||session.isExpired)return true;
-      await BillQueue.sync();
+      final result=await BillQueue.sync();
+      await ShopAlerts.poll(pending:result?.startsWith('Pending'));
       return true;
     }catch(_){return false;}
   });

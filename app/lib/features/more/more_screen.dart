@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+import 'notification_settings.dart';
 import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import 'approvals.dart';
@@ -115,6 +117,7 @@ class MoreScreen extends StatelessWidget {
         _tile(context, Icons.shopping_cart_outlined, 'Orders', () => onGoTab(3)),
       ]),
       _group('SETTINGS', [
+        if(Platform.isAndroid) _tile(context, Icons.notifications_outlined,notificationTitle,()=>_push(context,const NotificationSettings())),
         _tile(context, Icons.fact_check_outlined,'Approvals',()=>_push(context,const Approvals())),
         _tile(context, Icons.timeline_outlined, 'Activity', () => _push(context,const ShopOperations(activity:true))),
         _tile(context, Icons.storefront_outlined, 'Shop info', () => _push(context, const ShopProfileScreen())),

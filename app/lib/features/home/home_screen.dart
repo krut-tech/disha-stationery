@@ -1,3 +1,7 @@
+import '../../data/alerts.dart';
+import '../../data/alert_rules.dart';
+import '../more/approvals.dart';
+import '../more/notification_settings.dart';
 import '../../core/outline_icon.dart';
 import 'package:flutter/services.dart';
 import '../../core/language.dart';
@@ -49,15 +53,44 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    ShopAlerts.tap.removeListener(_alertTap);
     _retry?.cancel();
     _life.dispose();
     super.dispose();
   }
 
-  Future<void> _sync() async {
+  void _alertTap() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _loading || _profile == null || _profile!['challenge'] != null) return;
+      final payload = ShopAlerts.tap.value;
+      if (payload == null) return;
+      ShopAlerts.tap.value = null;
+      final parts = payload.split('/');
+      if(parts.length != 2 || parts.first != ShopAlerts.user) return;
+      final id=parts.last;
+      if(id!='test'&&!visibleAlert(id,_profile!))return;
+      switch(id) {
+        case 'orders': case 'low': case 'stock':
+          // Leave unsaved forms intact above the selected tab.
+          _goTab(id=='orders'?3:2);break;
+        case 'login': _open(const ShopSecurity());break;
+        case 'approval': _open(const Approvals());break;
+        case 'summary': _open(const ReportsScreen());break;
+        case 'payment': case 'due': _open(UdharScreen(dueOnly:id=='due'));break;
+        case 'sync': _open(const SyncScreen());break;
+        default: _open(const NotificationSettings());
+      }
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
+  Future<void> _sync({bool ask=false}) async {
     if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) unawaited(_changes.check());
     try {
       final result = await BillQueue.sync();
+      if(mounted && WidgetsBinding.instance.lifecycleState==AppLifecycleState.resumed){
+        unawaited(ShopAlerts.poll(ask:ask,pending:result?.startsWith('Pending')));
+      }
       if (mounted && result != null) setState(() => _pending = result.startsWith("Pending"));
       if (mounted && result != null && result.contains('synced') && _tab == 0) {
         setState(() => _dashVer++);
@@ -82,6 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    ShopAlerts.tap.addListener(_alertTap);
     _life = AppLifecycleListener(onResume: _resume);
     _loadProfile();
   }
@@ -98,7 +132,8 @@ class _HomeScreenState extends State<HomeScreen> {
         _profile = p;
         _retry?.cancel();
         if (p != null && p['challenge'] == null) {
-          _sync();
+          _alertTap();
+          _sync(ask:true);
           _retry = Timer.periodic(const Duration(seconds: 30), (_) => _sync());
         }
         _loading = false;

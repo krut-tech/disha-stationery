@@ -1,3 +1,4 @@
+import 'data/alerts.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -83,6 +84,7 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
     }
     if (!has) {
       Navigator.of(context).popUntil((route)=>route.isFirst);
+      unawaited(ShopAlerts.clear());
       Repo.clearCatalog();
       await PinStore.clearAll();
       _pinOn = false;
