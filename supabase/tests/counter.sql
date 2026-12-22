@@ -11,7 +11,7 @@ create schema disha_recovery;
 create table disha_recovery.snapshots(day date primary key);
 insert into disha_recovery.snapshots values((now() at time zone 'Asia/Kolkata')::date);
 \i supabase/phase11_notifications.sql
-do $ begin assert not has_function_privilege('anon','public.shop_alerts(timestamptz)','execute'); end $;
+do $$ begin assert not has_function_privilege('anon','public.shop_alerts(timestamptz)','execute'); end $$;
 insert into auth.users(id,email,email_confirmed_at,phone,phone_confirmed_at)
 values('00000000-0000-0000-0000-000000000001','test@example.invalid',now(),'001',now());
 insert into auth.sessions(id,user_id) select '00000000-0000-0000-0000-000000000002',id from auth.users;
@@ -95,7 +95,7 @@ do $$ begin
 end $$;
 reset role;
 update profiles set features='{}';
-do $ begin assert not (shop_alerts() ?| array['stock','payment','orders','summary','backup','approval']); end $;
+do $$ begin assert not (shop_alerts() ?| array['stock','payment','orders','summary','backup','approval']); end $$;
 set local role authenticated;
 do $$ begin
  assert not allowed('stock');
