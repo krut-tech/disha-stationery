@@ -30,12 +30,27 @@ void main() {
         mode: FileMode.append,
       );
     }
+    if (!file.readAsStringSync().contains('desugar_jdk_libs')) {
+      final flag = suffix.isEmpty ? 'coreLibraryDesugaringEnabled' : 'isCoreLibraryDesugaringEnabled';
+      file.writeAsStringSync(
+        '\nandroid { compileOptions { $flag = true } }\n'
+        'dependencies { coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5") }\n',
+        mode: FileMode.append,
+      );
+    }
     break;
   }
+  final draw = Directory('${res.path}/drawable')..createSync(recursive:true);
+  File('${draw.path}/ic_shop_alert.xml').writeAsStringSync('''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M3,3h18l2,7h-2v11H3V10H1z M5,11v8h6v-8z M14,11v5h5v-5z"/>
+</vector>''');
+  final raw = Directory('${res.path}/raw')..createSync(recursive:true);
+  File('${raw.path}/disha_keep.xml').writeAsStringSync(
+    '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_shop_alert" />');
   final manifest=File('android/app/src/main/AndroidManifest.xml');
   if(manifest.existsSync()){
     var xml = manifest.readAsStringSync();
-    for (final permission in ['USE_BIOMETRIC', 'INTERNET']) {
+    for (final permission in ['USE_BIOMETRIC', 'INTERNET', 'POST_NOTIFICATIONS']) {
       final name = 'android.permission.$permission';
       if (!xml.contains(name)) {
         xml = xml.replaceFirst('<application', '<uses-permission android:name="$name"/>\n    <application');

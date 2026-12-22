@@ -7,6 +7,11 @@ end $$;
 \i supabase/phase8_shop.sql
 \i supabase/phase9_store.sql
 \i supabase/phase10_receipts.sql
+create schema disha_recovery;
+create table disha_recovery.snapshots(day date primary key);
+insert into disha_recovery.snapshots values((now() at time zone 'Asia/Kolkata')::date);
+\i supabase/phase11_notifications.sql
+do $ begin assert not has_function_privilege('anon','public.shop_alerts(timestamptz)','execute'); end $;
 insert into auth.users(id,email,email_confirmed_at,phone,phone_confirmed_at)
 values('00000000-0000-0000-0000-000000000001','test@example.invalid',now(),'001',now());
 insert into auth.sessions(id,user_id) select '00000000-0000-0000-0000-000000000002',id from auth.users;
@@ -22,6 +27,7 @@ declare
  bid uuid; oid bigint; report jsonb;
 begin
  assert counter_access()->>'role'='staff';
+ assert shop_alerts() ? 'stock' and not (shop_alerts() ? 'approval');
  update products set packet_size=6,box_size=48;
  assert (select packet_size is null from products);
  assert (select count(*) from product_reviews)=1;
@@ -89,6 +95,7 @@ do $$ begin
 end $$;
 reset role;
 update profiles set features='{}';
+do $ begin assert not (shop_alerts() ?| array['stock','payment','orders','summary','backup','approval']); end $;
 set local role authenticated;
 do $$ begin
  assert not allowed('stock');
@@ -157,11 +164,15 @@ begin
   raise exception using errcode='XX000',message='stale receipt';
  exception when sqlstate 'P0001' then assert sqlerrm like 'Stock, cost%'; end;
  assert (select count(*) from purchase_receipts)=2;
+ assert shop_alerts() ? 'approval' and shop_alerts()->>'backup' is not null;
+ assert (shop_alerts(now()-interval '1 hour')->>'stock')::int>0;
 end $$;
 reset role;
 insert into auth.mfa_factors(id,user_id,status,factor_type) select gen_random_uuid(),id,'verified','totp' from auth.users;
 do $$ begin
  assert not is_staff();
+ begin perform shop_alerts(); raise exception using errcode='XX000', message='MFA required';
+ exception when sqlstate 'P0001' then assert sqlerrm='Access required'; end;
  assert counter_access() ? 'challenge';
 end $$;
 rollback;
