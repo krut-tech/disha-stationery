@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'models.dart';
+import 'offline.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
 
@@ -15,16 +16,23 @@ class Repo {
   static Future<Map<String, dynamic>?> myProfile() async {
     final uid = _db.auth.currentUser?.id;
     if (uid == null) return null;
-    return await _db.from('profiles').select().eq('id', uid).maybeSingle();
+    return LocalCache.withCache<Map<String, dynamic>?>(
+      'profile_$uid',
+      () async => await _db.from('profiles').select().eq('id', uid).maybeSingle(),
+      (raw) => raw is Map ? Map<String, dynamic>.from(raw) : null,
+    );
   }
 
   static Future<void> claimOwner(String? name) async {
     await _db.rpc('claim_first_owner', params: {'p_name': name});
   }
 
-  static Future<List<Category>> categories() async {
-    final r = await _db.from('categories').select().order('name');
-    return r.map(Category.fromMap).toList();
+  static Future<List<Category>> categories() {
+    return LocalCache.withCache<List<Category>>(
+      'categories',
+      () async => await _db.from('categories').select().order('name'),
+      (raw) => [for (final m in (raw as List)) Category.fromMap(Map<String, dynamic>.from(m as Map))],
+    );
   }
 
   static Future<void> addCategory(String name) async {
@@ -43,9 +51,12 @@ class Repo {
     await _db.from('categories').delete().eq('id', id);
   }
 
-  static Future<List<Product>> products() async {
-    final r = await _db.from('products').select().order('name');
-    return r.map(Product.fromMap).toList();
+  static Future<List<Product>> products() {
+    return LocalCache.withCache<List<Product>>(
+      'products',
+      () async => await _db.from('products').select().order('name'),
+      (raw) => [for (final m in (raw as List)) Product.fromMap(Map<String, dynamic>.from(m as Map))],
+    );
   }
 
   static Future<void> saveProduct(Map<String, dynamic> data, {String? id}) async {
