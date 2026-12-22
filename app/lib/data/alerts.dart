@@ -24,7 +24,7 @@ class ShopAlerts {
   static Future<void> setup() => _ready ??= _start();
   static Future<void> _start() async {
     await plugin.initialize(
-      const InitializationSettings(
+      settings: const InitializationSettings(
         android: AndroidInitializationSettings('ic_shop_alert'),
       ),
       onDidReceiveNotificationResponse: (r) => tap.value = r.payload,
@@ -57,7 +57,7 @@ class ShopAlerts {
       off.add(id);
     }
     await store.write(key: 'alerts_off_$uid', value: off.join(','));
-    if (!enabled) await plugin.cancel(number(id));
+    if (!enabled) await plugin.cancel(id: number(id));
   }
 
   static Future<void> show(
@@ -68,10 +68,10 @@ class ShopAlerts {
   ) async {
     if (user != uid) return;
     await plugin.show(
-      number(id),
-      title,
-      body,
-      NotificationDetails(
+      id: number(id),
+      title: title,
+      body: body,
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           'disha_$id',
           local('en', labels[id]!),
@@ -94,10 +94,14 @@ class ShopAlerts {
     if (uid == null) return;
     final lang = await store.read(key: 'language') ?? 'en';
     await plugin.show(
-      8199,
-      'Disha Stationery',
-      local(lang, ('Test notification', 'परीक्षण सूचना', 'પરીક્ષણ સૂચના')),
-      const NotificationDetails(
+      id: 8199,
+      title: 'Disha Stationery',
+      body: local(lang, (
+        'Test notification',
+        'परीक्षण सूचना',
+        'પરીક્ષણ સૂચના',
+      )),
+      notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           'disha_test',
           'Test',
@@ -136,7 +140,7 @@ class ShopAlerts {
           );
           await store.write(key: key, value: '1');
         } else if (!pending && await store.read(key: key) == '1') {
-          await plugin.cancel(number('sync'));
+          await plugin.cancel(id: number('sync'));
           await store.delete(key: key);
         }
       }
@@ -159,7 +163,7 @@ class ShopAlerts {
           if ((old['allowed'] as List? ?? []).contains(id) &&
                   !data.containsKey(id) ||
               (old[id] is num && old[id] > 0))
-            await plugin.cancel(number(id));
+            await plugin.cancel(id: number(id));
         } else if (alerts.contains(id)) {
           await show(
             id,
