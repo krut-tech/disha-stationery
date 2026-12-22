@@ -21,6 +21,8 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
   int _dashVer = 0;
+  // A tab loads its data only when it is opened the first time (faster start).
+  final Set<int> _seen = {0};
   Map<String, dynamic>? _profile;
   bool _loading = true;
   String? _err;
@@ -73,6 +75,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // Visiting Home again reloads the dashboard numbers (new key = fresh load).
   void _goTab(int i) => setState(() {
         if (i == 0 && _tab != 0) _dashVer++;
+        _seen.add(i);
         _tab = i;
       });
 
@@ -81,12 +84,15 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _pages() {
+    final builders = <Widget Function()>[
+      () => DashboardScreen(key: ValueKey(_dashVer), onGoTab: _goTab),
+      () => const BillingScreen(),
+      () => const StockScreen(),
+      () => const OrdersScreen(),
+      () => MoreScreen(onGoTab: _goTab, onPinChanged: widget.onPinChanged),
+    ];
     return IndexedStack(index: _tab, children: [
-      DashboardScreen(key: ValueKey(_dashVer), onGoTab: _goTab),
-      const BillingScreen(),
-      const StockScreen(),
-      const OrdersScreen(),
-      MoreScreen(onGoTab: _goTab, onPinChanged: widget.onPinChanged),
+      for (var i = 0; i < builders.length; i++) _seen.contains(i) ? builders[i]() : const SizedBox.shrink(),
     ]);
   }
 

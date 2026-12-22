@@ -3,6 +3,7 @@ import '../../core/theme.dart';
 import '../billing/bills_screen.dart';
 import '../expenses/expenses_screen.dart';
 import '../home/settings_screen.dart';
+import '../purchase/purchase_screen.dart';
 import '../reports/reports_screen.dart';
 import '../stock/categories_screen.dart';
 import '../udhar/udhar_screen.dart';
@@ -77,12 +78,11 @@ class MoreScreen extends StatelessWidget {
         _tile(context, Icons.history, 'Bills', () => _push(context, const BillsScreen())),
         _tile(context, Icons.menu_book_outlined, 'Udhar khata', () => _push(context, const UdharScreen(dueOnly: false))),
         _tile(context, Icons.currency_rupee, 'Payment lo', () => _push(context, const UdharScreen())),
-        _tile(context, Icons.point_of_sale, 'Counter order', null),
       ]),
       _group('STOCK AUR KHARIDI', [
         _tile(context, Icons.inventory_2_outlined, 'Stock', () => onGoTab(2)),
         _tile(context, Icons.sell_outlined, 'Category', () => _push(context, const CategoriesScreen())),
-        _tile(context, Icons.local_shipping_outlined, 'Suppliers', null),
+        _tile(context, Icons.local_shipping_outlined, 'Kharidi', () => _push(context, const PurchaseScreen())),
         _tile(context, Icons.document_scanner_outlined, 'Scan bill', null),
       ]),
       _group('REPORT AUR HISAB', [
