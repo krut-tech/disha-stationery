@@ -1,8 +1,17 @@
+import 'dart:math';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'bill_models.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
+
+/// One-time id per bill attempt, so a double tap or retry never makes two bills.
+String _requestId() {
+  final r = Random.secure();
+  final b = List<int>.generate(16, (_) => r.nextInt(256));
+  return b.map((e) => e.toRadixString(16).padLeft(2, '0')).join();
+}
 
 /// Billing + udhar calls. Bills and payments are written only through server functions.
 class BillRepo {
@@ -38,6 +47,7 @@ class BillRepo {
     return Customer.fromMap(r);
   }
 
+  /// Saves the bill in one server call (rate type, walk-in name and request id included).
   static Future<String> createBill({
     String? customerId,
     required bool isGst,
@@ -47,7 +57,7 @@ class BillRepo {
     String priceType = 'retail',
     String? walkInName,
   }) async {
-    final r = await _db.rpc('create_bill', params: {
+    final r = await _db.rpc('checkout_v2', params: {
       'p_customer': customerId,
       'p_is_gst': isGst,
       'p_items': [
@@ -55,18 +65,13 @@ class BillRepo {
       ],
       'p_paid': paid,
       'p_mode': mode,
+      'p_type': priceType,
+      'p_name': (walkInName ?? '').trim(),
+      'p_request': _requestId(),
+      'p_upi': 0,
+      'p_discount': 0,
     });
-    final id = r as String;
-    // Only labels on the bill (retail/wholesale, walk-in name); the bill itself is already saved.
-    try {
-      await _db.rpc('set_bill_price_type', params: {'p_bill': id, 'p_type': priceType});
-    } catch (_) {}
-    if (customerId == null && walkInName != null && walkInName.trim().isNotEmpty) {
-      try {
-        await _db.rpc('set_bill_walkin_name', params: {'p_bill': id, 'p_name': walkInName.trim()});
-      } catch (_) {}
-    }
-    return id;
+    return r as String;
   }
 
   static Future<String> priceType(String billId) async {
