@@ -12,6 +12,7 @@ create table disha_recovery.snapshots(day date primary key, payload jsonb);
 insert into disha_recovery.snapshots(day) values((now() at time zone 'Asia/Kolkata')::date);
 \i supabase/phase11_notifications.sql
 \i supabase/phase12_counter.sql
+\i supabase/phase13_daily.sql
 do $$ begin assert not has_function_privilege('anon','public.shop_alerts(timestamptz)','execute'); end $$;
 insert into auth.users(id,email,email_confirmed_at,phone,phone_confirmed_at)
 values('00000000-0000-0000-0000-000000000001','test@example.invalid',now(),'001',now());
@@ -28,6 +29,8 @@ declare
  bid uuid; oid bigint; report jsonb;
 begin
  assert counter_access()->>'role'='staff';
+ begin perform drawer_summary(); raise exception using errcode='XX000',message='Owner check missing';
+ exception when sqlstate 'P0001' then assert sqlerrm='Owner required';end;
  assert shop_alerts() ? 'sale' and shop_alerts() ? 'stock' and not (shop_alerts() ? 'approval');
  update products set packet_size=6,box_size=48;
  assert (select packet_size is null from products);
@@ -172,6 +175,8 @@ select receive_invoice('Test store','NEW-1',current_date,'[{"name":"Blue Pen","b
 do $$ begin
  assert exists(select from shop_entries e join products p on p.id=e.product where p.barcode='8901234567890' and p.stock=120 and e.line_total=1000);
 end $$;
+select record_drawer(drawer_summary(),100,200,0,0,'Test count');
+do $$ begin assert jsonb_array_length(shelf_review())>0;assert (select count(*) from cash_counts)=1;end $$;
 reset role;
 delete from disha_recovery.snapshots;
 select disha_recovery.capture_shop();

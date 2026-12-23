@@ -168,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
       const BillingScreen(),
       const StockScreen(),
       const OrdersScreen(),
-      MoreScreen(onGoTab: _goTab, onPinChanged: widget.onPinChanged),
+      MoreScreen(owner:_profile?['role']=='owner',stock:_can('stock'),onGoTab: _goTab, onPinChanged: widget.onPinChanged),
     ];
     return IndexedStack(index: _tab, children: [
       for (var i = 0; i < pages.length; i++)

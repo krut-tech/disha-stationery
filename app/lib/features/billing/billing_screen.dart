@@ -15,6 +15,8 @@ import '../../data/models.dart';
 import '../../data/repo.dart';
 import '../udhar/customer_picker.dart';
 import 'bill_draft.dart';
+import 'bill_preview_screen.dart';
+import '../stock/product_form_screen.dart';
 import 'bill_review_screen.dart';
 
 const _orange = Color(0xFFFF7A1A);
@@ -167,6 +169,41 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
       return;
     }
     _onSearchSubmit(code);
+  }
+
+  Future<void> _quick(String action)async{
+    try{
+      if(action=='last'){
+        final bills=await BillRepo.recentBills();
+        if(!mounted)return;
+        if(bills.isEmpty){_msg(tr('No matches'));return;}
+        await Navigator.push(context,MaterialPageRoute(builder:(_)=>BillPreviewScreen(billId:bills.first.id)));
+        return;
+      }
+      if(action=='new'){
+        final saved=await Navigator.push<bool>(context,MaterialPageRoute(builder:(_)=>ProductFormScreen(categories:_cats)));
+        if(saved==true&&mounted){Repo.clearCatalog();await _load();}
+        return;
+      }
+      final price=int.tryParse(action);
+      final Map<String,int> sold={};
+      if(price==null){
+        final rows=await BillRepo.topItems();
+        if(!mounted)return;
+        for(final row in rows){sold[row['id']]=row['units'];}
+      }
+      final matches=_prods.where((p)=>p.stock>0&&(_d.gst||p.gstRate==0)&&
+        (price==null?sold.containsKey(p.id):_d.rateFor(p)==price)).toList()
+        ..sort((a,b)=>(sold[b.id]??0).compareTo(sold[a.id]??0));
+      if(matches.isEmpty){_msg(tr('No matches'));return;}
+      final selected=await showModalBottomSheet<Product>(context:context,showDragHandle:true,
+        builder:(ctx)=>SafeArea(child:ListView.builder(shrinkWrap:true,itemCount:matches.length,itemBuilder:(_,i){
+          final p=matches[i];
+          return ListTile(title:Text(p.name),subtitle:Text('${p.stock} ${p.unit}'),
+            trailing:Text(money(_d.rateFor(p))),onTap:()=>Navigator.pop(ctx,p));
+        })));
+      if(selected!=null&&mounted)_msg(_d.add(selected));
+    }catch(e){if(mounted)_msg(errText(e));}
   }
 
   Future<void> _pickCustomer() async {
@@ -463,6 +500,13 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
             ),
           ),
           const SizedBox(width: 8),
+          PopupMenuButton<String>(tooltip:tr('Quick sale'),icon:const Icon(Icons.bolt_outlined),
+            onSelected:_quick,itemBuilder:(_)=>[
+              for(final price in [5,10,20,50])PopupMenuItem(value:'$price',child:Text('₹$price · ${tr("Select product")}')),
+              PopupMenuItem(value:'fast',child:Text(tr('Fast sellers'))),
+              PopupMenuItem(value:'last',child:Text(tr('Last bill / reprint'))),
+              PopupMenuItem(value:'new',child:Text(tr('Naya product'))),
+            ]),
           FloatingActionButton.small(
             heroTag:null,tooltip:tr('Scan barcode'),onPressed:_scan,backgroundColor:kBlue,
             foregroundColor:Colors.white,child:const OutlineIcon(Icons.qr_code_scanner)),

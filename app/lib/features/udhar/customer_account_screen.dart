@@ -1,6 +1,7 @@
 import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import '../../data/shop_sync.dart';
+import '../../data/bill_queue.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
@@ -111,7 +112,14 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
   Future<void> _receive(Customer c) async {
     if(collecting)return;
     setState(()=>collecting=true);
-    try{await _collect(c);}finally{if(mounted)setState(()=>collecting=false);}
+    try{
+      final pending=await BillQueue.pending();
+      if(!mounted)return;
+      if(pending.values.any((p)=>(p['p_kind']=='payment'&&p['p_body']['customer']==c.id)||p['p_customer']==c.id)){
+        _msg(tr('Finish sync first'));return;
+      }
+      await _collect(c);
+    }catch(e){if(mounted)_msg(errText(e));}finally{if(mounted)setState(()=>collecting=false);}
   }
   Future<void> _collect(Customer c) async {
     final amount = TextEditingController(text: c.balance.toStringAsFixed(c.balance % 1 == 0 ? 0 : 2));
@@ -155,6 +163,17 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
       return;
     }
     try {
+      final rows=(await _f).$2;
+      if(!mounted)return;
+      final prior=rows.reversed.where((r)=>r.kind=='payment'&&r.amount==amt&&r.mode==mode&&
+        (DateTime.now().difference(r.createdAt).inMinutes<10||note.isNotEmpty&&r.reference==note)).firstOrNull;
+      if(prior!=null){
+        final repeat=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+          title:Text(tr('Similar payment found')),content:Text('${c.name} · ${money(amt)} · $mode\n${fmtDateTime(prior.createdAt)}'),
+          actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Cancel'))),
+            FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(tr('Separate payment')))]));
+        if(!mounted||repeat!=true)return;
+      }
       final left = await BillRepo.receivePayment(c, amt, mode, note.isEmpty ? null : note);
       if (!mounted) return;
       if (left == null) {

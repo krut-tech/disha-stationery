@@ -77,6 +77,9 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
       _msg(tr('Select a customer for credit'));
       return;
     }
+    if(d.cust!=null&&d.due>0&&d.cust!.creditLimit>0&&r2(d.cust!.balance+d.due)>d.cust!.creditLimit){
+      _msg(tr('Credit limit exceeded'));return;
+    }
     setState(() => _saving = true);
     try {
       d.submitting=true;
@@ -239,6 +242,9 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                 if (d.gst) Text(tr('Prices include GST. CGST and SGST appear separately on the bill.'), style: TextStyle(fontSize: 12, color: Color(0xFF6B7688))),
                 TextButton.icon(onPressed:()=>_discount(),icon:const Icon(Icons.percent),
                   label:Text('Bill ${d.percent}%  ·  Total saved ${money(d.discount)}')),
+                if(d.cust!=null&&d.cust!.creditLimit>0)
+                  Text('${tr("Credit limit")} · ${money(r2(d.cust!.balance+d.due))} / ${money(d.cust!.creditLimit)}',
+                    style:TextStyle(color:r2(d.cust!.balance+d.due)>d.cust!.creditLimit?kRed:null)),
                 _section(tr('PAYMENT')),
                 SegmentedButton<bool>(
                   segments: [
@@ -266,7 +272,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                 const SizedBox(height: 10),
                 Wrap(spacing: 8, children: [
                   for (final m in const ['cash', 'upi', 'card', 'bank','split'])
-                    ChoiceChip(label: Text(m.toUpperCase()), selected: d.mode == m, onSelected: (_) => d.setMode(m)),
+                    ChoiceChip(label: Text(m.toUpperCase()), selected: d.mode == m, onSelected: (_) {tender=null; d.setMode(m);}),
                 ]),
                 if(d.mode=='cash' && d.paid>0) TextField(
                   keyboardType:const TextInputType.numberWithOptions(decimal:true),

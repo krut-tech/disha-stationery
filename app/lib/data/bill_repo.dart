@@ -9,6 +9,8 @@ SupabaseClient get _db => Supabase.instance.client;
 class BillRepo {
   BillRepo._();
 
+  static Future<List> topItems()async=>await _db.rpc('quick_items') as List;
+
   static Future<List<Customer>> customers() async {
     final result = <Customer>[];
     while (true) {

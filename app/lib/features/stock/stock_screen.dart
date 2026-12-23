@@ -112,6 +112,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
             const SizedBox(height: 14),
             SegmentedButton<String>(
               segments: [
+                ButtonSegment(value:'count',label:Text(tr('Count'))),
                 ButtonSegment(value: 'add', label: Text(tr('Stock badhao'))),
                 ButtonSegment(value: 'remove', label: Text(tr('Stock ghatao'))),
               ],
@@ -125,7 +126,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
               decoration: InputDecoration(labelText: tr('Quantity'), border: OutlineInputBorder()),
             ),
             const SizedBox(height: 12),
-            InputDecorator(
+            if(mode!='count')InputDecorator(
               decoration: InputDecoration(labelText: tr('Wajah'), border: OutlineInputBorder()),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
@@ -145,7 +146,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                   ? null
                   : () async {
                       final n = int.tryParse(qty.text.trim());
-                      if (n == null || n <= 0) {
+                      if (n == null || n < 0 || n>2147483647 || (n==0&&mode!='count')) {
                         setS(() => err = tr('Enter a valid quantity'));
                         return;
                       }
@@ -155,9 +156,20 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                       });
                       try {
                         final units=n*(p.packs[pack]??1);
-                        confirmed = await Repo.adjustStock(p, mode == 'add' ? units : -units, '$reason · $n ${pack??p.unit}');
+                        final delta=mode=='count'?units-p.stock:mode=='add'?units:-units;
+                        if(delta==0||p.stock+delta<0||p.stock+delta>2147483647){
+                          setS((){busy=false;err=tr(delta==0?'No change':'Check quantity and available stock');});return;
+                        }
+                        final ok=await showDialog<bool>(context:ctx,builder:(dialog)=>AlertDialog(
+                          title:Text(p.name),content:Text('${p.stock} → ${p.stock+delta} ${p.unit}'),
+                          actions:[TextButton(onPressed:()=>Navigator.pop(dialog),child:Text(tr('Cancel'))),
+                          FilledButton(onPressed:()=>Navigator.pop(dialog,true),child:Text(tr('Confirm')))]));
+                        if(!ctx.mounted)return;
+                        if(ok!=true){setS(()=>busy=false);return;}
+                        confirmed = await Repo.adjustStock(p,delta,'${mode=="count"?"Count correction":reason} · $n ${pack??p.unit}');
                         if (ctx.mounted) Navigator.pop(ctx, true);
                       } catch (e) {
+                        if(!ctx.mounted)return;
                         setS(() {
                           err = errText(e);
                           busy = false;

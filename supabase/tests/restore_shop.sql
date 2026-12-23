@@ -3,7 +3,7 @@ do $$
 declare snap jsonb; t text; rows_json jsonb; n bigint;
 begin
  select payload into strict snap from disha_recovery.snapshots order by day desc limit 1;
- foreach t in array array['products','categories','customers','suppliers','shop_entries','bills','bill_items','ledger','expenses','orders','order_items','stock_moves','purchase_receipts','product_reviews'] loop
+ foreach t in array array['products','categories','customers','suppliers','shop_entries','bills','bill_items','ledger','expenses','orders','order_items','stock_moves','purchase_receipts','product_reviews','cash_counts'] loop
   rows_json:=snap->(case when t='shop_entries' then 'entries' else t end);
   if rows_json is null then raise exception 'Missing %',t; end if;
   rows_json:=coalesce(nullif(rows_json,'null'::jsonb),'[]'::jsonb);

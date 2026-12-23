@@ -1,3 +1,4 @@
+import 'counter_tools.dart';
 import 'dart:io' show Platform;
 import 'notification_settings.dart';
 import '../../core/outline_icon.dart';
@@ -35,7 +36,8 @@ class ComingSoon extends StatelessWidget {
 }
 
 class MoreScreen extends StatelessWidget {
-  const MoreScreen({super.key, required this.onGoTab, required this.onPinChanged});
+  const MoreScreen({super.key, required this.onGoTab, required this.onPinChanged,this.owner=false,this.stock=false});
+  final bool owner,stock;
   final void Function(int tab) onGoTab;
   final VoidCallback onPinChanged;
 
@@ -111,6 +113,8 @@ class MoreScreen extends StatelessWidget {
         _tile(context, Icons.sell_outlined, 'Category', () => _push(context, const CategoriesScreen())),
       ]),
       _group('REPORTS & OPERATIONS', [
+        if(owner)_tile(context,Icons.point_of_sale_outlined,'Day closing',()=>_push(context,const CounterTools(drawer:true))),
+        if(stock)_tile(context,Icons.insights_outlined,'Stock planning',()=>_push(context,const CounterTools())),
         _tile(context, Icons.bar_chart, 'Reports', () => _push(context, const ReportsScreen())),
         _tile(context, Icons.percent, 'GST', () => _push(context, const ReportsScreen())),
         _tile(context, Icons.payments_outlined, 'Kharcha', () => _push(context, const ExpensesScreen())),

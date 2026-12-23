@@ -26,6 +26,7 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
   late bool _dueOnly = widget.dueOnly;
   String _q = '';
   int days=0;
+  DateTime? dueOn;
 
   void _reload() => setState(() { _f = BillRepo.customers(); });
 
@@ -42,7 +43,12 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Udhar khata'))),
+      appBar: AppBar(title: Text(tr('Udhar khata')),actions:[
+        if(dueOn!=null)TextButton(onPressed:()=>setState(()=>dueOn=null),child:Text('${fmtDate(dueOn!)} ×')),
+        IconButton(tooltip:tr('Due date'),icon:const Icon(Icons.calendar_month_outlined),onPressed:()async{
+          final date=await showDatePicker(context:context,initialDate:dueOn??DateTime.now(),firstDate:DateTime(2000),lastDate:DateTime(2100));
+          if(date!=null&&mounted)setState((){dueOn=date;days=0;});
+        })]),
       floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.person_add_alt_1), label: Text(tr('Naya customer'))),
       body: FutureBuilder<List<Customer>>(
         future: _f,
@@ -64,6 +70,7 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
           final due = all.where((c) => c.balance > 0).fold<double>(0, (s, c) => s + c.balance);
           final q = _q.trim().toLowerCase();
           final list = all.where((c) {
+            if(dueOn!=null&&(c.balance<=0||!DateUtils.isSameDay(c.dueDate,dueOn)))return false;
             if(days>0){
               final now=DateTime.now(),due=c.dueDate;
               if(due==null||c.balance<=0||DateTime(now.year,now.month,now.day).difference(DateTime(due.year,due.month,due.day)).inDays<days)return false;
@@ -108,8 +115,8 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
                 ),
                 SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
                   for(final d in [0,7,15,30,60])Padding(padding:const EdgeInsets.only(left:8),child:ChoiceChip(
-                    selected:days==d,label:Text(d==0?tr('All dates'):'$d+ ${tr("days overdue")}'),
-                    onSelected:(_)=>setState(()=>days=d))),
+                    selected:dueOn==null&&days==d,label:Text(d==0?tr('All dates'):'$d+ ${tr("days overdue")}'),
+                    onSelected:(_)=>setState((){dueOn=null;days=d;}))),
                 ])),
                 Expanded(
                   child: list.isEmpty
