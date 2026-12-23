@@ -36,8 +36,10 @@ class ComingSoon extends StatelessWidget {
 }
 
 class MoreScreen extends StatelessWidget {
-  const MoreScreen({super.key, required this.onGoTab, required this.onPinChanged,this.owner=false,this.stock=false});
+  const MoreScreen({super.key, required this.onGoTab, required this.onPinChanged,this.can,this.owner=false,this.stock=false});
   final bool owner,stock;
+  final bool Function(String)? can;
+  bool allows(String key)=>owner||can?.call(key)==true;
   final void Function(int tab) onGoTab;
   final VoidCallback onPinChanged;
 
@@ -73,7 +75,7 @@ class MoreScreen extends StatelessWidget {
     );
   }
 
-  Widget _group(String title, List<Widget> tiles) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+  Widget _group(String title, List<Widget> tiles) => tiles.isEmpty?const SizedBox.shrink():Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 18, 0, 8),
           child: Text(tr(title), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF6B7688))),
@@ -102,12 +104,12 @@ class MoreScreen extends StatelessWidget {
       const SizedBox(height:16),
       Text(tr('Workspace'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
       _group('SALES & CREDIT', [
-        _tile(context, Icons.receipt_long, 'New Bill', () => onGoTab(1)),
-        _tile(context, Icons.history, 'Bills', () => _push(context, const BillsScreen())),
-        _tile(context, Icons.menu_book_outlined, 'Udhar khata', () => _push(context, const UdharScreen(dueOnly: false))),
-        _tile(context, Icons.currency_rupee, 'Payment lo', () => _push(context, const UdharScreen())),
+        if(allows('billing')) _tile(context, Icons.receipt_long, 'New Bill', () => onGoTab(1)),
+        if(allows('billing')) _tile(context, Icons.history, 'Bills', () => _push(context, const BillsScreen())),
+        if(allows('credit')) _tile(context, Icons.menu_book_outlined, 'Udhar khata', () => _push(context, const UdharScreen(dueOnly: false))),
+        if(allows('credit')) _tile(context, Icons.currency_rupee, 'Payment lo', () => _push(context, const UdharScreen())),
       ]),
-      _group('INVENTORY', [
+      if(stock)_group('INVENTORY', [
         _tile(context, Icons.local_shipping_outlined, 'Suppliers & entries', () => _push(context,const ShopOperations())),
         _tile(context, Icons.inventory_2_outlined, 'Stock', () => onGoTab(2)),
         _tile(context, Icons.sell_outlined, 'Category', () => _push(context, const CategoriesScreen())),
@@ -115,17 +117,17 @@ class MoreScreen extends StatelessWidget {
       _group('REPORTS & OPERATIONS', [
         if(owner)_tile(context,Icons.point_of_sale_outlined,'Day closing',()=>_push(context,const CounterTools(drawer:true))),
         if(stock)_tile(context,Icons.insights_outlined,'Stock planning',()=>_push(context,const CounterTools())),
-        _tile(context, Icons.bar_chart, 'Reports', () => _push(context, const ReportsScreen())),
-        _tile(context, Icons.percent, 'GST', () => _push(context, const ReportsScreen())),
-        _tile(context, Icons.payments_outlined, 'Kharcha', () => _push(context, const ExpensesScreen())),
-        _tile(context, Icons.shopping_cart_outlined, 'Orders', () => onGoTab(3)),
+        if(allows('reports')) _tile(context, Icons.bar_chart, 'Reports', () => _push(context, const ReportsScreen())),
+        if(allows('reports')) _tile(context, Icons.percent, 'GST', () => _push(context, const ReportsScreen())),
+        if(allows('expenses')) _tile(context, Icons.payments_outlined, 'Kharcha', () => _push(context, const ExpensesScreen())),
+        if(allows('orders')) _tile(context, Icons.shopping_cart_outlined, 'Orders', () => onGoTab(3)),
       ]),
       _group('SETTINGS', [
         if(Platform.isAndroid) _tile(context, Icons.notifications_outlined,notificationTitle,()=>_push(context,const NotificationSettings())),
         _tile(context, Icons.fact_check_outlined,'Approvals',()=>_push(context,const Approvals())),
-        _tile(context, Icons.timeline_outlined, 'Activity', () => _push(context,const ShopOperations(activity:true))),
-        _tile(context, Icons.storefront_outlined, 'Shop info', () => _push(context, const ShopProfileScreen())),
-        _tile(context, Icons.group_outlined, 'Users', () => _push(context, const UsersScreen())),
+        if(owner) _tile(context, Icons.timeline_outlined, 'Activity', () => _push(context,const ShopOperations(activity:true))),
+        if(owner) _tile(context, Icons.storefront_outlined, 'Shop info', () => _push(context, const ShopProfileScreen())),
+        if(owner) _tile(context, Icons.group_outlined, 'Users', () => _push(context, const UsersScreen())),
         _tile(context, Icons.settings_outlined, 'Settings', () => _push(context, SettingsScreen(onPinChanged: onPinChanged))),
         _tile(context, Icons.cloud_sync_outlined, 'Sync', () => _push(context,const SyncScreen())),
         _tile(context, Icons.shield_outlined, 'Security', () => _push(context,const ShopSecurity())),

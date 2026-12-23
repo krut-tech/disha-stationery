@@ -25,7 +25,8 @@ const _palette = [Color(0xFF7C5CFF), Color(0xFF2E9E6B), Color(0xFF2F7DE1), Color
 
 /// New bill, step 1: pick items fast (category rail + product grid). "Review bill" opens the bill; the rest happens there.
 class BillingScreen extends StatefulWidget {
-  const BillingScreen({super.key});
+  const BillingScreen({super.key,this.canCreate=false});
+  final bool canCreate;
   @override
   State<BillingScreen> createState() => _BillingScreenState();
 }
@@ -509,7 +510,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
               for(final price in [5,10,20,50])PopupMenuItem(value:'$price',child:Text('₹$price · ${tr("Select product")}')),
               PopupMenuItem(value:'fast',child:Text(tr('Fast sellers'))),
               PopupMenuItem(value:'last',child:Text(tr('Last bill / reprint'))),
-              PopupMenuItem(value:'new',child:Text(tr('Naya product'))),
+              if(widget.canCreate) PopupMenuItem(value:'new',child:Text(tr('Naya product'))),
             ]),
           FloatingActionButton.small(
             heroTag:null,tooltip:tr('Scan barcode'),onPressed:_scan,backgroundColor:kBlue,

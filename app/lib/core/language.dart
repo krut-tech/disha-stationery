@@ -15,6 +15,12 @@ String tr(String key){
   return switch(language.value){'gu'=>entry.$3,'hi'=>entry.$2,_=>entry.$1};
 }
 const _labels=<String,(String,String,String)>{
+  'Qty':('Qty', 'मात्रा', 'જથ્થો'),
+  'Different price or GST creates a new cash invoice.':('Different price or GST creates a new cash invoice.', 'भाव या जीएसटी अलग होने पर नया नकद बिल बनेगा।', 'ભાવ કે જીએસટી અલગ હશે તો નવું રોકડ બિલ બનશે.'),
+  'Collect cash':('Collect cash', 'नकद लें', 'રોકડ લો'),
+  'New cash invoice':('New cash invoice', 'नया नकद बिल', 'નવું રોકડ બિલ'),
+  'Return against credit first. Bill the replacement separately.':('Return against credit first. Bill the replacement separately.', 'पहले उधार की वापसी दर्ज करें। नए सामान का अलग बिल बनाएँ।', 'પહેલાં ઉધારની પરત નોંધો. નવા માલનું અલગ બિલ બનાવો.'),
+  'Cashier preset':('Cashier preset', 'कैशियर की अनुमतियाँ', 'કેશિયરની પરવાનગીઓ'),
   'Settled':('Settled','हिसाब पूरा','હિસાબ પૂર્ણ'),
   'Total saved':('Total saved','कुल बचत','કુલ બચત'),
   'Unknown device':('Unknown device','अपरिचित डिवाइस','અજાણ્યું ઉપકરણ'),

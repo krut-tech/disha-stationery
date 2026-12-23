@@ -3,6 +3,25 @@ import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import '../../data/bill_queue.dart';
 import '../../core/theme.dart';
+import '../../data/bill_models.dart' show money;
+
+String pendingSummary(Map<String,dynamic> row){
+  final b=row['p_body'] as Map? ?? const {};
+  String amount(Object? n)=>n is num && n.isFinite ? money(n):'—';
+  switch(row['p_kind']){
+    case 'payment':return "${tr('Payment')} · ${amount(b['amount'])} · ${b['mode'] ?? ''}";
+    case 'expense':return "${b['category']} · ${amount(b['amount'])} · ${b['spent_on']}";
+    case 'stock':
+      final before=b['expected'], change=b['delta'];
+      if(before is num && change is num)return "${b['name']} · $before → ${before+change}";
+      return tr('Stock');
+    case 'order':return "#${b['order']} · ${b['previous']} → ${b['status']}";
+    default:
+      final items=row['p_items'] as List? ?? const [];
+      final count=items.whereType<Map>().fold<num>(0,(n,i)=>n+(i['qty'] is num?i['qty'] as num:0));
+      return "${tr('Qty')} $count · ${tr('Paid')} ${amount(row['p_paid'])}";
+  }
+}
 
 class SyncScreen extends StatefulWidget {
   const SyncScreen({super.key});
@@ -68,9 +87,9 @@ class _SyncScreenState extends State<SyncScreen> with ShopWatch<SyncScreen> {
       FilledButton(onPressed:busy?null:()=>_refresh(retry:true),child:Text(tr('Retry pending entries'))),
       for (final row in rows.entries)
         Card(child:ListTile(
-          title:Text("${row.value['p_kind'] ?? tr('Bill')} · ${row.value['p_request'].toString().substring(0,6)}"),
-          subtitle:Text("${row.value['p_body'] ?? row.value['p_items']}\n${localizeServerMessage(BillQueue.conflicts[row.key] ?? tr('Awaiting confirmation'))}"),
-          trailing:IconButton(tooltip:'Discard',onPressed:busy?null:()=>_discard(row.key),icon:const Icon(Icons.delete_outline)),
+          title:Text("${row.value['p_kind'] ?? tr('Bill')} · ${(row.value['p_request']??'').toString().split('').take(6).join()}"),
+          subtitle:Text("${pendingSummary(row.value)}\n${localizeServerMessage(BillQueue.conflicts[row.key] ?? tr('Awaiting confirmation'))}"),
+          trailing:IconButton(tooltip:tr('Discard'),onPressed:busy?null:()=>_discard(row.key),icon:const Icon(Icons.delete_outline)),
         )),
     ]),
   );

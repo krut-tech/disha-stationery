@@ -165,10 +165,10 @@ class _HomeScreenState extends State<HomeScreen> {
     const requirements = ['', 'billing', 'stock', 'orders', ''];
     final pages = <Widget>[
       if (_tab == 0) DashboardScreen(key: ValueKey(_dashVer), onGoTab: _goTab) else const SizedBox.shrink(),
-      const BillingScreen(),
+      BillingScreen(canCreate:_can('stock')),
       const StockScreen(),
       const OrdersScreen(),
-      MoreScreen(owner:_profile?['role']=='owner',stock:_can('stock'),onGoTab: _goTab, onPinChanged: widget.onPinChanged),
+      MoreScreen(can:_can,owner:_profile?['role']=='owner',stock:_can('stock'),onGoTab: _goTab, onPinChanged: widget.onPinChanged),
     ];
     return IndexedStack(index: _tab, children: [
       for (var i = 0; i < pages.length; i++)
