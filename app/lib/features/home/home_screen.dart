@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
+import '../../data/offline.dart';
 import '../../data/repo.dart';
 import '../billing/billing_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../more/more_screen.dart';
+import '../offline/pending_screen.dart';
 import '../orders/orders_screen.dart';
 import '../stock/stock_screen.dart';
 import 'settings_screen.dart';
@@ -26,6 +30,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _profile;
   bool _loading = true;
   String? _err;
+  Timer? _syncTimer;
 
   static const _dests = [
     (Icons.home_outlined, Icons.home, 'Home'),
@@ -39,6 +44,27 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _loadProfile();
+    OfflineQueue.init().then((_) => _sync());
+    // Bills saved without internet are sent as soon as the server can be reached.
+    _syncTimer = Timer.periodic(const Duration(seconds: 30), (_) => _sync());
+  }
+
+  @override
+  void dispose() {
+    _syncTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _sync() async {
+    if (OfflineQueue.count.value == 0) return;
+    final r = await SyncService.run();
+    if (!mounted) return;
+    if (r.done > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${r.done} offline bill ban gaye')));
+    }
+    if (r.failed > 0) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${r.failed} offline bill me dikkat hai. Banner par tap karke dekho.')));
+    }
   }
 
   Future<void> _loadProfile() async {
@@ -151,7 +177,10 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(tooltip: 'Settings', icon: const Icon(Icons.settings_outlined), onPressed: _openSettings),
         ],
       ),
-      body: _body(),
+      body: Column(children: [
+        const OfflineBanner(),
+        Expanded(child: _body()),
+      ]),
       bottomNavigationBar: (phone && _profile != null)
           ? NavigationBar(
               selectedIndex: _tab,

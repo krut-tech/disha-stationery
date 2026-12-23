@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/bill_models.dart';
 import '../../data/bill_repo.dart';
+import '../../data/offline.dart';
 import '../../data/repo.dart' show errText;
 import '../udhar/customer_picker.dart';
 import 'bill_draft.dart';
@@ -39,7 +40,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
   }
 
   Future<void> _editRate(CartLine l) async {
-    final v = await askNumber(context, '${l.product.name} - rate ₹', l.rate.toStringAsFixed(l.rate % 1 == 0 ? 0 : 2), decimal: true);
+    final v = await askNumber(context, '${l.product.name} - rate \u20B9', l.rate.toStringAsFixed(l.rate % 1 == 0 ? 0 : 2), decimal: true);
     if (v == null || v < 0) return;
     d.setRate(l, v);
   }
@@ -61,6 +62,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
     try {
       final id = await BillRepo.createBill(
         customerId: d.cust?.id,
+        customerName: d.cust?.name,
         isGst: d.gst,
         lines: d.cart,
         paid: d.paid,
@@ -71,6 +73,18 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
       d.reset();
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => BillPreviewScreen(billId: id)));
+    } on OfflineSaved {
+      d.reset();
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Net nahi hai'),
+          content: const Text('Bill is phone me save ho gaya. Net aate hi apne aap ban jayega, tab bill number milega. Abhi customer ko saaman de sakte ho.'),
+          actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Theek hai'))],
+        ),
+      );
+      if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
@@ -104,7 +118,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   onTap: () => _editRate(l),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text('${money(l.rate)} / ${l.product.unit}  ✎${d.gst && l.product.gstRate > 0 ? '  · GST ${l.product.gstRate.toStringAsFixed(0)}%' : ''}', style: const TextStyle(color: kBlue, fontSize: 13)),
+                    child: Text('${money(l.rate)} / ${l.product.unit}  \u270E${d.gst && l.product.gstRate > 0 ? '  \u00B7 GST ${l.product.gstRate.toStringAsFixed(0)}%' : ''}', style: const TextStyle(color: kBlue, fontSize: 13)),
                   ),
                 ),
               ]),
@@ -136,7 +150,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                     title: Text(d.cust?.name ?? 'Walk-in customer'),
                     subtitle: Text(d.cust == null
                         ? 'Udhar ya wholesale ke liye customer chuno'
-                        : [if (d.cust!.phone != null) d.cust!.phone!, if (d.cust!.wholesale) 'Wholesale customer', if (d.cust!.balance > 0) 'Baaki ${money(d.cust!.balance)}'].join(' · ')),
+                        : [if (d.cust!.phone != null) d.cust!.phone!, if (d.cust!.wholesale) 'Wholesale customer', if (d.cust!.balance > 0) 'Baaki ${money(d.cust!.balance)}'].join(' \u00B7 ')),
                     trailing: d.cust == null ? const Icon(Icons.chevron_right) : IconButton(icon: const Icon(Icons.close), onPressed: () => _msg(d.setCustomer(null))),
                     onTap: _pickCustomer,
                   ),
@@ -204,7 +218,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                     child: TextField(
                       controller: d.paidCtl,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(labelText: 'Abhi kitna mila (₹)', border: OutlineInputBorder(), isDense: true),
+                      decoration: const InputDecoration(labelText: 'Abhi kitna mila (\u20B9)', border: OutlineInputBorder(), isDense: true),
                       onChanged: (_) => d.touch(),
                     ),
                   ),
