@@ -1,3 +1,4 @@
+import 'upi.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../data/bill_models.dart';
@@ -99,6 +100,7 @@ class BillPaperView extends StatelessWidget {
     }
 
     final due = b.bill.due;
+    final link=s.invoiceLink(b.bill);
     return DefaultTextStyle(
       style: const TextStyle(fontSize: 12, color: _ink),
       child: Container(
@@ -252,6 +254,12 @@ class BillPaperView extends StatelessWidget {
                   Container(width: 190, padding: const EdgeInsets.only(top: 4), decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFF333333)))), child: _t('Customer signature', size: 11, align: TextAlign.center)),
                 ]),
                 const Spacer(),
+                if(link!=null)...[
+                  SizedBox(width:165,child:Column(children:[
+                    upiImage(link),_t('UPI · ${money(due)}',bold:true),_t(s.upiId,size:10),
+                  ])),
+                  const Spacer(),
+                ],
                 Column(children: [
                   Text.rich(TextSpan(children: [
                     const TextSpan(text: 'For '),

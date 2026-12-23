@@ -1,3 +1,6 @@
+import 'pickup.dart';
+import '../billing/bill_preview_screen.dart';
+import '../../data/repo.dart' show Repo;
 import 'dart:io' show Platform;
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../core/language.dart';
@@ -83,6 +86,13 @@ class _OrdersScreenState extends State<OrdersScreen> with ShopWatch<OrdersScreen
     }
   }
 
+  Future<void> _newPickup()async{
+    final id=await Navigator.push<String>(context,MaterialPageRoute(builder:(_)=>const PickupForm()));
+    if(!mounted||id==null)return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(id=='pending'?tr('Order pending · More → Sync'):'${tr("Counter order")} #$id')));
+    _status='New';_load();
+  }
+
   Future<void> _scan()async{
     var done=false;
     final raw=await Navigator.push<String>(context,MaterialPageRoute(builder:(ctx)=>Scaffold(
@@ -114,6 +124,8 @@ class _OrdersScreenState extends State<OrdersScreen> with ShopWatch<OrdersScreen
   Widget build(BuildContext context) {
     Localizations.localeOf(context);
     return Column(children: [
+      Padding(padding:const EdgeInsets.fromLTRB(12,8,12,0),child:SizedBox(width:double.infinity,height:48,
+        child:FilledButton.icon(onPressed:_newPickup,icon:const Icon(Icons.add),label:Text(tr('Counter order'))))),
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 4, 4),
         child: Row(children: [
@@ -167,7 +179,7 @@ class _OrdersScreenState extends State<OrdersScreen> with ShopWatch<OrdersScreen
                   child: ListTile(
                     onTap: () => _open(o),
                     title: Text('Order #${o.id} · ${o.custName ?? 'Customer'}', style: const TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: Text('${fmtDateTime(o.createdAt)}${o.paymentMode != null ? ' · ${o.paymentMode}' : ''}'),
+                    subtitle: Text(o.pickup!=null?'${tr("Pickup")} · ${fmtDate(o.pickup!)}':'${fmtDateTime(o.createdAt)}${o.paymentMode != null ? ' · ${o.paymentMode}' : ''}'),
                     trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                       Text(money(o.total), style: const TextStyle(fontWeight: FontWeight.w800)),
                       const SizedBox(height: 4),
@@ -194,6 +206,18 @@ class OrderDetailScreen extends StatefulWidget {
 class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<OrderDetailScreen> {
   @override
   void refreshShop() { if (!_loading && !_busy) _load(); }
+  late String? _billId=widget.order.billId;
+  Future<void> _checkout()async{
+    if(_busy)return;
+    setState(()=>_busy=true);
+    try{
+      final id=await collectPickup(context,widget.order,_items.any((i)=>i.gst>0));
+      if(id==null||!mounted)return;
+      setState((){_changed=true;_billId=id;_status='Delivered';});
+      await Navigator.push(context,MaterialPageRoute(builder:(_)=>BillPreviewScreen(billId:id)));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(errText(e))));}
+    finally{if(mounted){setState(()=>_busy=false);_load();}}
+  }
   late String _status = widget.order.status;
   List<OrderItem> _items = [];
   List _history = [];
@@ -210,15 +234,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
 
   Future<void> _load() async {
     try {
-      final (r, history) = await (
+      final (r, history, current) = await (
+
         OpsRepo.orderItems(widget.order.id),
         Supabase.instance.client.from('order_history').select('status,changed_at').eq('order_id',widget.order.id).order('id').then((rows) => rows),
+        Supabase.instance.client.from('orders').select('pickup_bill,status').eq('id',widget.order.id).single().then((row)=>row),
       ).wait;
       if (!mounted) return;
       setState(() {
         _items = r;
         _history = history;
-        if (history.isNotEmpty) _status = history.last['status'] as String;
+        _status=current['status'];_billId=current['pickup_bill'];
         _err = null;
         _loading = false;
       });
@@ -232,6 +258,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
   }
 
   List<String> get _next {
+    if(widget.order.pickup!=null)return switch(_status){
+      'New'=>['Packed','Cancelled'],'Packed'=>['Cancelled'],_=>[]
+    };
     switch (_status) {
       case 'New':
         return ['Packed', 'Cancelled'];
@@ -254,7 +283,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(s == 'Returned' ? tr('All items received back?') : tr('Cancel this order?')),
-          content: Text(tr('Items will return to stock. Record refunds separately.')),
+          content: Text(tr(widget.order.pickup!=null&&_status=='New'?'No stock reserved':'Items will return to stock. Record refunds separately.')),
           actions: [
             TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('No'))),
             FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr('Confirm'))),
@@ -267,6 +296,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
     try {
       final confirmed = await OpsRepo.setOrderStatus(widget.order.id, _status,s);
       if (!mounted) return;
+      if(confirmed)Repo.clearCatalog();
       if (!confirmed) {
         setState(() => _busy = false);
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Order update pending. Check More > Sync.')));
@@ -294,6 +324,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
     for (final l in o.addressLines) {
       w.writeln(l);
     }
+    if(o.pickup!=null)w.writeln('${tr("Pickup")} · ${fmtDate(o.pickup!)}');
+    for(final item in _items)w.writeln('${item.name} × ${item.qty} · ${money(item.amount)}');
     w.writeln('Amount: ${money(o.total)}${o.paymentMode != null ? ' (${o.paymentMode})' : ''}');
     return w.toString();
   }
@@ -321,7 +353,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
                 Text(o.custName ?? 'Customer', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 if (o.custPhone != null) Text(o.custPhone!),
                 const SizedBox(height: 6),
-                if (o.addressLines.isEmpty) Text(tr('No address available')) else for (final l in o.addressLines) Text(l),
+                if(o.pickup!=null)Text('${tr("Pickup date")} · ${fmtDate(o.pickup!)}',style:const TextStyle(fontWeight:FontWeight.bold)),
+                if (o.addressLines.isEmpty&&o.pickup==null) Text(tr('No address available')) else for (final l in o.addressLines) Text(l),
               ]),
             ),
           ),
@@ -338,7 +371,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 3),
                     child: Row(children: [
-                      Expanded(child: Text('${i.name}  × ${i.qty}')),
+                      Expanded(child: Text('${i.name}  × ${i.qty}${o.pickup!=null&&_status=="New"&&i.qty>i.stock?" · ${tr('Short')} ${i.qty-i.stock}":""}')),
                       Text(money(i.amount), style: const TextStyle(fontWeight: FontWeight.w700)),
                     ]),
                   ),
@@ -379,6 +412,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
               ]),
             ]))),
           const SizedBox(height:12),
+          if(o.pickup!=null&&_status=='Packed')
+            FilledButton.icon(onPressed:_busy||_loading||_items.isEmpty||_err!=null?null:_checkout,icon:const Icon(Icons.receipt_long_outlined),label:Text(tr('Collect & bill'))),
+          if(_billId!=null)OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BillPreviewScreen(billId:_billId!))),child:Text(tr('View bill'))),
           if (_next.isEmpty)
             Center(child: Text(_status == 'Returned' ? 'Items returned to stock' : _status, style: const TextStyle(color: Color(0xFF6B7688))))
           else
@@ -388,7 +424,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
                 child: FilledButton(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), backgroundColor: s == 'Cancelled' ? kRed : kBlue),
                   onPressed: _busy ? null : () => _set(s),
-                  child: Text(s == 'Cancelled' ? tr('Cancel order') : 'Mark as $s'),
+                  child: Text(s == 'Cancelled' ? tr('Cancel order') : o.pickup!=null?tr('Pack & reserve stock'):'Mark as $s'),
                 ),
               ),
         ]),

@@ -7,10 +7,11 @@ SupabaseClient get _db => Supabase.instance.client;
 String ymd(DateTime d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 class OrderRow {
-  OrderRow({required this.id, required this.status, required this.source, required this.total, required this.createdAt, this.paymentMode, this.custName, this.custPhone, required this.address});
+  OrderRow({this.pickup,this.billId,required this.id, required this.status, required this.source, required this.total, required this.createdAt, this.paymentMode, this.custName, this.custPhone, required this.address});
   final int id;
   final String status;
-  final String? source;
+  final String? source,billId;
+  final DateTime? pickup;
   final double total;
   final DateTime createdAt;
   final String? paymentMode;
@@ -34,18 +35,20 @@ class OrderRow {
       total: numD(m['total']),
       createdAt: DateTime.parse(m['created_at'] as String),
       paymentMode: m['payment_mode'] as String?,
-      custName: c?['name'] as String?,
-      custPhone: c?['phone'] as String?,
+      pickup:DateTime.tryParse(m['pickup_on']??''),billId:m['pickup_bill'],
+      custName: m['pickup_name']??c?['name'] as String?,
+      custPhone: m['pickup_phone']??c?['phone'] as String?,
       address: a is Map ? Map<String, dynamic>.from(a) : <String, dynamic>{},
     );
   }
 }
 
 class OrderItem {
-  OrderItem({required this.name, required this.qty, required this.rate});
+  OrderItem({this.gst=0,this.stock=0,required this.name, required this.qty, required this.rate});
   final String name;
   final int qty;
-  final double rate;
+  final double rate,gst;
+  final int stock;
   double get amount => qty * rate;
 }
 
@@ -85,10 +88,10 @@ class OpsRepo {
   }
 
   static Future<List<OrderItem>> orderItems(int orderId) async {
-    final r = await _db.from('order_items').select('qty,rate, products(name)').eq('order_id', orderId);
+    final r = await _db.from('order_items').select('qty,rate,gst_rate, products(name,stock)').eq('order_id', orderId);
     return [
       for (final m in r)
-        OrderItem(name: ((m['products'] as Map?)?['name'] as String?) ?? 'Item', qty: (m['qty'] as num).toInt(), rate: numD(m['rate']))
+        OrderItem(gst:numD(m['gst_rate']),stock:(m['products'] as Map?)?['stock']??0,name: ((m['products'] as Map?)?['name'] as String?) ?? 'Item', qty: (m['qty'] as num).toInt(), rate: numD(m['rate']))
     ];
   }
 

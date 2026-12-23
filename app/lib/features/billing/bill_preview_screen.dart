@@ -114,7 +114,18 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
             })),
         FilledButton.icon(
           style: FilledButton.styleFrom(backgroundColor: const Color(0xFF25D366), foregroundColor: Colors.white, minimumSize: const Size.fromHeight(48)),
-          onPressed: _busy ? null : () => _run(()=>_whatsapp(b, s, pt)),
+          onPressed: _busy ? null : () async {
+            if(s.invoiceLink(b.bill)!=null){
+              final pdf=await showModalBottomSheet<bool>(context:context,showDragHandle:true,builder:(ctx)=>SafeArea(child:Column(
+                mainAxisSize:MainAxisSize.min,children:[
+                  ListTile(leading:const Icon(Icons.qr_code),title:Text(tr('Share PDF with QR')),onTap:()=>Navigator.pop(ctx,true)),
+                  ListTile(leading:const Icon(Icons.chat_outlined),title:Text('WhatsApp · ${tr('Bill')} + UPI'),onTap:()=>Navigator.pop(ctx,false)),
+              ])));
+              if(pdf==null||!mounted)return;
+              if(pdf){await _sharePdf(b,s,pt);return;}
+            }
+            await _run(()=>_whatsapp(b,s,pt));
+          },
           icon: const Icon(Icons.send),
           label: Text(hasPhone ? 'WhatsApp (${b.custName ?? tr('Customer')})' : tr('WhatsApp (select number)')),
         ),
@@ -137,7 +148,7 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
               onPressed: _busy ? null : () => _sharePdf(b, s, pt),
               icon: const Icon(Icons.picture_as_pdf_outlined),
-              label: Text(tr('Share PDF')),
+              label: Text(tr(s.invoiceLink(b.bill)==null?'Share PDF':'Share PDF with QR')),
             ),
           ),
         ]),

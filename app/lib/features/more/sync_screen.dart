@@ -9,6 +9,7 @@ String pendingSummary(Map<String,dynamic> row){
   final b=row['p_body'] as Map? ?? const {};
   String amount(Object? n)=>n is num && n.isFinite ? money(n):'—';
   switch(row['p_kind']){
+    case 'pickup':return "${tr('Counter order')} · ${b['name']} · ${b['pickup']}";
     case 'payment':return "${tr('Payment')} · ${amount(b['amount'])} · ${b['mode'] ?? ''}";
     case 'expense':return "${b['category']} · ${amount(b['amount'])} · ${b['spent_on']}";
     case 'stock':

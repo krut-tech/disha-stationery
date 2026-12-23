@@ -21,6 +21,8 @@ class _Code extends CustomPainter {
   bool shouldRepaint(_Code old)=>old.image!=image;
 }
 
+Widget upiImage(String link)=>AspectRatio(aspectRatio:1,child:ColoredBox(color:Colors.white,child:CustomPaint(painter:_Code(link))));
+
 Future<void> showUpi(BuildContext context,double amount,{String note='Counter',ShopInfo? shop})async{
   if(!amount.isFinite||amount<=0||r2(amount)!=amount){
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr('Enter a valid amount'))));return;
@@ -34,7 +36,7 @@ Future<void> showUpi(BuildContext context,double amount,{String note='Counter',S
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         if(link==null)Text(tr('Set UPI ID in More → Shop info')) else ...[
           Text(s.name,textAlign:TextAlign.center),
-          AspectRatio(aspectRatio:1,child:ColoredBox(color:Colors.white,child:CustomPaint(painter:_Code(link)))),
+          upiImage(link),
           SelectableText(s.upiId),const SizedBox(height:12),Text(tr('Check your bank before marking paid.')),
         ],
       ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Close')))]));
