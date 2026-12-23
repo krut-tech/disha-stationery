@@ -66,7 +66,7 @@ class BillRepo {
       'p_mode': mode,
       'p_type': priceType,
       'p_name': walkInName,
-    });
+    },checkout:true);
   }
 
   static Future<List<BillRow>> recentBills({String search = '', int offset = 0}) async {

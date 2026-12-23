@@ -24,6 +24,8 @@ String suggestedCategory(String name){
   return '';
 }
 
+const looseUnits=['Ream','Bundle','Set','Roll','Sheet'];
+const receiptUnits=['Piece','Packet','Dozen','Box',...looseUnits];
 class ReceiptLine {
   ReceiptLine(this.name,{this.quantity='',this.price='',this.pack='Piece',this.source='',
       this.hsn='',this.tax='',this.barcode=''}){
@@ -37,7 +39,8 @@ class ReceiptLine {
   Product? product;
   int? get multiplier {
     final p=product;
-    if(p!=null&&!p.pieces)return pack==p.unit?1:null;
+    if(p!=null&&!p.pieces)return pack.toLowerCase()==p.unit.toLowerCase()?1:null;
+    if(p==null&&looseUnits.contains(pack))return 1;
     if(pack=='Piece')return 1;
     if(pack=='Dozen')return 12;
     return p==null?int.tryParse(factor):p.packs[pack];
@@ -48,7 +51,10 @@ class ReceiptLine {
     final key=normalized(name);
     final matches=products.where((p)=>p.active&&(barcode.isNotEmpty
         ? p.barcode==barcode : normalized(p.name)==key||normalized('${p.brand??''} ${p.name}')==key));
-    if(matches.length==1)product=matches.first;
+    if(matches.length==1){
+      product=matches.first;
+      if(pack.toLowerCase()==product!.unit.toLowerCase())pack=product!.unit;
+    }
   }
   bool get valid {
     final n=int.tryParse(quantity)??0;
@@ -66,6 +72,7 @@ class ReceiptLine {
     if(!valid)throw StateError('Check receipt');
     final p=product;
     return {
+      if(p==null&&barcode.isNotEmpty)'barcode':barcode,
       'name':p?.name??name.trim(),'quantity':int.parse(quantity),'price':double.parse(price),
       'pack':pack,'factor':multiplier,
       if(p!=null)...{'id':p.id,'unit':p.unit,'stock':p.stock,'oldCost':p.purchasePrice}
@@ -80,7 +87,7 @@ class ParsedReceipt {
   final items=<ReceiptLine>[];
   final skipped=<String>[];
   static final _row=RegExp(
-    r'^(.+?)\s+(\d+)(?:\.0+)?(?:\s*(pcs?|pieces?|nos?|pkts?|packets?|packs?|box(?:es)?|doz(?:en)?s?|नग|डिब्बा|पैकेट|दर्जन|નંગ|બોક્સ|પેકેટ|ડઝન)\s*|\s+)(?:[x×@]\s*)?(\d+(?:\.\d{1,2})?)(?:\s+(\d+(?:\.\d{1,2})?))?$',
+    r'^(.+?)\s+(\d+)(?:\.0+)?(?:\s*(pcs?|pieces?|nos?|pkts?|packets?|packs?|box(?:es)?|doz(?:en)?s?|dzns?|reams?|bundles?|sets?|rolls?|sheets?|नग|डिब्बा|पैकेट|दर्जन|નંગ|બોક્સ|પેકેટ|ડઝન)\.?\s*|\s+)(?:[x×@]\s*)?(\d+(?:\.\d{1,2})?)(?:\s+(\d+(?:\.\d{1,2})?))?$',
     caseSensitive:false);
   static String _digits(String s)=>s.replaceAllMapped(RegExp('[०-९૦-૯]'),(m)=>
     (m[0]!.codeUnitAt(0)-(m[0]!.codeUnitAt(0)>=0xae6?0xae6:0x966)).toString());
@@ -109,12 +116,17 @@ class ParsedReceipt {
         continue;
       }
       final unit=match[3]?.toLowerCase()??'';
-      final pack=unit.startsWith('box')||unit=='डिब्बा'||unit=='બોક્સ'?'Box':
-          unit.startsWith('doz')||unit=='दर्जन'||unit=='ડઝન'?'Dozen':
-          unit.startsWith('pk')||unit.startsWith('pack')||unit=='पैकेट'||unit=='પેકેટ'?'Packet':'Piece';
+      final loose=looseUnits.where((x)=>unit==x.toLowerCase()||unit=='${x.toLowerCase()}s').firstOrNull;
+      final pack=loose??(unit.startsWith('box')||unit=='डिब्बा'||unit=='બોક્સ'?'Box':
+          unit.startsWith('doz')||unit.startsWith('dzn')||unit=='दर्जन'||unit=='ડઝન'?'Dozen':
+          unit.startsWith('pk')||unit.startsWith('pack')||unit=='पैकेट'||unit=='પેકેટ'?'Packet':'Piece');
       var name=match[1]!;
       final hsn=RegExp(r'\s+(?:HSN[: ]*)?(\d{4}|\d{6}|\d{8})$',caseSensitive:false).firstMatch(name);
       if(hsn!=null)name=name.substring(0,hsn.start);
+      // An unknown unit can shift the rate and amount into qty and rate.
+      if(unit.isEmpty&&RegExp(r'\s\d+\s*[^\d\s]+\s*$').hasMatch(name)&&match[5]==null){
+        skipped.add(original);continue;
+      }
       final total=double.tryParse(match[5]??'');
       final mismatch=total!=null&&((int.tryParse(match[2]!)??0)*double.parse(match[4]!)-total).abs()>.01;
       final item=ReceiptLine(name,source:original,quantity:match[2]!,price:mismatch?'':match[4]!,

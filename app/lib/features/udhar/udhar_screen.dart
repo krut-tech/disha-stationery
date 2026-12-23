@@ -25,6 +25,7 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
   late Future<List<Customer>> _f = BillRepo.customers();
   late bool _dueOnly = widget.dueOnly;
   String _q = '';
+  int days=0;
 
   void _reload() => setState(() { _f = BillRepo.customers(); });
 
@@ -63,6 +64,10 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
           final due = all.where((c) => c.balance > 0).fold<double>(0, (s, c) => s + c.balance);
           final q = _q.trim().toLowerCase();
           final list = all.where((c) {
+            if(days>0){
+              final now=DateTime.now(),due=c.dueDate;
+              if(due==null||c.balance<=0||DateTime(now.year,now.month,now.day).difference(DateTime(due.year,due.month,due.day)).inDays<days)return false;
+            }
             if (_dueOnly && c.balance <= 0) return false;
             return q.isEmpty || c.name.toLowerCase().contains(q) || (c.phone ?? '').contains(q);
           }).toList()
@@ -101,6 +106,11 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
                     FilterChip(label: Text(tr('Sirf udhar')), selected: _dueOnly, onSelected: (v) => setState(() => _dueOnly = v)),
                   ]),
                 ),
+                SingleChildScrollView(scrollDirection:Axis.horizontal,child:Row(children:[
+                  for(final d in [0,7,15,30,60])Padding(padding:const EdgeInsets.only(left:8),child:ChoiceChip(
+                    selected:days==d,label:Text(d==0?tr('All dates'):'$d+ ${tr("days overdue")}'),
+                    onSelected:(_)=>setState(()=>days=d))),
+                ])),
                 Expanded(
                   child: list.isEmpty
                       ? Center(child: Text(_dueOnly ? tr('No outstanding balances') : tr('No customers')))

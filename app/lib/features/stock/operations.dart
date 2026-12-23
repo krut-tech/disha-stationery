@@ -166,7 +166,7 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
           subtitle:Text([fmtDateTime(DateTime.parse(h[widget.activity?'at_time':'created_at'])),
             if(widget.activity)h['record_id']??'',if(vendors.containsKey(h['supplier']))vendors[h['supplier']],
             if(h['replacement']!=null)'→ ${names[h["replacement"]]}',h['note']??''].join('  ')),
-          trailing:widget.activity?null:Text(money(h['units']*h['rate'])))),
+          trailing:widget.activity?null:Text(money(h['line_total']??h['units']*h['rate'])))),
       ])));
   }
 }

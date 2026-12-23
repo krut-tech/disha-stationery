@@ -8,9 +8,10 @@ end $$;
 \i supabase/phase9_store.sql
 \i supabase/phase10_receipts.sql
 create schema disha_recovery;
-create table disha_recovery.snapshots(day date primary key);
-insert into disha_recovery.snapshots values((now() at time zone 'Asia/Kolkata')::date);
+create table disha_recovery.snapshots(day date primary key, payload jsonb);
+insert into disha_recovery.snapshots(day) values((now() at time zone 'Asia/Kolkata')::date);
 \i supabase/phase11_notifications.sql
+\i supabase/phase12_counter.sql
 do $$ begin assert not has_function_privilege('anon','public.shop_alerts(timestamptz)','execute'); end $$;
 insert into auth.users(id,email,email_confirmed_at,phone,phone_confirmed_at)
 values('00000000-0000-0000-0000-000000000001','test@example.invalid',now(),'001',now());
@@ -167,7 +168,14 @@ begin
  assert shop_alerts() ? 'approval' and shop_alerts()->>'backup' is not null;
  assert (shop_alerts(now()-interval '1 hour')->>'stock')::int>0;
 end $$;
+select receive_invoice('Test store','NEW-1',current_date,'[{"name":"Blue Pen","barcode":"8901234567890","pack":"Dozen","factor":12,"quantity":10,"price":100,"retail":12,"tax":0,"category":"Pens"}]',true);
+do $$ begin
+ assert exists(select from shop_entries e join products p on p.id=e.product where p.barcode='8901234567890' and p.stock=120 and e.line_total=1000);
+end $$;
 reset role;
+delete from disha_recovery.snapshots;
+select disha_recovery.capture_shop();
+\i supabase/tests/restore_shop.sql
 insert into auth.mfa_factors(id,user_id,status,factor_type) select gen_random_uuid(),id,'verified','totp' from auth.users;
 do $$ begin
  assert not is_staff();

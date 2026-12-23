@@ -5,7 +5,7 @@ import '../../core/packs.dart';
 import 'operations.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
-import '../../core/fmt.dart';
+import '../../data/bill_models.dart' show money;
 import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repo.dart';
@@ -260,7 +260,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                                 return Card(child:InkWell(onTap:()=>_openForm(p),child:Padding(padding:const EdgeInsets.all(10),child:Column(children:[
                                   Expanded(child:productImage(p,80)),
                                   Text(p.name,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold)),
-                                  Text(inr(p.retailPrice)),
+                                  Text(money(p.retailPrice)),
                                   Row(children:[IconButton(onPressed:()=>barcodeLabel(context,p),icon:const OutlineIcon(Icons.qr_code_2)),
                                     Expanded(child:TextButton(onPressed:()=>_adjust(p),child:FittedBox(child:Text('${p.stock} ${p.unit}'))))]),
                                 ]))));
@@ -270,7 +270,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                               itemBuilder: (c, i) {
                                 final p = items[i];
                                 final cat = _catName(p.categoryId);
-                                final sub = [if ((p.brand ?? '').isNotEmpty) p.brand!, if (cat.isNotEmpty) cat, inr(p.retailPrice)].join(' · ');
+                                final sub = [if ((p.brand ?? '').isNotEmpty) p.brand!, if (cat.isNotEmpty) cat, money(p.retailPrice)].join(' · ');
                                 return Card(
                                   child: ListTile(
                                     onTap: () => _openForm(p),

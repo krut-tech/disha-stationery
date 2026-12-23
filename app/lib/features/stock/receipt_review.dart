@@ -20,6 +20,7 @@ class _ReviewState extends State<ReceiptReview>{
   ParsedReceipt get receipt=>widget.receipt;
   List<ReceiptLine> get items=>receipt.items;
   bool busy=false;
+  bool checked=false;
   void message(String text)=>ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()..showSnackBar(SnackBar(content:Text(text)));
 
@@ -46,13 +47,13 @@ class _ReviewState extends State<ReceiptReview>{
     setState((){
       item.product=widget.products.where((p)=>p.id==result).firstOrNull;
       if(item.product?.pieces==false)item.pack=item.product!.unit;
-      if(item.product==null&&!['Piece','Packet','Dozen','Box'].contains(item.pack))item.pack='Piece';
+      if(item.product==null&&!receiptUnits.contains(item.pack))item.pack='Piece';
     });
   }
 
   Widget line(ReceiptLine item,int index){
     final p=item.product;
-    final packs=p==null?['Piece','Packet','Dozen','Box']:p.packs.keys.toList();
+    final packs=p==null?receiptUnits:p.packs.keys.toList();
     final category=widget.categories.where((c)=>p==null?
       normalized(c.name)==normalized(item.category):c.id==p.categoryId).firstOrNull;
     final similar=p==null&&item.name.length>=3?widget.products.where((x)=>
@@ -70,6 +71,7 @@ class _ReviewState extends State<ReceiptReview>{
         Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()=>choose(item),
           icon:const Icon(Icons.search),label:Text(tr('Select product')))),
         if(p==null)...[
+          field('Barcode',item.barcode,(v)=>item.barcode=v),
           field('Product',item.name,(v)=>item.name=v),
           field('Category',item.category,(v)=>item.category=v,tag:categoryRevision[item]),
           if(category==null&&item.category.isNotEmpty)Text('+ ${tr('New category')} · ${item.category}'),
@@ -93,11 +95,11 @@ class _ReviewState extends State<ReceiptReview>{
           Text(tr('Check pack size'),style:TextStyle(color:Theme.of(context).colorScheme.error)),
         field('Price per selected unit',item.price,(v)=>item.price=v,number:true),
         if(p==null)Row(children:[
-          Expanded(flex:2,child:field('Retail per piece',item.retail,(v)=>item.retail=v,number:true)),
+          Expanded(flex:2,child:field(looseUnits.contains(item.pack)?'Retail price':'Retail per piece',item.retail,(v)=>item.retail=v,number:true)),
           const SizedBox(width:10),Expanded(child:field('GST %',item.tax,(v)=>item.tax=v,number:true)),
         ]),
         if(item.units>0&&item.cost.isFinite&&item.cost>0)...[
-          Text('${tr('Stock')} · ${p?.stock??0} → ${(p?.stock??0)+item.units} ${p?.unit??'pcs'}   (+${item.units})',
+          Text('${tr('Stock')} · ${p?.stock??0} → ${(p?.stock??0)+item.units} ${p?.unit??(looseUnits.contains(item.pack)?item.pack:'pcs')}   (+${item.units})',
             style:const TextStyle(fontWeight:FontWeight.bold)),
           Text('${tr('Unit cost')} · ${p==null?'':'${money(p.purchasePrice)} → '}${money(r2(item.cost))}'),
         ],
@@ -108,6 +110,7 @@ class _ReviewState extends State<ReceiptReview>{
 
   Future<void> confirm()async{
     if(busy)return;
+    if(receipt.skipped.isNotEmpty&&!checked){message(tr('Check unmatched lines'));return;}
     final date=DateTime.tryParse(receipt.date);
     if(receipt.supplier.trim().isEmpty||receipt.invoice.trim().isEmpty||date==null||
         date.toIso8601String().split('T').first!=receipt.date||items.isEmpty||items.any((i)=>!i.valid)){
@@ -160,6 +163,7 @@ class _ReviewState extends State<ReceiptReview>{
         if(receipt.skipped.isNotEmpty)ExpansionTile(title:Text('${tr('Unmatched lines')} · ${receipt.skipped.length}'),
           children:[SelectableText(receipt.skipped.join('\n'))]),
         const SizedBox(height:12),
+        if(receipt.skipped.isNotEmpty)CheckboxListTile(value:checked,onChanged:(v)=>setState(()=>checked=v==true),title:Text(tr('Check unmatched lines'))),
         for(var i=0;i<items.length;i++)line(items[i],i),
         if(items.length<150)OutlinedButton.icon(onPressed:()=>setState(()=>items.add(ReceiptLine(''))),
           icon:const Icon(Icons.add),label:Text(tr('Add row'))),

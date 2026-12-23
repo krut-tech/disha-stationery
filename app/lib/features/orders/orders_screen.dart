@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../core/language.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
@@ -81,6 +83,28 @@ class _OrdersScreenState extends State<OrdersScreen> with ShopWatch<OrdersScreen
     }
   }
 
+  Future<void> _scan()async{
+    var done=false;
+    final raw=await Navigator.push<String>(context,MaterialPageRoute(builder:(ctx)=>Scaffold(
+      appBar:AppBar(title:Text(tr('Scan order'))),
+      body:SafeArea(child:Column(children:[
+        Padding(padding:const EdgeInsets.all(16),child:TextField(autofocus:!Platform.isAndroid,
+          decoration:InputDecoration(labelText:tr('Order number')),onSubmitted:(s)=>Navigator.pop(ctx,s))),
+        if(Platform.isAndroid)Expanded(child:MobileScanner(onDetect:(data){
+          final code=data.barcodes.firstOrNull?.rawValue;
+          if(code!=null&&!done&&ctx.mounted&&ModalRoute.of(ctx)?.isCurrent==true){done=true;Navigator.pop(ctx,code);}
+        })),
+      ])))));
+    if(raw==null||!mounted)return;
+    try{
+      final id=int.tryParse(RegExp(r'^(?:ORD(?:ER)?[- #]*|#)?(\d+)$',caseSensitive:false).firstMatch(raw.trim())?[1]??'');
+      if(id==null)throw FormatException();
+      final row=await Supabase.instance.client.from('orders').select('*, customers(name,phone)').eq('id',id).maybeSingle();
+      if(row==null)throw FormatException();
+      if(mounted)await _open(OrderRow.fromMap(row));
+    }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e is FormatException?tr('Order not found'):errText(e))));}
+  }
+
   Future<void> _open(OrderRow o) async {
     final changed = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => OrderDetailScreen(order: o)));
     if (changed == true) _load();
@@ -115,6 +139,7 @@ class _OrdersScreenState extends State<OrdersScreen> with ShopWatch<OrdersScreen
               ]),
             ),
           ),
+          IconButton(tooltip:tr('Scan order'),onPressed:_scan,icon:const Icon(Icons.qr_code_scanner)),
           IconButton(tooltip: 'Refresh', onPressed: _load, icon: const Icon(Icons.refresh)),
         ]),
       ),

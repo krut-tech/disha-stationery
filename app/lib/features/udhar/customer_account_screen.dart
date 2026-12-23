@@ -107,7 +107,13 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
     }
   }
 
+  bool collecting=false;
   Future<void> _receive(Customer c) async {
+    if(collecting)return;
+    setState(()=>collecting=true);
+    try{await _collect(c);}finally{if(mounted)setState(()=>collecting=false);}
+  }
+  Future<void> _collect(Customer c) async {
     final amount = TextEditingController(text: c.balance.toStringAsFixed(c.balance % 1 == 0 ? 0 : 2));
     final ref = TextEditingController();
     var mode = 'cash';
@@ -131,12 +137,12 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
                 for (final m in const ['cash', 'upi', 'card', 'bank'])
                   ChoiceChip(label: Text(m.toUpperCase()), selected: mode == m, onSelected: (_) => setD(() => mode = m)),
               ]),
-              TextField(controller: ref, decoration: const InputDecoration(labelText: 'Reference / note (optional)')),
+              TextField(controller: ref, decoration: InputDecoration(labelText: tr('Reference / note (optional)'))),
             ]),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('Cancel'))),
-            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Payment save')),
+            FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr('Save payment'))),
           ],
         ),
       ),
@@ -158,7 +164,18 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
       _msg(left > 0 ? '${tr('Payment saved. Balance due')} ${money(left)}' : tr('Payment saved. Balance cleared.'));
       _reload();
     } catch (e) {
-      if (mounted) _msg(errText(e));
+      if(!mounted)return;
+      if(e.toString().contains('Balance changed')){
+        _reload();
+        await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+          title:Text(tr('Balance changed')),content:FutureBuilder<(Customer,List<LedgerRow>)>(
+            future:_f,builder:(_,s)=>Text([tr('Check history before paying again'),
+              if(s.hasData)'${money(c.balance)} → ${money(s.data!.$1.balance)}',
+              if(s.hasData)for(final row in s.data!.$2.reversed.where((r)=>r.kind=='payment').take(3))
+                '${fmtDateTime(row.createdAt)} · ${money(row.amount)}',
+              if(s.hasError)tr('Refresh')].join('\n'))),
+          actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('OK'))]));
+      }else{_msg(errText(e));}
     }
   }
 
@@ -244,7 +261,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
                       Text(money(c.balance), style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: c.balance > 0 ? kRed : const Color(0xFF16A34A))),
                       const SizedBox(height: 10),
                       FilledButton.icon(
-                        onPressed: c.balance > 0 ? () => _receive(c) : null,
+                        onPressed: !collecting && c.balance > 0 ? () => _receive(c) : null,
                         icon: const Icon(Icons.currency_rupee),
                         label: Text(tr('Payment lo')),
                       ),

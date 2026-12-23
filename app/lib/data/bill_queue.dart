@@ -22,7 +22,7 @@ class BillQueue {
       if (e.key.startsWith(scope)) e.key:jsonDecode(e.value) as Map<String,dynamic>};
   }
 
-  static Future<String?> submit(Map<String,dynamic> body) async {
+  static Future<String?> submit(Map<String,dynamic> body,{bool checkout=false}) async {
     if (_sending) throw StateError('Sync running. Try again in a moment.');
     _sending = true;
     _empty = false;
@@ -33,6 +33,7 @@ class BillQueue {
       final key = '$prefix$id';
       await storage.write(key:key,value:jsonEncode(request));
       try {
+        if(checkout)await storage.delete(key:'draft_$prefix');
         return await _send(key,request);
       } on PostgrestException catch (e) {
         if (e.code == 'P0001' || e.code == '23514') {

@@ -38,9 +38,10 @@ class BillDraft extends ChangeNotifier {
     return i < 0 ? 0 : cart[i].qty;
   }
 
+  final _manual=<String>{};
   void _reprice() {
     for (final l in cart) {
-      l.rate = rateFor(l.product);
+      if(!_manual.contains(l.product.id)) l.rate = rateFor(l.product);
     }
   }
 
@@ -55,6 +56,7 @@ class BillDraft extends ChangeNotifier {
         cart[i].qty++;
       }
     } else {
+      _manual.remove(p.id);
       cart.add(CartLine(p, 1, rateFor(p)));
     }
     notifyListeners();
@@ -69,6 +71,7 @@ class BillDraft extends ChangeNotifier {
     } else {
       cart[i].qty--;
     }
+    if(cart.isEmpty){reset();return;}
     notifyListeners();
   }
 
@@ -76,6 +79,7 @@ class BillDraft extends ChangeNotifier {
     String? msg;
     if (q <= 0) {
       cart.remove(l);
+      if(cart.isEmpty){reset();return null;}
     } else if (q > l.product.stock) {
       l.qty = l.product.stock;
       msg = '${tr('Available quantity')} ${l.product.stock}';
@@ -87,22 +91,17 @@ class BillDraft extends ChangeNotifier {
   }
 
   void setRate(CartLine l, double v) {
+    _manual.add(l.product.id);
     l.rate = r2(v);
     notifyListeners();
   }
 
   String? setGst(bool v) {
     if (v == gst) return null;
+    if(!v && cart.any((l)=>l.product.gstRate>0))return tr('Remove taxable items before switching');
     gst = v;
-    String? msg;
-    if (!v) {
-      final before = cart.length;
-      cart.removeWhere((l) => l.product.gstRate > 0);
-      final removed = before - cart.length;
-      if (removed > 0) msg = '${tr('Taxable items removed from non-GST bill')} · $removed';
-    }
     notifyListeners();
-    return msg;
+    return null;
   }
 
   String? setWsale(bool v) {
@@ -134,7 +133,7 @@ class BillDraft extends ChangeNotifier {
   String snapshot()=>jsonEncode({
           'gst':gst,'customer':cust?.id,'name':walkInCtl.text,'wholesale':wsale,
           'discount':percent,'mode':mode,'paid':paidCtl.text,'upi':upiCtl.text,'full':full,
-          'items':[for(final l in cart)[l.product.id,l.qty,l.rate]],
+          'manual':_manual.toList(),'items':[for(final l in cart)[l.product.id,l.qty,l.rate]],
         });
 
   void restore(Map<String,dynamic> data,List<Product> products,Customer? customer){
@@ -147,19 +146,17 @@ class BillDraft extends ChangeNotifier {
         }
         gst=data['gst'];cust=customer;wsale=data['wholesale'];percent=numD(data['discount']);
         walkInCtl.text=data['name'];full=data['full'];mode=data['mode'];paidCtl.text=data['paid'];upiCtl.text=data['upi'];
+        _manual.addAll((data['manual'] as List? ?? []).cast<String>());
         cart.addAll(items);touch();
   }
 
   void touch() => notifyListeners();
 
-  void clearCart() {
-    percent=0;
-    cart.clear();
-    notifyListeners();
-  }
+  void clearCart() => reset();
 
   /// After a bill is saved: back to a fresh draft (GST choice stays).
   void reset() {
+    _manual.clear();
     cart.clear();
     percent=0; upiCtl.clear();
     paidCtl.clear();

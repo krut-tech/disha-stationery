@@ -19,6 +19,7 @@ class BillReviewScreen extends StatefulWidget {
 
 class _BillReviewScreenState extends State<BillReviewScreen> {
   bool _saving = false;
+  double? tender;
   late final _people=BillRepo.customers().catchError((Object _) => <Customer>[]);
   Future<void> _discount([CartLine? item]) async {
     final v=await askNumber(context,item==null?'Bill discount %':'Extra discount % on current rate',
@@ -45,6 +46,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
   Future<void> _editQty(CartLine l) async {
     final v = await askNumber(context, '${l.product.name} - qty', '${l.qty}');
     if (v == null || !mounted) return;
+    if(!v.isFinite||v<0||v!=v.round()){_msg(tr('Check quantity and available stock'));return;}
     _msg(d.setQty(l, v.round()));
   }
 
@@ -56,6 +58,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
 
   Future<void> _save() async {
     if (_saving) return;
+    if(d.mode=='cash'&&tender!=null&&(!tender!.isFinite||tender!<d.paid)){_msg(tr('Short'));return;}
     if (d.cart.isEmpty) {
       _msg(tr('Add an item first'));
       return;
@@ -95,6 +98,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
         Navigator.of(context).pop();
         return;
       }
+      _msg(tr('Bill saved'));
       await Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => BillPreviewScreen(billId: id)));
     } catch (e) {
       if (!mounted) return;
@@ -126,8 +130,8 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(l.product.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                InkWell(onTap:()=>_discount(l),child:const Padding(padding:EdgeInsets.symmetric(vertical:6),
-                  child:Text('Item discount %',style:TextStyle(fontSize:12,color:sea)))),
+                InkWell(onTap:()=>_discount(l),child:Padding(padding:const EdgeInsets.symmetric(vertical:6),
+                  child:Text(tr('Item discount %'),style:TextStyle(fontSize:12,color:sea)))),
                 InkWell(
                   onTap: () => _editRate(l),
                   child: Padding(
@@ -264,6 +268,11 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   for (final m in const ['cash', 'upi', 'card', 'bank','split'])
                     ChoiceChip(label: Text(m.toUpperCase()), selected: d.mode == m, onSelected: (_) => d.setMode(m)),
                 ]),
+                if(d.mode=='cash' && d.paid>0) TextField(
+                  keyboardType:const TextInputType.numberWithOptions(decimal:true),
+                  onChanged:(s)=>setState(()=>tender=double.tryParse(s.trim())),
+                  decoration:InputDecoration(labelText:tr('Cash tendered'),helperText:tender!=null&&tender!.isFinite?
+                    '${tr(tender!>=d.paid?"Change":"Short")} · ${money((tender!-d.paid).abs())}':null)),
                 if(d.mode=='split') TextField(controller:d.upiCtl,onChanged:(_)=>d.touch(),
                   keyboardType:const TextInputType.numberWithOptions(decimal:true),
                   decoration:InputDecoration(labelText:'UPI amount',helperText:d.upi>0 && d.upi<d.paid?'Cash ${money(r2(d.paid-d.upi))}':'Cash + UPI')),

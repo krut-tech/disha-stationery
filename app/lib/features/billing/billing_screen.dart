@@ -136,7 +136,9 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
         _msg(tr('Select GST billing first'));
         return;
       }
-      _msg(_d.add(hit));
+      final error=_d.add(hit);
+      if(error==null){SystemSound.play(SystemSoundType.click);HapticFeedback.selectionClick();}
+      _msg(error);
       _search.clear();
       setState(() => _q = '');
     }
@@ -219,7 +221,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
   }
   Future<void> _beforeSubmit()async{
     await writes;
-    await BillQueue.storage.delete(key:_key);
+    // The durable queue takes ownership before the draft is removed.
   }
 
   bool holding=false;
@@ -227,12 +229,32 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     if(holding)return;
     setState(()=>holding=true);
     try{
-      final key=automatic?_key:'hold_${BillQueue.prefix}';
+      final prefix='hold_${BillQueue.prefix}';
+      var key=automatic?_key:'${prefix}${DateTime.now().microsecondsSinceEpoch}';
+      if(!automatic && _d.cart.isEmpty){
+        final held=(await BillQueue.storage.readAll()).entries.where((e)=>e.key.startsWith(prefix)).toList()
+          ..sort((a,b)=>b.key.compareTo(a.key));
+        if(!mounted)return;
+        if(held.isEmpty){_msg(tr('No held bill'));return;}
+        final chosen=await showModalBottomSheet<String>(context:context,showDragHandle:true,
+          builder:(ctx)=>SafeArea(child:ListView(shrinkWrap:true,children:[
+            for(final entry in held)Builder(builder:(_){
+              final data=jsonDecode(entry.value);
+              final items=data['items'] as List;
+              final p=_prods.where((p)=>p.id==items.first[0]).firstOrNull;
+              return ListTile(title:Text(data['customerName']??(data['name']==''?tr('Walk-in'):data['name'])),
+                subtitle:Text('${p?.name??"—"} · ${items.length} · ${data["time"]??""}'),
+                trailing:Text(money(data['sum']??0)),onTap:()=>Navigator.pop(ctx,entry.key));
+            }),
+          ])));
+        if(chosen==null||!mounted)return;
+        key=chosen;
+      }
       final saved=await BillQueue.storage.read(key:key);
       if(!mounted)return;
       if(_d.cart.isNotEmpty){
-        if(saved!=null){_msg('One bill already held. Finish current bill to resume.');return;}
-        await BillQueue.storage.write(key:key,value:_d.snapshot());
+        if(automatic||saved!=null)return;
+        await BillQueue.storage.write(key:key,value:jsonEncode({...jsonDecode(_d.snapshot()) as Map,'customerName':_d.cust?.name,'sum':_d.total,'time':fmtDateTime(DateTime.now())}));
         if(mounted){_d.reset();_msg('Bill held. Tap Resume on an empty cart.');}
       }else{
         if(saved==null){if(!automatic)_msg(tr('No held bill'));return;}
@@ -240,7 +262,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
         final customer=data['customer']==null?null:await BillRepo.customer(data['customer']);
         if(!mounted)return;
         _d.restore(data,_prods,customer);
-        if(!automatic){await writes;await BillQueue.storage.delete(key:key);}
+        if(!automatic){await writes;if(await BillQueue.storage.read(key:_key)==_d.snapshot())await BillQueue.storage.delete(key:key);}
         if(mounted)_msg('Draft restored. Check stock and rates before saving.');
       }
     }catch(e){if(mounted)_msg(errText(e));}finally{if(automatic)recovered=true;if(mounted)setState(()=>holding=false);}
