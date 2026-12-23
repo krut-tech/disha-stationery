@@ -14,6 +14,7 @@ insert into disha_recovery.snapshots(day) values((now() at time zone 'Asia/Kolka
 \i supabase/phase12_counter.sql
 \i supabase/phase13_daily.sql
 \i supabase/phase14_returns.sql
+\i supabase/phase15_exchange.sql
 do $$ begin assert not has_function_privilege('anon','public.shop_alerts(timestamptz)','execute'); end $$;
 insert into auth.users(id,email,email_confirmed_at,phone,phone_confirmed_at)
 values('00000000-0000-0000-0000-000000000001','test@example.invalid',now(),'001',now());
@@ -199,6 +200,18 @@ begin
  assert (select cancel_reason is not null and total=received from bill_status where id=b);
  assert (select balance=118 from customers where id=cust);
  assert (select stock=before_stock from products where id=p);
+end $$;
+do $$
+declare p uuid:='00000000-0000-0000-0000-000000000003'; b uuid; nb uuid; args jsonb;
+begin
+ b:=checkout_v2(null,true,jsonb_build_array(jsonb_build_object('product_id',p,'qty',1,'rate',100)),100,'cash','retail',null,'exchange-demo',0,0);
+ args:=jsonb_build_object('line',(select id from bill_items where bill_id=b),'qty',1,
+    'expected_due',0,'replacement',(select id from products where name='Blue Pen'),'new_rate',12,'new_gst',0);
+ nb:=exchange_sale('exchange-test',args);
+ assert nb=exchange_sale('exchange-test',args);
+ assert (select stock=119 from products where name='Blue Pen');
+ assert (select paid=12 and total=12 from bills where id=nb);
+ assert exists(select from shop_entries where replacement_bill=nb);
 end $$;
 select record_drawer(drawer_summary(),100,200,0,0,'Test count');
 do $$ begin assert jsonb_array_length(shelf_review())>0;assert (select count(*) from cash_counts)=1;end $$;

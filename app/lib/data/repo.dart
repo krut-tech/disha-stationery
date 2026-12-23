@@ -84,6 +84,12 @@ class Repo {
     }
   }
 
+  static Future<Product> createForSale(Map<String,dynamic> data)async{
+    final row=await _db.from('products').insert(data).select('id').single();
+    clearCatalog();
+    return Product.fromMap({...data,'id':row['id']});
+  }
+
   static Future<bool> saveProduct(Map<String, dynamic> data, {String? id}) async {
     if (id == null) {
       await _db.from('products').insert(data); return true;

@@ -5,7 +5,8 @@ import '../../data/models.dart';
 import '../../data/repo.dart';
 
 class ProductFormScreen extends StatefulWidget {
-  const ProductFormScreen({super.key, this.product, required this.categories});
+  const ProductFormScreen({super.key, this.product, required this.categories,this.forSale=false});
+  final bool forSale;
   final Product? product;
   final List<Category> categories;
   @override
@@ -36,12 +37,12 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   late final _mrp = TextEditingController(text: _n(widget.product?.mrp));
   late final _retail = TextEditingController(text: _n(widget.product?.retailPrice));
   late final _wholesale = TextEditingController(text: _n(widget.product?.wholesalePrice));
-  late final _stock = TextEditingController(text: widget.product == null ? '0' : '${widget.product!.stock}');
+  late final _stock = TextEditingController(text: widget.product == null ? (widget.forSale?'1':'0') : '${widget.product!.stock}');
   late final _minStock = TextEditingController(text: '${widget.product?.minStock ?? 0}');
   late final _unit = TextEditingController(text: widget.product?.unit ?? 'pcs');
   late String? _cat = widget.product?.categoryId;
   late double _gst = widget.product?.gstRate ?? 0;
-  late bool _web = widget.product?.visibleOnWeb ?? true;
+  late bool _web = widget.product?.visibleOnWeb ?? !widget.forSale;
   late bool _active = widget.product?.active ?? true;
   bool _saving = false;
   String? _err;
@@ -94,6 +95,11 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     };
     if (widget.product == null) data['stock'] = int.tryParse(_stock.text.trim()) ?? 0;
     try {
+      if(widget.forSale&&widget.product==null){
+        final item=await Repo.createForSale(data);
+        if(mounted)Navigator.of(context).pop(item);
+        return;
+      }
       final applied=await Repo.saveProduct(data, id: widget.product?.id);
       if(mounted&&!applied) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Edit pending. Check More > Approvals.')));
       if (mounted) Navigator.of(context).pop(true);

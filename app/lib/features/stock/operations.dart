@@ -1,5 +1,6 @@
 import '../../core/packs.dart';
 import '../../core/language.dart';
+import '../billing/bill_preview_screen.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -107,14 +108,18 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
     final due=widget.bill?.bill.due??0.0;
     final value=r2((old?.rate??0.0)*count);
     final offset=value<due?value:due;
-    final body={if(kind=='Return')'expected_due':due,'qty':count,'note':note.text.trim(),if(buying)'supplier':vendor,if(buying)'rate':cost,
+    final rebill=kind=='Exchange'&&item!=null&&old!=null&&(old.rate!=item.retailPrice||old.gstRate!=item.gstRate);
+    if(rebill&&due>0){message(tr('Return against credit first. Bill the replacement separately.'));return;}
+    final difference=r2((item?.retailPrice??0.0)*count-value);
+    final body={if(rebill)...{'new_rate':item!.retailPrice,'new_gst':item.gstRate,'expected_due':0},if(kind=='Return')'expected_due':due,'qty':count,'note':note.text.trim(),if(buying)'supplier':vendor,if(buying)'rate':cost,
       if(!afterSale)'product':product,if(afterSale)'line':line,if(kind=='Exchange')'replacement':product};
     final summary=[
       if(old!=null)old.name,if(item!=null&&kind!='Return')item.name,'Qty $count',
       if(buying)'${money(cost!*count)}',
       if(kind=='Purchase')'Updates purchase rate',
       if(kind=='Return')'${tr("Return credit")} ${money(offset)} · ${tr("Refund separately")} ${money(r2(value-offset))}',
-      if(afterSale)'Returned items go back to saleable stock.',
+      if(rebill)'${tr("New cash invoice")} ${money(r2(item!.retailPrice*count))} · ${tr(difference<0?"Refund separately":"Collect cash")} ${money(difference.abs())}',
+      if(afterSale)tr('All items go back to stock'),
     ].join(' · ');
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:Text('Confirm $kind'),
       content:Text(summary),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
@@ -125,6 +130,12 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
       if(lastPayload!='$kind$body'){
         request=List.generate(24,(_)=>Random.secure().nextInt(256).toRadixString(16).padLeft(2,'0')).join();
         lastPayload='$kind$body';
+      }
+      if(rebill){
+        final id=await _db.rpc('exchange_sale',params:{'p_request':request,'p_body':body}) as String;
+        ShopSync.changed();
+        if(mounted)Navigator.pushReplacement(context,MaterialPageRoute(builder:(_)=>BillPreviewScreen(billId:id)));
+        return;
       }
       await _db.rpc('shop_entry',params:{'p_request':request,'p_kind':kind,'p_body':body});
       lastPayload=null;
@@ -164,7 +175,7 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
           Wrap(spacing:6,children:[for(final k in afterSale?['Return','Exchange']:['Purchase','Supplier return','Damaged','Lost'])
             ChoiceChip(label:Text(k),selected:k==kind,onSelected:(_)=>setState((){kind=k;product=null;rate.clear();}))]),
           if(afterSale)...[
-            Text(tr('Owner only · exchange at matching price and GST')),
+            Text(tr('Different price or GST creates a new cash invoice.')),
             OutlinedButton.icon(onPressed:_cancelSale,icon:const Icon(Icons.cancel_outlined),label:Text(tr('Cancel invoice'))),
             choose('Original item',line,{for(final i in widget.bill!.items)i.id!:'${i.name} · ${i.qty} × ${money(i.rate)}'},(id)=>line=id),
           ],

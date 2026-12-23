@@ -181,8 +181,12 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
         return;
       }
       if(action=='new'){
-        final saved=await Navigator.push<bool>(context,MaterialPageRoute(builder:(_)=>ProductFormScreen(categories:_cats)));
-        if(saved==true&&mounted){Repo.clearCatalog();await _load();}
+        final saved=await Navigator.push<Product>(context,MaterialPageRoute(builder:(_)=>ProductFormScreen(categories:_cats,forSale:true)));
+        if(saved!=null&&mounted){
+          if(saved.gstRate>0&&!_d.gst){_d.setGst(true);_msg(tr('GST bill'));}
+          _msg(_d.add(saved));
+          await _load();
+        }
         return;
       }
       final price=int.tryParse(action);
