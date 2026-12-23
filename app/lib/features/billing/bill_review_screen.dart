@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/bill_models.dart';
 import '../../data/bill_repo.dart';
-import '../../data/offline.dart';
 import '../../data/repo.dart' show errText;
 import '../udhar/customer_picker.dart';
 import 'bill_draft.dart';
@@ -62,7 +61,6 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
     try {
       final id = await BillRepo.createBill(
         customerId: d.cust?.id,
-        customerName: d.cust?.name,
         isGst: d.gst,
         lines: d.cart,
         paid: d.paid,
@@ -73,18 +71,6 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
       d.reset();
       if (!mounted) return;
       await Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => BillPreviewScreen(billId: id)));
-    } on OfflineSaved {
-      d.reset();
-      if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Net nahi hai'),
-          content: const Text('Bill is phone me save ho gaya. Net aate hi apne aap ban jayega, tab bill number milega. Abhi customer ko saaman de sakte ho.'),
-          actions: [TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Theek hai'))],
-        ),
-      );
-      if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);

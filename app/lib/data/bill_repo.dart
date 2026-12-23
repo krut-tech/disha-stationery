@@ -3,7 +3,6 @@ import 'dart:math';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'bill_models.dart';
-import 'offline.dart';
 
 SupabaseClient get _db => Supabase.instance.client;
 
@@ -18,12 +17,9 @@ String _requestId() {
 class BillRepo {
   BillRepo._();
 
-  static Future<List<Customer>> customers() {
-    return LocalCache.withCache<List<Customer>>(
-      'customers',
-      () async => await _db.from('customers').select().order('name'),
-      (raw) => [for (final m in (raw as List)) Customer.fromMap(Map<String, dynamic>.from(m as Map))],
-    );
+  static Future<List<Customer>> customers() async {
+    final r = await _db.from('customers').select().order('name');
+    return r.map(Customer.fromMap).toList();
   }
 
   static Future<Customer> customer(String id) async {
@@ -51,8 +47,7 @@ class BillRepo {
     return Customer.fromMap(r);
   }
 
-  /// Saves the bill in one server call. With no internet the bill is kept on this phone and
-  /// [OfflineSaved] is thrown; it is sent later with the same request id (never twice).
+  /// Saves the bill in one server call (rate type, walk-in name and request id included).
   static Future<String> createBill({
     String? customerId,
     required bool isGst,
@@ -61,9 +56,8 @@ class BillRepo {
     required String mode,
     String priceType = 'retail',
     String? walkInName,
-    String? customerName,
   }) async {
-    final params = <String, dynamic>{
+    final r = await _db.rpc('checkout_v2', params: {
       'p_customer': customerId,
       'p_is_gst': isGst,
       'p_items': [
@@ -76,25 +70,8 @@ class BillRepo {
       'p_request': _requestId(),
       'p_upi': 0,
       'p_discount': 0,
-    };
-    try {
-      final r = await _db.rpc('checkout_v2', params: params).timeout(const Duration(seconds: 20));
-      return r as String;
-    } catch (e) {
-      if (!isNetworkError(e)) rethrow;
-      final total = lines.fold<double>(0, (a, l) => a + l.amount);
-      final who = (customerName != null && customerName.trim().isNotEmpty)
-          ? customerName.trim()
-          : ((walkInName ?? '').trim().isNotEmpty ? walkInName!.trim() : 'Walk-in');
-      await OfflineQueue.add({
-        'rid': params['p_request'],
-        'params': params,
-        'at': DateTime.now().toIso8601String(),
-        'total': total,
-        'who': who,
-      });
-      throw const OfflineSaved();
-    }
+    });
+    return r as String;
   }
 
   static Future<String> priceType(String billId) async {
@@ -147,15 +124,10 @@ class BillRepo {
     return (r as num).toDouble();
   }
 
-  static Future<ShopInfo> shop() {
-    return LocalCache.withCache<ShopInfo>(
-      'shop',
-      () async {
-        final r = await _db.from('settings').select('value').eq('key', 'shop').maybeSingle();
-        return r?['value'];
-      },
-      (raw) => ShopInfo.fromMap(raw is Map ? Map<String, dynamic>.from(raw) : null),
-    );
+  static Future<ShopInfo> shop() async {
+    final r = await _db.from('settings').select('value').eq('key', 'shop').maybeSingle();
+    final v = r?['value'];
+    return ShopInfo.fromMap(v is Map ? Map<String, dynamic>.from(v) : null);
   }
 
   static Future<void> saveShop(ShopInfo s) async {
