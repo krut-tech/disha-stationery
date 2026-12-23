@@ -8,7 +8,7 @@ import 'package:disha_app/data/bill_models.dart';
 
 void main(){
   test('Count cash separately from UPI and credit',(){expect(expectedCash({'Cash sales':5000,'Cash collected':500,'UPI sales':3500,'New credit':1000},2000,300,0),7200);});
-  for(final unit in ['Ream','Bundle','Set','Roll','Sheet','Pkt.','NOS.','DZN']){
+  for(final unit in ['રીમ','સેટ','रोल','Ream','Bundle','Set','Roll','Sheet','Pkt.','NOS.','DZN']){
     test('2 $unit at 120 must not become 120 pieces',(){
       final item=ParsedReceipt('8901234567890 Paper 2 $unit 120 240',[]).items.single;
       expect(item.quantity,'2');

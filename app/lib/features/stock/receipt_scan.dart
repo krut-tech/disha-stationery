@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:file_selector/file_selector.dart';
@@ -39,7 +40,7 @@ class ReceiptScan extends StatefulWidget{
 class _ScanState extends State<ReceiptScan>{
   final text=TextEditingController();
   bool busy=false;
-  bool hindi=language.value=='hi';
+  String script=language.value;
   String? error;
   @override
   void dispose(){text.dispose();super.dispose();}
@@ -53,9 +54,14 @@ class _ScanState extends State<ReceiptScan>{
         await ImagePicker().pickImage(source:source,maxWidth:2800,maxHeight:3600,imageQuality:95);
       if(file==null)return;
       if(await file.length()>15000000)throw FormatException();
-      final recognizer=TextRecognizer(script:hindi?TextRecognitionScript.devanagiri:TextRecognitionScript.latin);
+      final recognizer=script=='gu'?null:TextRecognizer(script:script=='hi'?TextRecognitionScript.devanagiri:TextRecognitionScript.latin);
       final pages=<String>[];
       Future<void> read(String path)async{
+        if(recognizer==null){
+          final result=await const MethodChannel('disha/gujarati').invokeMethod<String>('read',path);
+          pages.add(result??'');
+          return;
+        }
         final result=await recognizer.processImage(InputImage.fromFilePath(path));
         pages.add(readRows(result));
       }
@@ -73,7 +79,7 @@ class _ScanState extends State<ReceiptScan>{
             }
           }finally{await dir.delete(recursive:true);}
         }
-      }finally{await recognizer.close();}
+      }finally{await recognizer?.close();}
       if(!mounted)return;
       final receipt=pages.join('\n').trim();
       if(receipt.isEmpty)throw StateError('Empty');
@@ -97,10 +103,12 @@ class _ScanState extends State<ReceiptScan>{
         Text(tr('One invoice per import'),style:Theme.of(context).textTheme.titleLarge),
         const SizedBox(height:12),
         if(Platform.isAndroid)...[
-          SegmentedButton<bool>(segments:const [
-            ButtonSegment(value:false,label:Text('English OCR')),
-            ButtonSegment(value:true,label:Text('हिन्दी OCR'))],
-            selected:{hindi},onSelectionChanged:busy?null:(v)=>setState(()=>hindi=v.first)),
+          SegmentedButton<String>(segments:const [
+            ButtonSegment(value:'en',label:Text('English')),
+            ButtonSegment(value:'hi',label:Text('हिन्दी')),
+            ButtonSegment(value:'gu',label:Text('ગુજરાતી'))],
+            selected:{script},showSelectedIcon:false,onSelectionChanged:busy?null:(v)=>setState(()=>script=v.first)),
+          if(script=='gu')Text(tr('First use downloads Gujarati OCR. Images stay on this device.')),
           const SizedBox(height:12),
           Wrap(spacing:8,runSpacing:4,children:[
             for(final mode in [ImageSource.camera,ImageSource.gallery,null])

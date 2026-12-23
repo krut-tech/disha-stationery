@@ -1,5 +1,6 @@
 // Run after generating native folders with flutter create.
 import 'dart:io';
+import 'gujarati.dart';
 
 void main() {
   final win = File('windows/runner/resources/app_icon.ico');
@@ -48,6 +49,7 @@ void main() {
         mode: FileMode.append,
       );
     }
+    installGujarati(file,res.parent);
     break;
   }
   final draw = Directory('${res.path}/drawable')..createSync(recursive:true);
