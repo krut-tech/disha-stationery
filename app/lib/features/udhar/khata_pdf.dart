@@ -26,21 +26,22 @@ class KhataReport {
         ...customer(c), period,
         'Opening: ${money(k.opening)}    Purchases: ${money(k.purchased)}',
         'New credit: ${money(k.credit)}    Received incl. checkout: ${money(k.received)}',
+        if(k.returnCredit>0)'Return credit: ${money(k.returnCredit)}',
         'Current balance: ${money(c.balance)}'
           '${c.dueDate == null || c.balance <= 0 ? "" : "    Due: ${fmtDate(c.dueDate!)}"}',
-      ], ['Date / time', 'Transaction', 'Bill', 'Received', 'Balance'], [
+      ], ['Date / time', 'Transaction', 'Bill', 'Credit / paid', 'Balance'], [
         for (final (r, balance) in k.entries)
           [fmtDateTime(r.createdAt),
-           r.kind == 'bill' ? 'Bill ${r.billNo ?? ""}' : 'Payment ${r.mode?.toUpperCase() ?? ""} ${r.billNo ?? ""}',
+           r.kind == 'bill' ? 'Bill ${r.billNo ?? ""}' : '${r.label} ${r.mode?.toUpperCase() ?? ""} ${r.billNo ?? ""}',
            r.kind == 'bill' ? money(r.amount) : '-',
            r.kind == 'payment' ? money(r.amount) : '-', money(balance)],
       ], 'Closing balance   ${money(k.closing)}');
 
   factory KhataReport.receipt(Customer c, LedgerRow r, double after) =>
-      KhataReport('Payment receipt', [
+      KhataReport(r.label=='Payment'?'Payment receipt':r.label, [
         ...customer(c), 'Receipt ID: ${r.id}',
         if (r.billNo != null) 'Bill: ${r.billNo}',
-        'Balance before payment: ${money(r2(after + r.amount))}',
+        'Previous balance: ${money(r2(after + r.amount))}',
       ], ['Date / time', 'Mode', 'Received'], [
         [fmtDateTime(r.createdAt), r.mode?.toUpperCase() ?? '-', money(r.amount)],
       ], 'Balance after payment   ${money(after)}');

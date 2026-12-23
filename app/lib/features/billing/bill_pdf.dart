@@ -108,6 +108,8 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
     ));
     if (b.bill.discount>0) w.add(kv('Discount included',fmt2(b.bill.discount)));
     if (b.bill.upiPart>0) w.add(t(b.bill.splitLabel.replaceAll('₹',rs)));
+    if(b.bill.cancelReason!=null)w.add(t('CANCELLED',bold:true));
+    if(b.bill.returnCredit>0)w.add(kv('Return credit',fmt2(b.bill.returnCredit)));
     w.add(kv('Received', fmt2(b.bill.collected)));
     w.add(kv('Status', b.bill.status));
     w.add(kv('Balance due', '$rs ${fmt2(due)}', bold: true, size: 9.5));
@@ -259,6 +261,8 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
     totalRow('Round off', signed2(c.roundOff)),
     totalRow('GRAND TOTAL', '$rs ${fmt2(c.grand)}', bg: _blue, fg: PdfColors.white, bold: true, size: 12),
     if(b.bill.discount>0) totalRow('Discount included',fmt2(b.bill.discount)),
+    if(b.bill.cancelReason!=null)totalRow('CANCELLED','',bold:true),
+    if(b.bill.returnCredit>0)totalRow('Return credit',fmt2(b.bill.returnCredit)),
     totalRow('Received', '$rs ${fmt2(b.bill.collected)}'),
     if (due > 0) totalRow('Balance due', '$rs ${fmt2(due)}', bg: PdfColor.fromInt(0xFFFDECEE), fg: _red, bold: true, size: 11),
   ]);

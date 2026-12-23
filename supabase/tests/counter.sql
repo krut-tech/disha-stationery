@@ -13,6 +13,7 @@ insert into disha_recovery.snapshots(day) values((now() at time zone 'Asia/Kolka
 \i supabase/phase11_notifications.sql
 \i supabase/phase12_counter.sql
 \i supabase/phase13_daily.sql
+\i supabase/phase14_returns.sql
 do $$ begin assert not has_function_privilege('anon','public.shop_alerts(timestamptz)','execute'); end $$;
 insert into auth.users(id,email,email_confirmed_at,phone,phone_confirmed_at)
 values('00000000-0000-0000-0000-000000000001','test@example.invalid',now(),'001',now());
@@ -174,6 +175,30 @@ end $$;
 select receive_invoice('Test store','NEW-1',current_date,'[{"name":"Blue Pen","barcode":"8901234567890","pack":"Dozen","factor":12,"quantity":10,"price":100,"retail":12,"tax":0,"category":"Pens"}]',true);
 do $$ begin
  assert exists(select from shop_entries e join products p on p.id=e.product where p.barcode='8901234567890' and p.stock=120 and e.line_total=1000);
+end $$;
+do $$
+declare cust uuid:=(select id from customers limit 1); p uuid:='00000000-0000-0000-0000-000000000003';
+ b uuid; l uuid; pay uuid; before_stock int;
+begin
+ select stock into before_stock from products where id=p;
+ b:=checkout_v2(cust,true,jsonb_build_array(jsonb_build_object('product_id',p,'qty',3,'rate',100)),50,'cash','retail',null,'return-case',0,0);
+ select id into l from bill_items where bill_id=b;
+ perform shop_entry('one-back','Return',jsonb_build_object('line',l,'qty',1,'expected_due',250));
+ assert (select total-received=150 and return_credit=100 from bill_status where id=b);
+ assert (select balance=218 from customers where id=cust);
+ perform shop_entry('two-back','Return',jsonb_build_object('line',l,'qty',2,'expected_due',150));
+ assert (select total=received and return_credit=250 from bill_status where id=b);
+ assert (select balance=68 from customers where id=cust);
+ assert (select stock=before_stock from products where id=p);
+ select id into pay from ledger where customer_id=cust and bill_id is null and amount=50;
+ assert reverse_collection(pay,68,'Wrong cash amount')=118;
+ begin perform reverse_collection(pay,118,'Duplicate reversal');raise exception using errcode='XX000',message='duplicate reversal';
+ exception when sqlstate 'P0001' then assert sqlerrm='Already reversed';end;
+ b:=checkout_v2(cust,true,jsonb_build_array(jsonb_build_object('product_id',p,'qty',1,'rate',100)),10,'cash','retail',null,'void-case',0,0);
+ perform cancel_sale(b,90,'Duplicate invoice');
+ assert (select cancel_reason is not null and total=received from bill_status where id=b);
+ assert (select balance=118 from customers where id=cust);
+ assert (select stock=before_stock from products where id=p);
 end $$;
 select record_drawer(drawer_summary(),100,200,0,0,'Test count');
 do $$ begin assert jsonb_array_length(shelf_review())>0;assert (select count(*) from cash_counts)=1;end $$;

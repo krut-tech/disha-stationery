@@ -106,7 +106,7 @@ class BillRow {
     required this.isGst,
     required this.total,
     required this.paid,
-    this.received,
+    this.received, this.returnCredit=0, this.cancelReason,
     this.upiPart=0, this.discount=0,
     this.mode,
     required this.createdAt,
@@ -126,9 +126,11 @@ class BillRow {
   final double? received;
   final double upiPart, discount;
   String get splitLabel => '${tr('Cash')} ${money(r2(paid-upiPart))} + UPI ${money(upiPart)}';
-  double get collected => received ?? paid;
-  double get due => r2(total - collected);
-  String get status => due <= 0 ? 'Paid' : collected > 0 ? 'Partially paid' : 'Unpaid';
+  final double returnCredit;
+  final String? cancelReason;
+  double get collected => received==null?paid:r2(received!-returnCredit);
+  double get due => r2(total - collected - returnCredit);
+  String get status => cancelReason!=null?'Cancelled':returnCredit>0&&due==0?'Settled':due <= 0 ? 'Paid' : collected > 0 ? 'Partially paid' : 'Unpaid';
 
   factory BillRow.fromMap(Map<String, dynamic> m) => BillRow(
         id: m['id'] as String,
@@ -138,6 +140,7 @@ class BillRow {
         total: numD(m['total']),
         paid: numD(m['paid']),
         upiPart:numD(m['upi_part']),discount:numD(m['discount']),
+        returnCredit:numD(m['return_credit']),cancelReason:m['cancel_reason'],
         received: m['received'] == null ? null : numD(m['received']),
         mode: m['payment_mode'] as String?,
         createdAt: DateTime.parse(m['created_at'] as String),
@@ -194,9 +197,11 @@ class BillFull {
 }
 
 class LedgerRow {
-  LedgerRow({this.id, this.billId, required this.kind, required this.amount, this.mode, this.reference, this.billNo, required this.createdAt});
+  LedgerRow({this.reversalOf,this.id, this.billId, required this.kind, required this.amount, this.mode, this.reference, this.billNo, required this.createdAt});
   final String? id;
   final String? billId;
+  final String? reversalOf;
+  String get label=>mode=='return'?'Return credit':reversalOf!=null?'Payment reversal':'Payment';
   final String kind; // 'bill' or 'payment'
   final double amount;
   final String? mode;
@@ -207,6 +212,7 @@ class LedgerRow {
   factory LedgerRow.fromMap(Map<String, dynamic> m) => LedgerRow(
         id: m['id'] as String?,
         billId: m['bill_id'] as String?,
+        reversalOf:m['reversal_of'],
         kind: m['kind'] as String,
         amount: numD(m['amount']),
         mode: m['mode'] as String?,
@@ -241,6 +247,7 @@ String billText(BillFull b, ShopInfo s) {
   if (b.bill.discount>0) w.writeln('${tr('Discount included')}: ${money(b.bill.discount)}');
   w.writeln('${tr('Payment')}: ${tr(b.bill.status)}');
   if (b.bill.collected > b.bill.paid) w.writeln('${tr('At checkout')}: ${money(b.bill.paid)}');
+  if(b.bill.returnCredit>0)w.writeln('${tr('Return credit')}: ${money(b.bill.returnCredit)}');
   w.writeln('${tr('Received')}: ${money(b.bill.collected)}');
   w.writeln('${tr('Balance due')}: ${money(b.bill.due)}');
   w.writeln(tr('Thank you!'));

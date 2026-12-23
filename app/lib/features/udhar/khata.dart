@@ -16,12 +16,13 @@ class Khata {
         opening = balance / 100;
         continue;
       }
+      if(row.mode=='return'){returned+=amount;entries.add((row,balance/100));continue;}
       if (bill) {
         sales += amount;
       } else {
         receipts += amount;
         if (row.billId != null) atSale += amount;
-        lastPayment = row.createdAt;
+        if(row.amount>0)lastPayment = row.createdAt;
       }
       entries.add((row, balance / 100));
     }
@@ -31,6 +32,8 @@ class Khata {
     closing = balance / 100;
   }
 
+  int returned=0;
+  double get returnCredit=>returned/100;
   final entries = <(LedgerRow, double)>[];
   double opening = 0;
   late final double purchased, received, credit, closing;

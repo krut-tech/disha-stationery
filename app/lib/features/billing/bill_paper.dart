@@ -238,6 +238,8 @@ class BillPaperView extends StatelessWidget {
                     _total('Round off', signed2(c.roundOff)),
                     _total('GRAND TOTAL', '₹ ${fmt2(c.grand)}', bg: _blue, fg: Colors.white, bold: true, size: 15),
                     if(b.bill.discount>0) _total('Discount included',fmt2(b.bill.discount)),
+                    if(b.bill.cancelReason!=null)_total('CANCELLED','',bold:true),
+                    if(b.bill.returnCredit>0)_total('Return credit',fmt2(b.bill.returnCredit)),
                     _total('Received', '₹ ${fmt2(b.bill.collected)}'),
                     if (due > 0) _total('Balance due', '₹ ${fmt2(due)}', bg: const Color(0xFFFDECEE), fg: _red, bold: true, size: 14),
                   ]),

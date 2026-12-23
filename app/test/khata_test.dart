@@ -11,6 +11,15 @@ void main() {
     LedgerRow(kind: 'payment', amount: 10.25, billId: 'b', createdAt: DateTime(2026,12,1)),
     LedgerRow(kind: 'payment', amount: 20, id: 'p', mode: 'cash', createdAt: DateTime(2026,12,3,23,59)),
   ];
+  test('Credit offset and reversal stay separate from checkout cash',(){
+    final k=Khata([...entries,
+      LedgerRow(kind:'payment',amount:40,mode:'return',billId:'b',createdAt:DateTime(2026,12,4)),
+      LedgerRow(kind:'payment',amount:-20,mode:'cash',reversalOf:'p',createdAt:DateTime(2026,12,5))]);
+    expect(k.closing,50);expect(k.received,10.25);expect(k.returnCredit,40);
+    final b=BillRow(id:'b',billNo:'001',isGst:false,total:100.25,paid:10.25,
+      received:50.25,returnCredit:40,createdAt:DateTime(2026,12,1));
+    expect(b.due,50);expect(b.collected,10.25);
+  });
   test('Checkout, later payment, and settled account retain each entry', () {
     final k = Khata(entries);
     expect(k.purchased, 100.25);

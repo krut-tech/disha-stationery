@@ -1,4 +1,5 @@
 import '../../core/packs.dart';
+import '../../core/language.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -74,6 +75,24 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
     }catch(e){message(errText(e));}
   }
 
+  Future<void> _cancelSale()async{
+    final b=widget.bill!.bill;
+    final why=note.text.trim();
+    if(why.length<3||why.length>180){message(tr('Enter a reason below'));return;}
+    final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:Text('${tr("Cancel invoice")} ${b.billNo}?'),
+      content:Text('$why\n${tr("Return credit")} ${money(b.due)}\n${tr("Refund separately")} ${money(b.collected)}\n${tr("All items go back to stock")}'),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Back'))),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(tr('Confirm')))]));
+    if(yes!=true||!mounted||busy)return;
+    setState(()=>busy=true);
+    try{
+      await _db.rpc('cancel_sale',params:{'p_id':b.id,'p_due':b.due,'p_reason':why});
+      ShopSync.changed();
+      if(mounted)Navigator.pop(context);
+    }catch(e){if(mounted){setState(()=>busy=false);message(errText(e));}}
+  }
+
   Future<void> _submit()async{
     if(busy)return;
     final factor=afterSale?1:products.where((p)=>p.id==product).firstOrNull?.packs[pack]??1;
@@ -84,13 +103,16 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
     }
     final item=products.where((p)=>p.id==product).firstOrNull;
     final old=widget.bill?.items.where((i)=>i.id==line).firstOrNull;
-    final body={'qty':count,'note':note.text.trim(),if(buying)'supplier':vendor,if(buying)'rate':cost,
+    final due=widget.bill?.bill.due??0.0;
+    final value=r2((old?.rate??0.0)*count);
+    final offset=value<due?value:due;
+    final body={if(kind=='Return')'expected_due':due,'qty':count,'note':note.text.trim(),if(buying)'supplier':vendor,if(buying)'rate':cost,
       if(!afterSale)'product':product,if(afterSale)'line':line,if(kind=='Exchange')'replacement':product};
     final summary=[
       if(old!=null)old.name,if(item!=null&&kind!='Return')item.name,'Qty $count',
       if(buying)'${money(cost!*count)}',
       if(kind=='Purchase')'Updates purchase rate',
-      if(kind=='Return')'Confirm refund of ${money(old!.rate*count)} handled separately. No money will be transferred.',
+      if(kind=='Return')'${tr("Return credit")} ${money(offset)} · ${tr("Refund separately")} ${money(r2(value-offset))}',
       if(afterSale)'Returned items go back to saleable stock.',
     ].join(' · ');
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:Text('Confirm $kind'),
@@ -107,6 +129,7 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
       lastPayload=null;
       ShopSync.changed();
       if(!mounted)return;
+      if(afterSale){Navigator.pop(context);return;}
       message('$kind saved');
       product=null;line=null;note.clear();qty.text='1';rate.clear();
       await _load();
@@ -136,11 +159,12 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
       body:loading?const Center(child:CircularProgressIndicator()):error!=null?
         Center(child:TextButton(onPressed:_load,child:Text('Retry · $error'))):
         AbsorbPointer(absorbing:busy,child:ListView(padding:const EdgeInsets.all(16),children:[
-        if(!widget.activity)...[
+        if(!widget.activity&&widget.bill?.bill.cancelReason==null)...[
           Wrap(spacing:6,children:[for(final k in afterSale?['Return','Exchange']:['Purchase','Supplier return','Damaged','Lost'])
             ChoiceChip(label:Text(k),selected:k==kind,onSelected:(_)=>setState((){kind=k;product=null;rate.clear();}))]),
           if(afterSale)...[
-            const Text('Owner only · settled bills · exchanges at same retail rate and GST'),
+            Text(tr('Owner only · exchange at matching price and GST')),
+            OutlinedButton.icon(onPressed:_cancelSale,icon:const Icon(Icons.cancel_outlined),label:Text(tr('Cancel invoice'))),
             choose('Original item',line,{for(final i in widget.bill!.items)i.id!:'${i.name} · ${i.qty} × ${money(i.rate)}'},(id)=>line=id),
           ],
           if(buying)...[

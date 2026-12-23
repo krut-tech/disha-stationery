@@ -9,7 +9,7 @@ import 'package:flutter/services.dart';
 import '../../core/theme.dart';
 import '../../data/bill_models.dart';
 import '../../data/bill_repo.dart';
-import '../../data/repo.dart' show errText;
+import '../../data/repo.dart' show errText,Repo;
 import 'customer_picker.dart';
 import '../billing/bill_preview_screen.dart';
 import 'khata.dart';
@@ -106,6 +106,27 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
     } catch (_) {
       if (mounted) _msg('WhatsApp unavailable');
     }
+  }
+
+  late final owner=Repo.myProfile().then((p)=>p?['role']=='owner').catchError((_)=>false);
+  Future<void> _reverse(Customer c,LedgerRow row)async{
+    var reason='';
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(_,update)=>AlertDialog(
+      title:Text(tr('Reverse payment')),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        Text('${c.name} · ${fmtDateTime(row.createdAt)} · ${money(row.amount)}\n${tr("Balance due")} ${money(c.balance)} → ${money(r2(c.balance+row.amount))}'),
+        Text(tr('Correct the ledger only. No money is transferred.')),
+        TextField(maxLength:180,decoration:InputDecoration(labelText:tr('Reason')),onChanged:(v)=>update(()=>reason=v.trim())),
+      ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Back'))),
+        FilledButton(onPressed:reason.length<3?null:()=>Navigator.pop(ctx,true),child:Text(tr('Confirm')))])));
+    if(ok!=true||!mounted||collecting)return;
+    setState(()=>collecting=true);
+    try{
+      await Supabase.instance.client.rpc('reverse_collection',params:{'p_id':row.id,'p_balance':c.balance,'p_reason':reason});
+      ShopSync.changed();
+      if(mounted)_msg(tr('Payment reversal'));
+    }catch(e){if(mounted)_msg(errText(e));}
+    finally{if(mounted){collecting=false;_reload();}}
   }
 
   bool collecting=false;
@@ -218,7 +239,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
       ..writeln('------------------------');
     w.writeln('$period | ${tr('Opening')} ${money(k.opening)}');
     for (final (r, run) in k.entries) {
-      w.writeln('${fmtDate(r.createdAt)}  ${r.kind == 'bill' ? '${tr('Bill')} ${r.billNo ?? ''}' : '${tr('Payment')}${r.mode != null ? ' (${r.mode})' : ''}'}  ${r.kind == 'bill' ? '+' : '-'}${money(r.amount)}  ${tr('Balance due')} ${money(run)}');
+      w.writeln('${fmtDate(r.createdAt)}  ${r.kind == 'bill' ? '${tr('Bill')} ${r.billNo ?? ''}' : '${tr(r.label)}${r.mode != null ? ' (${r.mode})' : ''}'}  ${r.kind == 'bill' ? '+' : '-'}${money(r.amount)}  ${tr('Balance due')} ${money(run)}');
     }
     w
       ..writeln('------------------------')
@@ -304,10 +325,26 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
                   _line(tr('Total received including checkout'), money(k.received)),
                   if (k.lastPayment != null) _line(tr('Last payment'), fmtDateTime(k.lastPayment!)),
                   const Divider(),
+                  if(k.returnCredit>0)_line(tr('Return credit'),money(k.returnCredit)),
                   _line(tr('Closing balance'), money(k.closing)),
                 ]))),
                 const SizedBox(height: 6),
                 if (shown.isEmpty) Padding(padding: EdgeInsets.all(24), child: Center(child: Text(tr('No transactions yet')))),
+                FutureBuilder<bool>(future:owner,builder:(_,result){
+                  if(result.data!=true)return const SizedBox.shrink();
+                  final options=shown.where((e)=>e.$1.kind=='payment'&&e.$1.billId==null&&e.$1.amount>0&&e.$1.id!=null&&
+                    !snap.data!.$2.any((r)=>r.reversalOf==e.$1.id)).toList();
+                  if(options.isEmpty)return const SizedBox.shrink();
+                  return OutlinedButton(onPressed:collecting?null:()async{
+                    final row=await showModalBottomSheet<LedgerRow>(context:context,showDragHandle:true,builder:(ctx)=>
+                      ListView.builder(itemCount:options.length,itemBuilder:(_,i){
+                        final r=options[i].$1;
+                        return ListTile(title:Text('${money(r.amount)} · ${r.mode}'),subtitle:Text('${fmtDateTime(r.createdAt)} · ${r.reference??""}'),
+                          onTap:()=>Navigator.pop(ctx,r));
+                      }));
+                    if(row!=null&&mounted)await _reverse(c,row);
+                  },child:Text(tr('Reverse payment')));
+                }),
                 for (final e in shown)
                   Card(
                     margin: const EdgeInsets.only(bottom: 6),
@@ -318,10 +355,10 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
                         : e.$1.billId == null ? null : () => Navigator.of(context).push(
                             MaterialPageRoute(builder: (_) => BillPreviewScreen(billId: e.$1.billId!))),
                       leading: OutlineIcon(e.$1.kind == 'bill' ? Icons.receipt_long : Icons.arrow_downward, color: e.$1.kind == 'bill' ? kRed : const Color(0xFF16A34A)),
-                      title: Text(e.$1.kind == 'bill' ? '${tr('Bill')} ${e.$1.billNo ?? ''}' : '${tr('Payment')}${e.$1.mode != null ? ' (${e.$1.mode!.toUpperCase()})' : ''}'),
+                      title: Text(e.$1.kind == 'bill' ? '${tr('Bill')} ${e.$1.billNo ?? ''}' : '${tr(e.$1.label)}${e.$1.mode != null ? ' (${e.$1.mode!.toUpperCase()})' : ''}'),
                       subtitle: Text('${e.$1.kind == 'payment' ? tr('Receipt PDF') : tr('View bill')} · ${fmtDateTime(e.$1.createdAt)}${(e.$1.reference ?? '').isNotEmpty ? ' · ${e.$1.reference}' : ''}'),
                       trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                        Text('${e.$1.kind == 'bill' ? '+' : '-'}${money(e.$1.amount)}',
+                        Text('${e.$1.kind == 'bill'||e.$1.amount<0 ? '+' : '-'}${money(e.$1.amount.abs())}',
                             style: TextStyle(fontWeight: FontWeight.w800, color: e.$1.kind == 'bill' ? kRed : const Color(0xFF16A34A))),
                         Text('${tr('Balance due')} ${money(e.$2)}', style: const TextStyle(fontSize: 11, color: Color(0xFF6B7688))),
                       ]),

@@ -101,8 +101,8 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
           icon: const Icon(Icons.send),
           label: Text(hasPhone ? 'WhatsApp (${b.custName ?? tr('Customer')})' : tr('WhatsApp (select number)')),
         ),
-        OutlinedButton.icon(onPressed:_busy?null:() => Navigator.push(context,MaterialPageRoute(
-            builder:(_)=>ShopOperations(bill:b))),icon:const Icon(Icons.assignment_return_outlined),
+        OutlinedButton.icon(onPressed:_busy?null:() async {await Navigator.push(context,MaterialPageRoute(
+            builder:(_)=>ShopOperations(bill:b)));if(mounted)refreshShop();},icon:const Icon(Icons.assignment_return_outlined),
             label:const Text('Return / Exchange history')),
           const SizedBox(height: 8),
           Row(children: [

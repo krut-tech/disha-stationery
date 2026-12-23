@@ -117,6 +117,8 @@ String payModeLabel(String? m) {
 }
 
 String paymentText(BillFull b) {
+  if(b.bill.cancelReason!=null)return 'Cancelled';
+  if(b.bill.returnCredit>0)return 'Adjusted for return';
   if (b.bill.upiPart>0) return b.bill.splitLabel;
   if (b.bill.collected > b.bill.paid) return 'Account updated (oldest dues first)';
   final mode = payModeLabel(b.bill.mode);
