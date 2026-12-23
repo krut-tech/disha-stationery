@@ -1,3 +1,4 @@
+import '../billing/upi.dart';
 import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import 'package:flutter/material.dart';
@@ -66,8 +67,8 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
     if(!d.full && d.paidCtl.text.trim().isNotEmpty && !(double.tryParse(d.paidCtl.text.trim())?.isFinite ?? false)){
       _msg(tr('Check payment amount'));return;
     }
-    if(d.mode=='split' && (!d.upi.isFinite || d.upi<=0 || d.upi>=d.paid || r2(d.upi)!=d.upi)){
-      _msg('UPI should be less than received and more than zero'); return;
+    if(!d.full && d.paidCtl.text.trim().isNotEmpty && double.tryParse(d.paidCtl.text.trim())!=d.paid){
+      _msg(tr('Check payment amount'));return;
     }
     if (d.paid < 0 || d.paid > d.total) {
       _msg(tr('Payment must be between zero and the bill total.'));
@@ -80,6 +81,10 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
     if(d.cust!=null&&d.due>0&&d.cust!.creditLimit>0&&r2(d.cust!.balance+d.due)>d.cust!.creditLimit){
       _msg(tr('Credit limit exceeded'));return;
     }
+    if(d.mode=='upi'&&d.paid>0){
+      final amount=d.paid;
+      if(!await verifyUpi(context,amount)||!mounted||amount!=d.paid)return;
+    }
     setState(() => _saving = true);
     try {
       d.submitting=true;
@@ -88,9 +93,9 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
         customerId: d.cust?.id,
         isGst: d.gst,
         lines: d.netLines,
-        discount:d.discount, upi:d.upi,
+        discount:d.discount, upi:0,
         paid: d.paid,
-        mode: d.mode=='split'?'cash':d.mode,
+        mode: d.paid==0?'cash':d.mode,
         priceType: d.wsale ? 'wholesale' : 'retail',
         walkInName: d.cust == null ? d.walkInCtl.text : null,
       );
@@ -246,14 +251,20 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   Text('${tr("Credit limit")} · ${money(r2(d.cust!.balance+d.due))} / ${money(d.cust!.creditLimit)}',
                     style:TextStyle(color:r2(d.cust!.balance+d.due)>d.cust!.creditLimit?kRed:null)),
                 _section(tr('PAYMENT')),
-                SegmentedButton<bool>(
-                  segments: [
-                    ButtonSegment(value: true, label: Text(tr('Poora mila'))),
-                    ButtonSegment(value: false, label: Text(tr('Udhar / kuch baaki'))),
+                SegmentedButton<String>(
+                  showSelectedIcon:false,
+                  segments:[
+                    ButtonSegment(value:'cash',label:Text(tr('Cash'))),
+                    const ButtonSegment(value:'upi',label:Text('UPI')),
+                    ButtonSegment(value:'credit',label:Text(tr('Udhar'))),
                   ],
-                  selected: {d.full},
-                  onSelectionChanged: (s) => d.setFull(s.first),
-                ),
+                  selected:{d.full?d.mode:'credit'},
+                  onSelectionChanged:(v){
+                    tender=null;
+                    d.paidCtl.clear();
+                    d.setMode(v.first=='upi'?'upi':'cash');
+                    d.setFull(v.first!='credit');
+                  }),
                 if (!d.full)
                   Padding(
                     padding: const EdgeInsets.only(top: 10),
@@ -270,8 +281,8 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                     child: Text('${tr('Balance due')}: ${money(d.due)}${d.cust == null ? '  (${tr('Select customer')})' : ''}', style: const TextStyle(color: kRed, fontWeight: FontWeight.w700)),
                   ),
                 const SizedBox(height: 10),
-                Wrap(spacing: 8, children: [
-                  for (final m in const ['cash', 'upi', 'card', 'bank','split'])
+                if(!d.full&&d.paid>0)Wrap(spacing: 8, children: [
+                  for (final m in const ['cash', 'upi'])
                     ChoiceChip(label: Text(m.toUpperCase()), selected: d.mode == m, onSelected: (_) {tender=null; d.setMode(m);}),
                 ]),
                 if(d.mode=='cash' && d.paid>0) TextField(
@@ -279,9 +290,8 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   onChanged:(s)=>setState(()=>tender=double.tryParse(s.trim())),
                   decoration:InputDecoration(labelText:tr('Cash tendered'),helperText:tender!=null&&tender!.isFinite?
                     '${tr(tender!>=d.paid?"Change":"Short")} · ${money((tender!-d.paid).abs())}':null)),
-                if(d.mode=='split') TextField(controller:d.upiCtl,onChanged:(_)=>d.touch(),
-                  keyboardType:const TextInputType.numberWithOptions(decimal:true),
-                  decoration:InputDecoration(labelText:'UPI amount',helperText:d.upi>0 && d.upi<d.paid?'Cash ${money(r2(d.paid-d.upi))}':'Cash + UPI')),
+                if(d.mode=='upi'&&d.paid>0&&d.paid<=d.total)
+                  OutlinedButton.icon(onPressed:()=>showUpi(context,d.paid),icon:const Icon(Icons.qr_code),label:Text('UPI QR · ${money(d.paid)}')),
                 const SizedBox(height: 18),
                 Text(tr('Offline bills stay pending on this device until the server confirms them.')),
                 SizedBox(

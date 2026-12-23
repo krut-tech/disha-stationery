@@ -1,3 +1,4 @@
+import '../billing/upi.dart';
 import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import '../../data/shop_sync.dart';
@@ -163,9 +164,14 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
               ),
               const SizedBox(height: 8),
               Wrap(spacing: 8, children: [
-                for (final m in const ['cash', 'upi', 'card', 'bank'])
+                for (final m in const ['cash', 'upi'])
                   ChoiceChip(label: Text(m.toUpperCase()), selected: mode == m, onSelected: (_) => setD(() => mode = m)),
               ]),
+              if(mode=='upi')OutlinedButton.icon(icon:const Icon(Icons.qr_code),label:const Text('UPI QR'),
+                onPressed:(){
+                  final a=double.tryParse(amount.text.trim())??0;
+                  showUpi(ctx,a>c.balance?0:a,note:'Customer payment');
+                }),
               TextField(controller: ref, decoration: InputDecoration(labelText: tr('Reference / note (optional)'))),
             ]),
           ),
@@ -184,6 +190,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
       return;
     }
     try {
+      if(mode=='upi'&&(!await verifyUpi(context,amt)||!mounted))return;
       final rows=(await _f).$2;
       if(!mounted)return;
       final prior=rows.reversed.where((r)=>r.kind=='payment'&&r.amount==amt&&r.mode==mode&&

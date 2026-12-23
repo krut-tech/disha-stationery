@@ -111,14 +111,14 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
     final rebill=kind=='Exchange'&&item!=null&&old!=null&&(old.rate!=item.retailPrice||old.gstRate!=item.gstRate);
     if(rebill&&due>0){message(tr('Return against credit first. Bill the replacement separately.'));return;}
     final difference=r2((item?.retailPrice??0.0)*count-value);
-    final body={if(rebill)...{'new_rate':item!.retailPrice,'new_gst':item.gstRate,'expected_due':0},if(kind=='Return')'expected_due':due,'qty':count,'note':note.text.trim(),if(buying)'supplier':vendor,if(buying)'rate':cost,
+    final body={if(rebill)...{'new_rate':item.retailPrice,'new_gst':item.gstRate,'expected_due':0},if(kind=='Return')'expected_due':due,'qty':count,'note':note.text.trim(),if(buying)'supplier':vendor,if(buying)'rate':cost,
       if(!afterSale)'product':product,if(afterSale)'line':line,if(kind=='Exchange')'replacement':product};
     final summary=[
       if(old!=null)old.name,if(item!=null&&kind!='Return')item.name,'Qty $count',
       if(buying)'${money(cost!*count)}',
       if(kind=='Purchase')'Updates purchase rate',
       if(kind=='Return')'${tr("Return credit")} ${money(offset)} · ${tr("Refund separately")} ${money(r2(value-offset))}',
-      if(rebill)'${tr("New cash invoice")} ${money(r2(item!.retailPrice*count))} · ${tr(difference<0?"Refund separately":"Collect cash")} ${money(difference.abs())}',
+      if(rebill)'${tr("New cash invoice")} ${money(r2(item.retailPrice*count))} · ${tr(difference<0?"Refund separately":"Collect cash")} ${money(difference.abs())}',
       if(afterSale)tr('All items go back to stock'),
     ].join(' · ');
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:Text('Confirm $kind'),

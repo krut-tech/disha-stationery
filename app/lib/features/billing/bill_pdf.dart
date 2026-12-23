@@ -54,6 +54,12 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
         style: pw.TextStyle(fontSize: size, fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal, color: color ?? _ink, letterSpacing: ls),
       );
 
+  final link=s.invoiceLink(b.bill);
+  pw.Widget payCode()=>pw.Center(child:pw.Column(mainAxisSize:pw.MainAxisSize.min,children:[
+    pw.Padding(padding:const pw.EdgeInsets.all(11),child:pw.BarcodeWidget(
+      barcode:pw.Barcode.qrCode(),data:link!,width:96,height:96,drawText:false)),
+    t('Pay by UPI  $rs ${fmt2(due)}',bold:true),t(s.upiId,size:8),
+  ]));
   if (paper == BillPaper.thermal) {
     pw.Widget kv(String k, String v, {bool bold = false, double size = 8.5}) => pw.Padding(
           padding: const pw.EdgeInsets.symmetric(vertical: 1.2),
@@ -114,6 +120,7 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
     w.add(kv('Status', b.bill.status));
     w.add(kv('Balance due', '$rs ${fmt2(due)}', bold: true, size: 9.5));
     w.add(pw.SizedBox(height: 4));
+    if(link!=null)w.add(payCode());
     w.add(t(rupeesInWords(c.grand), size: 7.5));
     w.add(pw.SizedBox(height: 6));
     w.add(pw.Center(child: t(s.footer, size: 8, color: _grey)));
@@ -334,6 +341,7 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
       gap(18),
       pw.Row(crossAxisAlignment: pw.CrossAxisAlignment.end, mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
         pw.Column(children: [pw.SizedBox(height: 34), sigLine('Customer signature')]),
+        if(link!=null)pw.Expanded(child:payCode()),
         pw.Column(children: [
           t('For ${s.name.toUpperCase()}', size: 9, bold: true),
           pw.SizedBox(height: 34),

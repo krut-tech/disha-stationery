@@ -70,13 +70,20 @@ class CartLine {
 }
 
 class ShopInfo {
-  ShopInfo({this.name = 'Disha Stationery', this.address = '', this.phone = '', this.gstin = '', this.state = 'Gujarat', this.logo='', this.accent=0xff0b4aa8,this.footer='Thank you for shopping with us!'});
+  ShopInfo({this.upiId='',this.name = 'Disha Stationery', this.address = '', this.phone = '', this.gstin = '', this.state = 'Gujarat', this.logo='', this.accent=0xff0b4aa8,this.footer='Thank you for shopping with us!'});
   final String name;
   final String address;
   final String phone;
   final String gstin;
   final String state;
-  final String logo,footer;
+  final String logo,footer,upiId;
+  static bool validUpi(String id)=>id.length<=100 && RegExp(r'^[A-Za-z0-9][A-Za-z0-9._-]*@[A-Za-z][A-Za-z0-9.-]*$').hasMatch(id);
+  String? paymentLink(double amount,String note){
+    if(!validUpi(upiId)||!amount.isFinite||amount<=0||amount!=r2(amount))return null;
+    final fields={'pa':upiId,'pn':name,'tn':note,'am':amount.toStringAsFixed(2),'cu':'INR'};
+    return 'upi://pay?'+fields.entries.map((e)=>'${e.key}=${Uri.encodeComponent(e.value)}').join('&');
+  }
+  String? invoiceLink(BillRow b)=>b.cancelReason==null?paymentLink(b.due,'Bill ${b.billNo}'):null;
   final int accent;
 
   factory ShopInfo.fromMap(Map<String, dynamic>? m) {
@@ -87,7 +94,7 @@ class ShopInfo {
     }
 
     return ShopInfo(
-      name: s('name', 'Disha Stationery'),
+      upiId:s('upiId',''), name: s('name', 'Disha Stationery'),
       address: s('address', ''),
       phone: s('phone', ''),
       gstin: s('gstin', ''),
@@ -96,7 +103,7 @@ class ShopInfo {
     );
   }
 
-  Map<String, dynamic> toMap() => {'name': name, 'address': address, 'phone': phone, 'gstin': gstin, 'state': state,'logo':logo,'accent':accent,'footer':footer};
+  Map<String, dynamic> toMap() => {'upiId':upiId,'name': name, 'address': address, 'phone': phone, 'gstin': gstin, 'state': state,'logo':logo,'accent':accent,'footer':footer};
 }
 
 class BillRow {
@@ -250,6 +257,8 @@ String billText(BillFull b, ShopInfo s) {
   if(b.bill.returnCredit>0)w.writeln('${tr('Return credit')}: ${money(b.bill.returnCredit)}');
   w.writeln('${tr('Received')}: ${money(b.bill.collected)}');
   w.writeln('${tr('Balance due')}: ${money(b.bill.due)}');
+  final link=s.invoiceLink(b.bill);
+  if(link!=null)w.writeln('UPI · ${s.upiId} · ${money(b.bill.due)}\n$link');
   w.writeln(tr('Thank you!'));
   return w.toString();
 }

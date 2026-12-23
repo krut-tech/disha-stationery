@@ -16,6 +16,8 @@ class ShopProfileScreen extends StatefulWidget {
 }
 
 class _ShopProfileScreenState extends State<ShopProfileScreen> {
+  final _upi=TextEditingController();
+  String originalUpi='';
   final _footer=TextEditingController();
   int accent=0xff0b4aa8;
   String logo='';
@@ -48,7 +50,7 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
 
   @override
   void dispose() {
-    _footer.dispose();_name.dispose();
+    _upi.dispose();_footer.dispose();_name.dispose();
     _address.dispose();
     _phone.dispose();
     _gstin.dispose();
@@ -59,7 +61,7 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
     try {
       final s = await BillRepo.shop();
       if(!mounted)return;
-      _footer.text=s.footer;accent=s.accent;logo=s.logo;_name.text = s.name;
+      _upi.text=originalUpi=s.upiId;_footer.text=s.footer;accent=s.accent;logo=s.logo;_name.text = s.name;
       _address.text = s.address;
       _phone.text = s.phone;
       _gstin.text = s.gstin;
@@ -75,6 +77,15 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
   }
 
   Future<void> _save() async {
+    final id=_upi.text.trim();
+    if(id.isNotEmpty&&!ShopInfo.validUpi(id)){setState(()=>_err=tr('Check UPI ID'));return;}
+    if(id!=originalUpi){
+      final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+        title:Text(tr('Confirm shop UPI ID')),content:Text(id.isEmpty?tr('Remove payment QR?'):id),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Cancel'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(tr('Confirm')))]));
+      if(!mounted||yes!=true)return;
+    }
     final g = _gstin.text.trim().toUpperCase();
     if (g.isNotEmpty && g.length != 15) {
       setState(() => _err = tr('GSTIN must have 15 characters'));
@@ -89,7 +100,7 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
         name: _name.text.trim().isEmpty ? 'Disha Stationery' : _name.text.trim(),
         address: _address.text.trim(),
         phone: _phone.text.trim(),
-        gstin: g,accent:accent,logo:logo,footer:_footer.text.trim(),
+        upiId:id,gstin: g,accent:accent,logo:logo,footer:_footer.text.trim(),
       ));
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Shop details saved'))));
@@ -121,6 +132,8 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
                   ]),
                   Wrap(children:[for(final c in [0xff0b4aa8,0xff006658,0xff622995,0xff982536,0xff192137])
                     IconButton(onPressed:()=>setState(()=>accent=c),icon:Icon(c==accent?Icons.check_circle:Icons.circle,color:Color(c),size:32))]),
+                  TextField(controller:_upi,readOnly:_saving,autocorrect:false,enableSuggestions:false,maxLength:100,
+                    decoration:InputDecoration(labelText:tr('Shop UPI ID'),hintText:'shop@bank',prefixIcon:const Icon(Icons.qr_code))),
                   TextField(controller:_footer,maxLength:100,decoration:InputDecoration(labelText:tr('Invoice footer'))),
                   Text(tr('These details appear on bills.'), style: TextStyle(color: Color(0xFF6B7688))),
                   const SizedBox(height: 12),

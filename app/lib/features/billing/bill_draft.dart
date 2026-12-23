@@ -28,7 +28,11 @@ class BillDraft extends ChangeNotifier {
     return sum+(list>l.rate?list:l.rate)*l.qty;
   })-total);
   double get total => r2(netLines.fold<double>(0,(sum,l)=>sum+l.amount));
-  double get paid => full ? total : r2(double.tryParse(paidCtl.text.trim()) ?? 0);
+  double get paid {
+    if(full)return total;
+    final a=double.tryParse(paidCtl.text.trim())??0;
+    return a.isFinite?r2(a):0;
+  }
   double get due => r2(total - paid);
 
   double rateFor(Product p) => wsale && p.wholesalePrice != null ? p.wholesalePrice! : p.retailPrice;
@@ -145,7 +149,7 @@ class BillDraft extends ChangeNotifier {
           items.add(CartLine(p,l[1],numD(l[2])));
         }
         gst=data['gst'];cust=customer;wsale=data['wholesale'];percent=numD(data['discount']);
-        walkInCtl.text=data['name'];full=data['full'];mode=data['mode'];paidCtl.text=data['paid'];upiCtl.text=data['upi'];
+        walkInCtl.text=data['name'];full=data['full'];mode=data['mode']=='upi'?'upi':'cash';if(!['cash','upi'].contains(data['mode'])){full=false;}paidCtl.text=['cash','upi'].contains(data['mode'])?data['paid']:'';upiCtl.text=data['upi'];
         _manual.addAll((data['manual'] as List? ?? []).cast<String>());
         cart.addAll(items);touch();
   }

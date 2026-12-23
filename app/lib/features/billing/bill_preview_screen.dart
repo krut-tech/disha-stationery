@@ -1,3 +1,4 @@
+import '../billing/upi.dart';
 import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import '../stock/operations.dart';
@@ -56,7 +57,13 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
     return null;
   }
 
+  Future<(BillFull,ShopInfo)> _fresh()async{
+    final pair=await (BillRepo.billFull(widget.billId),BillRepo.shop()).wait;
+    if(mounted)setState(()=>_f=Future.value((pair.$1,pair.$2,pair.$1.bill.priceType)));
+    return pair;
+  }
   Future<void> _whatsapp(BillFull b, ShopInfo s, String pt) async {
+    (b,s)=await _fresh();
     final text = '${billText(b, s)}${tr('Rate')}: ${pt == 'wholesale' ? tr('Wholesale') : tr('Retail')}\n';
     final num = _waNumber(b.custPhone);
     final uri = Uri.parse('https://wa.me/${num ?? ''}?text=${Uri.encodeComponent(text)}');
@@ -78,6 +85,7 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
     );
     if (paper == null) return;
     await _run(() async {
+      (b,s)=await _fresh();
       final bytes = await buildBillPdf(b, s, paper, pt);
       await Printing.layoutPdf(onLayout: (_) async => bytes, name: b.bill.billNo);
     });
@@ -85,6 +93,7 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
 
   Future<void> _sharePdf(BillFull b, ShopInfo s, String pt) async {
     await _run(() async {
+      (b,s)=await _fresh();
       final bytes = await buildBillPdf(b, s, BillPaper.a4, pt);
       await Printing.sharePdf(bytes: bytes, filename: '${b.bill.billNo}.pdf');
     });
@@ -95,9 +104,17 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 560),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if(b.bill.due>0&&b.bill.cancelReason==null)
+          FilledButton.icon(icon:const Icon(Icons.qr_code),label:Text('UPI QR · ${money(b.bill.due)}'),
+            onPressed:_busy?null:()=>_run(()async{
+              final (current,shop)=await _fresh();
+              if(!mounted)return;
+              if(current.bill.due<=0||current.bill.cancelReason!=null){_msg(tr('Settled'));return;}
+              await showUpi(context,current.bill.due,note:'Bill ${current.bill.billNo}',shop:shop);
+            })),
         FilledButton.icon(
           style: FilledButton.styleFrom(backgroundColor: const Color(0xFF25D366), foregroundColor: Colors.white, minimumSize: const Size.fromHeight(48)),
-          onPressed: _busy ? null : () => _whatsapp(b, s, pt),
+          onPressed: _busy ? null : () => _run(()=>_whatsapp(b, s, pt)),
           icon: const Icon(Icons.send),
           label: Text(hasPhone ? 'WhatsApp (${b.custName ?? tr('Customer')})' : tr('WhatsApp (select number)')),
         ),
