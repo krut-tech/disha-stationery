@@ -15,6 +15,7 @@ insert into disha_recovery.snapshots(day) values((now() at time zone 'Asia/Kolka
 \i supabase/phase13_daily.sql
 \i supabase/phase14_returns.sql
 \i supabase/phase15_exchange.sql
+\i supabase/phase16_pickup.sql
 do $$ begin assert not has_function_privilege('anon','public.shop_alerts(timestamptz)','execute'); end $$;
 insert into auth.users(id,email,email_confirmed_at,phone,phone_confirmed_at)
 values('00000000-0000-0000-0000-000000000001','test@example.invalid',now(),'001',now());
@@ -212,6 +213,31 @@ begin
  assert (select stock=119 from products where name='Blue Pen');
  assert (select paid=12 and total=12 from bills where id=nb);
  assert exists(select from shop_entries where replacement_bill=nb);
+end $$;
+do $$
+declare p uuid; args jsonb; oid bigint; t uuid; b uuid;
+begin
+ select id into p from products where name='Blue Pen';
+ args:=jsonb_build_object('name','Pickup test','phone','9000000000','pickup',current_date,
+  'items',jsonb_build_array(jsonb_build_object('product_id',p,'qty',100,'rate',12)));
+ oid:=new_pickup('bulk-test',args,'pickup')::bigint;
+ assert oid=new_pickup('bulk-test',args,'pickup')::bigint;
+ assert (select stock=119 from products where id=p);
+ perform set_order_status(oid,'Packed');
+ assert (select stock=19 from products where id=p);
+ perform set_order_status(oid,'Cancelled');
+ assert (select stock=119 from products where id=p);
+ oid:=new_pickup('bulk-test2',args,'pickup')::bigint;
+ perform set_order_status(oid,'Packed');
+ t:=pickup_checkout(oid,'start');
+ begin perform pickup_checkout(oid,'start');raise exception using errcode='XX000',message='second checkout';
+ exception when sqlstate 'P0001' then assert sqlerrm='Checkout in progress';end;
+ b:=pickup_checkout(oid,'bill',t,'upi',null,false);
+ assert b=pickup_checkout(oid,'bill',t,'upi',null,false);
+ assert (select stock=19 from products where id=p);
+ assert (select paid=1200 and total=1200 from bills where id=b);
+ assert (select status='Delivered' and pickup_bill=b from orders where id=oid);
+ assert not has_function_privilege('anon','public.new_pickup(text,jsonb,text)','execute');
 end $$;
 select record_drawer(drawer_summary(),100,200,0,0,'Test count');
 do $$ begin assert jsonb_array_length(shelf_review())>0;assert (select count(*) from cash_counts)=1;end $$;
