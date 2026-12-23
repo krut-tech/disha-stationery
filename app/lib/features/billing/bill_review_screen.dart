@@ -241,7 +241,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                 ]),
                 if (d.gst) Text(tr('Prices include GST. CGST and SGST appear separately on the bill.'), style: TextStyle(fontSize: 12, color: Color(0xFF6B7688))),
                 TextButton.icon(onPressed:()=>_discount(),icon:const Icon(Icons.percent),
-                  label:Text('Bill ${d.percent}%  ·  Total saved ${money(d.discount)}')),
+                  label:Text('${tr('Bill')} ${d.percent}%  ·  ${tr('Total saved')} ${money(d.discount)}')),
                 if(d.cust!=null&&d.cust!.creditLimit>0)
                   Text('${tr("Credit limit")} · ${money(r2(d.cust!.balance+d.due))} / ${money(d.cust!.creditLimit)}',
                     style:TextStyle(color:r2(d.cust!.balance+d.due)>d.cust!.creditLimit?kRed:null)),

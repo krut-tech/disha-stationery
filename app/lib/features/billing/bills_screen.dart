@@ -72,7 +72,7 @@ class _BillsScreenState extends State<BillsScreen> with ShopWatch<BillsScreen> {
                           subtitle: Text('${fmtDateTime(b.createdAt)} · ${b.isGst ? 'GST' : 'Non-GST'}\n${tr('Received')} ${money(b.collected)} · ${tr('Balance due')} ${money(b.due)}'),
                           trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                             Text(money(b.total), style: const TextStyle(fontWeight: FontWeight.w800)),
-                            Text(b.status, style: TextStyle(color: b.due <= 0 ? const Color(0xff159447) : b.collected > 0 ? const Color(0xffc27305) : kRed, fontSize: 11, fontWeight: FontWeight.w700)),
+                            Text(tr(b.status), style: TextStyle(color: b.due <= 0 ? const Color(0xff159447) : b.collected > 0 ? const Color(0xffc27305) : kRed, fontSize: 11, fontWeight: FontWeight.w700)),
                           ]),
                           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BillPreviewScreen(billId: b.id))),
                         ),

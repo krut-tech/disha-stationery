@@ -292,7 +292,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
       if(_d.cart.isNotEmpty){
         if(automatic||saved!=null)return;
         await BillQueue.storage.write(key:key,value:jsonEncode({...jsonDecode(_d.snapshot()) as Map,'customerName':_d.cust?.name,'sum':_d.total,'time':fmtDateTime(DateTime.now())}));
-        if(mounted){_d.reset();_msg('Bill held. Tap Resume on an empty cart.');}
+        if(mounted){_d.reset();_msg(tr('Bill held. Tap Resume on an empty cart.'));}
       }else{
         if(saved==null){if(!automatic)_msg(tr('No held bill'));return;}
         final data=jsonDecode(saved);
@@ -300,7 +300,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
         if(!mounted)return;
         _d.restore(data,_prods,customer);
         if(!automatic){await writes;if(await BillQueue.storage.read(key:_key)==_d.snapshot())await BillQueue.storage.delete(key:key);}
-        if(mounted)_msg('Draft restored. Check stock and rates before saving.');
+        if(mounted)_msg(tr('Draft restored. Check stock and rates before saving.'));
       }
     }catch(e){if(mounted)_msg(errText(e));}finally{if(automatic)recovered=true;if(mounted)setState(()=>holding=false);}
   }

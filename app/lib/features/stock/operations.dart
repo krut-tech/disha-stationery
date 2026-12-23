@@ -43,6 +43,7 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
 
   Future<void> _load() async {
     try{
+      if(afterSale && !await _db.rpc('is_owner')) throw StateError('Owner access required');
       if(widget.activity){
         if(!await _db.rpc('is_owner')) throw StateError('Owner access required');
         history=await _db.from('counter_activity').select().order('id',ascending:false).limit(200);
@@ -180,7 +181,7 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
           Row(children:[Expanded(child:TextField(controller:qty,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Quantity'))),
             if(buying)...[const SizedBox(width:10),Expanded(child:TextField(controller:rate,keyboardType:const TextInputType.numberWithOptions(decimal:true),
               decoration:const InputDecoration(labelText:'Unit cost ₹')))] ]),
-          const SizedBox(height:10),TextField(controller:note,maxLength:200,decoration:const InputDecoration(labelText:'Reference / reason')),
+          const SizedBox(height:10),TextField(controller:note,maxLength:200,decoration:InputDecoration(labelText:tr('Reference / reason'))),
           FilledButton(onPressed:_submit,child:Text(busy?'Saving...':'Record $kind')),
         ],
         const SizedBox(height:20),Text(widget.activity?'Last 200 changes':'Recent entries',style:Theme.of(context).textTheme.titleMedium),

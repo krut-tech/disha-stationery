@@ -8,7 +8,7 @@ void installGujarati(File gradle, Directory main) {
       (f)=>f.path.endsWith('MainActivity.kt'));
   if(hosts.isEmpty)return;
   final host=hosts.single;
-  var src=host.readAsStringSync();
+  var src=host.readAsStringSync().replaceAll('FlutterActivity','FlutterFragmentActivity');
   if(!src.contains(marker)){
     const hook = r'''
     override fun configureFlutterEngine(engine: io.flutter.embedding.engine.FlutterEngine) {
