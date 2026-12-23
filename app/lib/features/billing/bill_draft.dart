@@ -33,6 +33,7 @@ class BillDraft extends ChangeNotifier {
     final a=double.tryParse(paidCtl.text.trim())??0;
     return a.isFinite?r2(a):0;
   }
+  bool get quickEligible=>cart.isNotEmpty&&full&&cust==null&&walkInCtl.text.trim().isEmpty&&!wsale&&total>0&&!submitting;
   double get due => r2(total - paid);
 
   double rateFor(Product p) => wsale && p.wholesalePrice != null ? p.wholesalePrice! : p.retailPrice;

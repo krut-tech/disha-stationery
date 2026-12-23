@@ -241,6 +241,19 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     }
   }
 
+  Future<void> _quickPay()async{
+    final id=await showModalBottomSheet<String>(context:context,useSafeArea:true,isScrollControlled:true,
+      enableDrag:false,isDismissible:false,builder:(_)=>BillReviewScreen(draft:_d,quick:true));
+    if(!mounted||id==null)return;
+    _search.clear();
+    ScaffoldMessenger.of(context)..hideCurrentSnackBar()..showSnackBar(SnackBar(
+      content:Text(tr(id=='pending'?'Bill pending. Do not recreate it. Check Bills after sync.':'Bill saved')),
+      action:id=='pending'?null:SnackBarAction(label:tr('View bill'),onPressed:(){
+        if(mounted)Navigator.push(context,MaterialPageRoute(builder:(_)=>BillPreviewScreen(billId:id)));
+      })));
+    _load();
+  }
+
   Future<void> _review() async {
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => BillReviewScreen(draft: _d)));
     if (mounted) {
@@ -559,6 +572,10 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
           Expanded(child: _grid()),
         ]),
       ),
+      if(!wide&&_d.quickEligible)
+        Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:SizedBox(width:double.infinity,height:48,
+          child:FilledButton.tonalIcon(onPressed:_quickPay,icon:const Icon(Icons.bolt_outlined),
+            label:Text('${tr("Quick checkout")} · ${money(_d.total)}')))),
       if(!wide) Container(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
         decoration: BoxDecoration(color: context.panel, border: Border(top: BorderSide(color: context.line))),

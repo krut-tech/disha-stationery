@@ -23,15 +23,15 @@ class _Code extends CustomPainter {
 
 Widget upiImage(String link)=>AspectRatio(aspectRatio:1,child:ColoredBox(color:Colors.white,child:CustomPaint(painter:_Code(link))));
 
-Future<void> showUpi(BuildContext context,double amount,{String note='Counter',ShopInfo? shop})async{
+Future<bool?> showUpi(BuildContext context,double amount,{bool confirm=false,String note='Counter',ShopInfo? shop})async{
   if(!amount.isFinite||amount<=0||r2(amount)!=amount){
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr('Enter a valid amount'))));return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr('Enter a valid amount'))));return null;
   }
   try{
     final s=shop??await BillRepo.shop();
-    if(!context.mounted)return;
+    if(!context.mounted)return null;
     final link=s.paymentLink(amount,note);
-    await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+    return await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
       title:Text('UPI · ${money(amount)}',textAlign:TextAlign.center),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         if(link==null)Text(tr('Set UPI ID in More → Shop info')) else ...[
@@ -39,7 +39,8 @@ Future<void> showUpi(BuildContext context,double amount,{String note='Counter',S
           upiImage(link),
           SelectableText(s.upiId),const SizedBox(height:12),Text(tr('Check your bank before marking paid.')),
         ],
-      ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Close')))]));
+      ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Close'))),
+        if(confirm&&link!=null)FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(tr('Payment received')))]));
   }catch(_){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr('Check connection'))));}
 }
 

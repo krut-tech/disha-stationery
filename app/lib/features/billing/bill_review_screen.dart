@@ -12,7 +12,8 @@ import 'bill_preview_screen.dart';
 
 /// New bill, step 2: the bill as it will be saved. Customer, GST, rate type, items, payment, save.
 class BillReviewScreen extends StatefulWidget {
-  const BillReviewScreen({super.key, required this.draft});
+  const BillReviewScreen({super.key, required this.draft,this.quick=false});
+  final bool quick;
   final BillDraft draft;
   @override
   State<BillReviewScreen> createState() => _BillReviewScreenState();
@@ -81,7 +82,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
     if(d.cust!=null&&d.due>0&&d.cust!.creditLimit>0&&r2(d.cust!.balance+d.due)>d.cust!.creditLimit){
       _msg(tr('Credit limit exceeded'));return;
     }
-    if(d.mode=='upi'&&d.paid>0){
+    if(!widget.quick&&d.mode=='upi'&&d.paid>0){
       final amount=d.paid;
       if(!await verifyUpi(context,amount)||!mounted||amount!=d.paid)return;
     }
@@ -101,6 +102,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
       );
       if (!mounted) return;
       d.submitting=false; d.reset();
+      if(widget.quick){Navigator.of(context).pop(id??'pending');return;}
       if (id == null) {
         _msg(tr('Bill pending. Do not recreate it. Check Bills after sync.'));
         Navigator.of(context).pop();
@@ -159,6 +161,29 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if(widget.quick){
+      return PopScope(canPop:!_saving,child:SafeArea(child:SingleChildScrollView(
+        padding:const EdgeInsets.all(20),child:Column(mainAxisSize:MainAxisSize.min,children:[
+          Row(children:[Expanded(child:Text(tr(d.gst?'GST bill':'Non-GST bill'),style:Theme.of(context).textTheme.titleLarge)),
+            IconButton(onPressed:_saving?null:()=>Navigator.pop(context),tooltip:tr('Back'),icon:const Icon(Icons.close))]),
+          for(final l in d.netLines)ListTile(contentPadding:EdgeInsets.zero,
+            title:Text(l.product.name),subtitle:Text('${l.qty} × ${money(l.rate)}'),trailing:Text(money(l.amount))),
+          const Divider(),
+          Text(money(d.total),style:Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height:14),
+          if(_saving)const LinearProgressIndicator() else ...[
+            SizedBox(height:52,width:double.infinity,child:FilledButton.icon(
+              onPressed:(){d.setMode('cash');_save();},icon:const Icon(Icons.payments_outlined),label:Text(tr('Cash received')))),
+            const SizedBox(height:8),
+            SizedBox(height:52,width:double.infinity,child:OutlinedButton.icon(
+              onPressed:()async{
+                d.setMode('upi');
+                final paid=await showUpi(context,d.total,confirm:true);
+                if(mounted&&paid==true)await _save();
+              },icon:const Icon(Icons.qr_code),label:const Text('UPI QR'))),
+          ],
+        ]))));
+    }
     return ListenableBuilder(
       listenable: d,
       builder: (context, _) {
