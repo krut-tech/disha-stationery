@@ -1,4 +1,6 @@
 import '../../data/push.dart';
+import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../core/language.dart';
@@ -52,7 +54,7 @@ class _Settings extends State<NotificationSettings> {
 
   Future<void> load() async {
     await ShopAlerts.setup();
-    enabled = await ShopAlerts.android?.areNotificationsEnabled() == true;
+    enabled = await ShopAlerts.enabled();
     if(enabled) await ShopPush.register(force:true);
     off = await ShopAlerts.muted(uid);
     profile = await Repo.myProfile();
@@ -83,14 +85,18 @@ class _Settings extends State<NotificationSettings> {
             ),
           ),
         if (profile != null) ...[
-          if(enabled) ValueListenableBuilder<bool>(valueListenable:ShopPush.registered,
+          if(enabled&&Platform.isAndroid) ValueListenableBuilder<bool>(valueListenable:ShopPush.registered,
             builder:(_,ok,child)=>ListTile(
               contentPadding:EdgeInsets.zero,
               leading:Icon(ok?Icons.cloud_done_outlined:Icons.cloud_off_outlined),
               title:Text(ok?_t(('Device registered for push','पुश के लिए डिवाइस पंजीकृत है','પુશ માટે ઉપકરણ નોંધાયું છે')):
                 _t(('Push registration pending','पुश पंजीकरण बाकी है','પુશ નોંધણી બાકી છે'))),
               trailing:IconButton(icon:const Icon(Icons.refresh),onPressed:working?null:()=>run(load)))),
-          Text(
+          if(Platform.isWindows)Text(_t((
+            'Alerts appear while Disha is open or minimised. They stop when the app is closed.',
+            'Disha खुला या छोटा किया हो तब सूचनाएँ आती हैं। ऐप बंद करने पर नहीं आतीं।',
+            'Disha ખુલ્લું કે નાનું કરેલું હોય ત્યારે સૂચનાઓ આવે છે. ઍપ બંધ કરવાથી આવતી નથી.')))
+          else Text(
             _t((
               'Android controls sound, vibration and badges for each channel. Alerts are hidden on secure lock screens.',
               'ध्वनि, कंपन और बैज Android सेटिंग में बदलें। सुरक्षित लॉक स्क्रीन पर सूचनाएँ छिपी रहेंगी।',
@@ -147,6 +153,7 @@ class _Settings extends State<NotificationSettings> {
                   : (v) => run(() async {
                       await ShopAlerts.toggle(uid, id, v);
                       off = await ShopAlerts.muted(uid);
+                      unawaited(ShopPush.register(force:true));
                     }),
             ),
         ],

@@ -17,6 +17,7 @@ void counterWorker(){
         authOptions:const FlutterAuthClientOptions(autoRefreshToken:false,detectSessionInUri:false));
       final session=Supabase.instance.client.auth.currentSession;
       if(session==null||session.isExpired)return true;
+      ShopAlerts.quiet=true;
       String? result;
       try {
         result = await BillQueue.sync();

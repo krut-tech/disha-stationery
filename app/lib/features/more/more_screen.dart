@@ -125,7 +125,7 @@ class MoreScreen extends StatelessWidget {
         if(allows('orders')) _tile(context, Icons.shopping_cart_outlined, 'Orders', () => onGoTab(3)),
       ]),
       _group('SETTINGS', [
-        if(Platform.isAndroid) _tile(context, Icons.notifications_outlined,notificationTitle,()=>_push(context,const NotificationSettings())),
+        if(Platform.isAndroid||Platform.isWindows) _tile(context, Icons.notifications_outlined,notificationTitle,()=>_push(context,const NotificationSettings())),
         _tile(context, Icons.fact_check_outlined,'Approvals',()=>_push(context,const Approvals())),
         if(owner) _tile(context, Icons.timeline_outlined, 'Activity', () => _push(context,const ShopOperations(activity:true))),
         if(owner) _tile(context, Icons.storefront_outlined, 'Shop info', () => _push(context, const ShopProfileScreen())),

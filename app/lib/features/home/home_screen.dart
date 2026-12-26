@@ -68,10 +68,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _startAlerts() {
-    if (!Platform.isAndroid) return;
+    if (!ShopAlerts.supported) return;
     ShopSync.version.addListener(_hint);
     _fallback = Timer.periodic(const Duration(seconds:8), (_) {
-      if (!_connected && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) _hint();
+      // A minimised Windows counter keeps checking; Android has push for that.
+      if (!_connected && (Platform.isWindows ||
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed)) _hint();
     });
     try {
       final channel = Supabase.instance.client.channel('disha-alerts-v1');

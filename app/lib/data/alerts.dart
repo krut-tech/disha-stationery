@@ -20,6 +20,11 @@ class ShopAlerts {
   static final tap = ValueNotifier<String?>(null);
   static SupabaseClient get db => Supabase.instance.client;
   static String? get user => db.auth.currentUser?.id;
+  static bool get supported => Platform.isAndroid || Platform.isWindows;
+  /// Set by the background worker: refresh a shown alert without sounding again.
+  static bool quiet = false;
+  static Future<bool> enabled() async =>
+      Platform.isWindows || await android?.areNotificationsEnabled() == true;
   static Future<void>? _ready;
   static Future<void> setup() => _ready ??= _start().catchError((Object error) {
     _ready = null;
@@ -29,16 +34,31 @@ class ShopAlerts {
     await plugin.initialize(
       settings: const InitializationSettings(
         android: AndroidInitializationSettings('ic_shop_alert'),
+        windows: WindowsInitializationSettings(
+          appName: 'Disha Stationery',
+          appUserModelId: 'Disha.Stationery.Counter',
+          guid: '6f1f4c1e-9a2b-4d7e-8c35-2b9d1a7e5f40',
+        ),
       ),
       onDidReceiveNotificationResponse: (r) => tap.value = r.payload,
     );
+    // A push shown by Android needs its channel to exist already.
+    for (final id in labels.keys) {
+      await android?.createNotificationChannel(AndroidNotificationChannel(
+        'disha_$id', local('en', labels[id]!), importance: Importance.high));
+    }
     final launch = await plugin.getNotificationAppLaunchDetails();
     if (launch?.didNotificationLaunchApp == true)
       tap.value = launch?.notificationResponse?.payload;
   }
 
+  /// Android shares id 0 and a tag with the push, so one replaces the other.
+  static int shownId(String id) => Platform.isAndroid ? 0 : number(id);
+  static Future<void> dismiss(String id) =>
+      plugin.cancel(id: shownId(id), tag: 'disha_$id');
+
   static Future<void> clear() async {
-    if (!Platform.isAndroid) return;
+    if (!supported) return;
     tap.value = null;
     try {
       await setup();
@@ -61,7 +81,7 @@ class ShopAlerts {
     }
     await store.write(key: 'alerts_off_$uid', value: off.join(','));
     if (!enabled) {
-      await plugin.cancel(id: number(id));
+      await dismiss(id);
       if (id == 'sync') await store.delete(key:'alert_pending_$uid');
     }
   }
@@ -74,7 +94,7 @@ class ShopAlerts {
   ) async {
     if (user != uid) return;
     await plugin.show(
-      id: number(id),
+      id: shownId(id),
       title: title,
       body: body,
       notificationDetails: NotificationDetails(
@@ -85,6 +105,8 @@ class ShopAlerts {
           priority: Priority.high,
           visibility: NotificationVisibility.secret,
           channelShowBadge: true,
+          tag: 'disha_$id',
+          onlyAlertOnce: quiet,
           number: 1,
           playSound: true,
           enableVibration: true,
@@ -121,7 +143,7 @@ class ShopAlerts {
 
   static final _runner = AlertRunner(_check);
   static Future<void> poll({bool ask = false, bool? pending}) async {
-    if (!Platform.isAndroid || user == null) return;
+    if (!supported || user == null) return;
     await _runner.request(ask:ask, pending:pending);
   }
 
@@ -134,7 +156,7 @@ class ShopAlerts {
         await android?.requestNotificationsPermission();
         await store.write(key: 'alertsAsked', value: '1');
       }
-      if (user != uid || await android?.areNotificationsEnabled() != true) return;
+      if (user != uid || !await enabled()) return;
       final lock = File('${Directory.systemTemp.path}/disha-alerts.lock');
       await withAlertLock(lock, () => _deliver(uid, pending));
     } on PostgrestException catch (e) {
@@ -155,7 +177,7 @@ class ShopAlerts {
         await show('sync',local(lang, labels['sync']!),alertBody('sync', {}, lang),uid);
         await store.write(key:key,value:'1');
       } else if (!pending && active) {
-        await plugin.cancel(id:number('sync'));
+        await dismiss('sync');
         await store.delete(key:key);
       }
     }
@@ -171,7 +193,7 @@ class ShopAlerts {
     if (user != uid) return;
     final data = await db.rpc('shop_alerts',params:{'p_since':old['asOf']})
         .timeout(const Duration(seconds:12)) as Map;
-    if (user != uid || await android?.areNotificationsEnabled()!=true) return;
+    if (user != uid || !await enabled()) return;
     final off = await muted(uid);
     final alerts = changes(old,data);
     final failed = <String, dynamic>{};
@@ -183,7 +205,7 @@ class ShopAlerts {
           (['low','due','approval'].contains(id) && data[id]==0)) {
         if (((old['allowed'] as List? ?? []).contains(id) && !data.containsKey(id)) ||
             (old[id] is num && old[id]>0)) {
-          try { await plugin.cancel(id:number(id)); } catch (_) {}
+          try { await dismiss(id); } catch (_) {}
         }
         continue;
       }
