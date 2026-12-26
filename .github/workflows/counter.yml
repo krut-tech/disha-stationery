@@ -52,6 +52,30 @@ jobs:
           flutter build windows --release
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Copy-Item dart_defines.example.json build/windows/x64/runner/Release/
+      - name: Launch Windows release and check for a responsive window
+        working-directory: app/build/windows/x64/runner/Release
+        shell: pwsh
+        run: |
+          $process = Start-Process -FilePath (Resolve-Path .\disha_app.exe).Path -PassThru
+          try {
+            for ($i = 0; $i -lt 30; $i++) {
+              Start-Sleep -Seconds 1
+              $process.Refresh()
+              if ($process.HasExited) { throw "Startup failed with code $($process.ExitCode)" }
+              if ($process.MainWindowHandle -ne 0 -and $process.Responding) { break }
+            }
+            Start-Sleep -Seconds 4
+            $process.Refresh()
+            if ($process.HasExited -or $process.MainWindowHandle -eq 0 -or !$process.Responding) {
+              throw "No responsive desktop window"
+            }
+            Write-Host "Windows app opened and responded without shop credentials"
+          } finally {
+            if (!$process.HasExited) { Stop-Process -Id $process.Id }
+          }
+      - name: Run Flutter tests on Windows
+        working-directory: app
+        run: flutter test --reporter expanded
       - uses: actions/upload-artifact@v4
         with:
           name: Disha-Windows-x64
