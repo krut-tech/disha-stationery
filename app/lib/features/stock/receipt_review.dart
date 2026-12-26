@@ -162,6 +162,9 @@ class _ReviewState extends State<ReceiptReview>{
     appBar:AppBar(title:Text(tr('Review items'))),
     body:AbsorbPointer(absorbing:busy,child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:700),
       child:ListView(padding:const EdgeInsets.all(16),children:[
+        if(items.isEmpty)Padding(padding:const EdgeInsets.only(bottom:14),
+          child:Text(tr('No clear product rows. Go back and rotate the photo, or add items manually.'),
+            style:TextStyle(color:Theme.of(context).colorScheme.error))),
         field('Supplier',receipt.supplier,(v)=>receipt.supplier=v),
         field('Invoice number',receipt.invoice,(v)=>receipt.invoice=v),
         field('Invoice date (YYYY-MM-DD)',receipt.date,(v)=>receipt.date=v),
@@ -174,6 +177,6 @@ class _ReviewState extends State<ReceiptReview>{
           icon:const Icon(Icons.add),label:Text(tr('Add row'))),
       ])))),
     bottomNavigationBar:SafeArea(child:Padding(padding:const EdgeInsets.all(12),
-      child:FilledButton(onPressed:busy?null:confirm,child:Text(tr(busy?'Saving…':'Review stock changes'))))),
+      child:FilledButton(onPressed:busy||items.isEmpty?null:confirm,child:Text(tr(busy?'Saving…':'Review stock changes'))))),
   ));
 }

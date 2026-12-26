@@ -15,6 +15,11 @@ String tr(String key){
   return switch(language.value){'gu'=>entry.$3,'hi'=>entry.$2,_=>entry.$1};
 }
 const _labels=<String,(String,String,String)>{
+  'No clear product rows. Go back and rotate the photo, or add items manually.':('No clear product rows. Go back and rotate the photo, or add items manually.', 'उत्पाद की पंक्तियाँ स्पष्ट नहीं हैं। वापस जाकर फोटो घुमाएँ या सामान खुद जोड़ें।', 'વસ્તુઓની પંક્તિઓ સ્પષ્ટ નથી. પાછા જઈને ફોટો ફેરવો અથવા જાતે વસ્તુઓ ઉમેરો.'),
+  'Scan':('Scan', 'स्कैन करें', 'સ્કૅન કરો'),
+  'Rotate right':('Rotate right', 'दाएँ घुमाएँ', 'જમણી તરફ ફેરવો'),
+  'Rotate left':('Rotate left', 'बाएँ घुमाएँ', 'ડાબી તરફ ફેરવો'),
+  'Check bill orientation':('Check bill orientation', 'बिल को सीधा करें', 'બિલ સીધું કરો'),
   'No matching settings':('No matching settings', 'कोई सेटिंग नहीं मिली', 'કોઈ સેટિંગ મળી નથી'),
   'Clear search':('Clear search', 'खोज साफ़ करें', 'શોધ સાફ કરો'),
   'Search settings':('Search settings', 'सेटिंग्स खोजें', 'સેટિંગ્સ શોધો'),

@@ -1,3 +1,4 @@
+import 'package:disha_app/features/stock/receipt_scan.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:disha_app/data/models.dart';
@@ -7,6 +8,35 @@ import 'package:disha_app/features/stock/receipt_review.dart';
 void main(){
   final pen=Product.fromMap({'name':'Cello Pen','id':'abc','stock':5,'purchase_price':4,
     'box_size':10,'barcode':'1234567890123'});
+  test('Totals in words and tax columns are never new stock',(){
+    final receipt=ParsedReceipt('''Seven Thousand Eight Hundred Twenty One Only 10.00 5.00 5.00 10.00 50.00 10.00 60.00
+Seven Thousand Eight Hundred Twenty One Only 50 10 500
+Central Tax 4 50 200
+For ACTIVE MARKETING 378.55 58.58 58.58 4 20 80
+रुपये मात्र 2 100 200
+રૂપિયા માત્ર 2 100 200''',[]);
+    expect(receipt.items,isEmpty);
+    expect(receipt.skipped.length,6);
+  });
+  for(final direction in [-1,1]){
+    test('Sideways invoice $direction keeps rates on the correct rows',(){
+      final cells=<ReceiptCell>[];
+      for(final (y,name,qty,price,total) in [
+        (20.0,'Cello Pen','2','50.00','100.00'),
+        (40.0,'DOMS Pencil','4','10.00','40.00'),
+      ]){
+        var x=0.0;
+        for(final value in [name,qty,price,total]){
+          cells.add((text:value,box:Rect.fromLTWH(-y*direction,x*direction,10,30)));
+          x+=100;
+        }
+      }
+      final receipt=ParsedReceipt(receiptRows(cells.reversed.toList()),[pen]);
+      expect(receipt.items.map((v)=>v.name),['Cello Pen','DOMS Pencil']);
+      expect(receipt.items.map((v)=>v.price),['50.00','10.00']);
+      expect(receipt.items.map((v)=>v.units),[2,4]);
+    });
+  }
   test('Invoice header, units, categories and existing catalog match',(){
     final r=ParsedReceipt('''ABC Traders
 Invoice No. P-44 Date 19/12/2026

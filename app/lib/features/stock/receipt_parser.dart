@@ -86,6 +86,11 @@ class ParsedReceipt {
   String supplier='',invoice='',date='';
   final items=<ReceiptLine>[];
   final skipped=<String>[];
+  static final _summary=RegExp(
+    r'\b(?:rupees?|in words|grand total|round off|taxable amount|central tax|state/ut tax|authori[sz]ed signatory|debit memo|tax invoice)\b|'
+    r'\b(?:hundred|thousand|lakh|crore|million|paise)\b.*\bonly\b|'
+    r'रुपये|रुपए|मात्र|રૂપિયા|શબ્દોમાં|માત્ર',
+    caseSensitive:false);
   static final _row=RegExp(
     r'^(.+?)\s+(\d+)(?:\.0+)?(?:\s*(pcs?|pieces?|nos?|pkts?|packets?|packs?|box(?:es)?|doz(?:en)?s?|dzns?|reams?|bundles?|sets?|rolls?|sheets?|રીમ|બંડલ|સેટ|રોલ|શીટ|રીલ|नग|रीम|बंडल|सेट|रोल|शीट|डिब्बा|पैकेट|दर्जन|નંગ|બોક્સ|પેકેટ|ડઝન)\.?\s*|\s+)(?:[x×@]\s*)?(\d+(?:\.\d{1,2})?)(?:\s+(\d+(?:\.\d{1,2})?))?$',
     caseSensitive:false);
@@ -103,6 +108,10 @@ class ParsedReceipt {
       if(day!=null)date='${day[3]}-${day[2]!.padLeft(2,'0')}-${day[1]!.padLeft(2,'0')}';
       if(inv!=null||day!=null)continue;
       if(RegExp(r'^(?:sub\s*total|grand|total|net|tax|round|cgst|sgst|igst|gst|gstin|discount|amount|balance|payment|cash|phone|mobile|qty|description|item name|bill to|ship to|invoice)\b',caseSensitive:false).hasMatch(v)||v.startsWith('कुल')||v.startsWith('કુલ'))continue;
+      if(_summary.hasMatch(v)){
+        skipped.add(original);
+        continue;
+      }
       v=v.replaceFirst(RegExp(r'^\d{1,3}[.)]?\s+'),'');
       final code=RegExp(r'^(\d{8,14})\s+').firstMatch(v);
       if(code!=null)v=v.substring(code.end);
@@ -128,6 +137,12 @@ class ParsedReceipt {
       // An unknown unit can shift the rate and amount into qty and rate.
       if(unit.isEmpty&&RegExp(r'\s\d+\s*[^\d\s]+\s*$').hasMatch(name)&&match[5]==null){
         skipped.add(original);continue;
+      }
+      // Reject merged numeric columns, even if the last figures fit qty/rate.
+      if(RegExp(r'\d+\.\d+\s+\d+\.\d+').hasMatch(name)||
+          RegExp(r'\bonly\s*$',caseSensitive:false).hasMatch(name)){
+        skipped.add(original);
+        continue;
       }
       final total=double.tryParse(match[5]??'');
       final mismatch=total!=null&&((int.tryParse(match[2]!)??0)*double.parse(match[4]!)-total).abs()>.01;

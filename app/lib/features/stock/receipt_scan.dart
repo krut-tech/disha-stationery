@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+import 'dart:math' show pi;
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
@@ -11,24 +13,58 @@ import '../../data/models.dart';
 import 'receipt_parser.dart';
 import 'receipt_review.dart';
 
-/// OCR engines may return each column as its own block.
-String readRows(RecognizedText page){
-  final lines=[for(final block in page.blocks)...block.lines]
-    ..sort((a,b)=>a.boundingBox.center.dy.compareTo(b.boundingBox.center.dy));
-  final rows=<List<TextLine>>[];
-  for(final line in lines){
-    final box=line.boundingBox;
-    if(rows.isEmpty || (rows.last.first.boundingBox.center.dy-box.center.dy).abs()>
-        (rows.last.first.boundingBox.height+box.height)*.25){
-      rows.add([]);
+typedef ReceiptCell=({String text,Rect box});
+
+/// Rebuild rows from OCR coordinates. A sideways photo can still give legible
+/// words, but sorting on the original Y axis mixes prices across products.
+String receiptRows(List<ReceiptCell> cells){
+  String assemble(int rotation){
+    final ordered=<ReceiptCell>[];
+    for(final cell in cells){
+      final b=cell.box;
+      final box=switch(rotation){
+        1=>Rect.fromLTRB(-b.bottom,b.left,-b.top,b.right),
+        -1=>Rect.fromLTRB(b.top,-b.right,b.bottom,-b.left),
+        _=>b,
+      };
+      ordered.add((text:cell.text,box:box));
     }
-    rows.last.add(line);
+    ordered.sort((a,b)=>a.box.center.dy.compareTo(b.box.center.dy));
+    final rows=<List<ReceiptCell>>[];
+    for(final cell in ordered){
+      final box=cell.box;
+      if(rows.isEmpty || (rows.last.first.box.center.dy-box.center.dy).abs()>
+          (rows.last.first.box.height+box.height)*.25){
+        rows.add([]);
+      }
+      rows.last.add(cell);
+    }
+    return rows.map((row){
+      row.sort((a,b)=>a.box.left.compareTo(b.box.left));
+      return row.map((l)=>l.text).join(' ');
+    }).join('\n');
   }
-  return rows.map((row){
-    row.sort((a,b)=>a.boundingBox.left.compareTo(b.boundingBox.left));
-    return row.map((l)=>l.text).join(' ');
-  }).join('\n');
+
+  final words=cells.where((c)=>c.text.trim().length>=3).toList();
+  if(words.length<2||words.where((c)=>c.box.height>1.4*c.box.width).length*2<=words.length){
+    return assemble(0);
+  }
+  final left=assemble(-1),right=assemble(1);
+  int score(String text){
+    if(text.text.trim().isEmpty){setState(()=>error=tr('Scan failed'));return;}
+    final parsed=ParsedReceipt(text,[]);
+    return parsed.items.where((item)=>item.price.isNotEmpty).length*3+
+      (parsed.invoice.isEmpty?0:1);
+  }
+  final a=score(left),b=score(right);
+  // Never use the original mixed columns as stock rows when direction is unclear.
+  return a==b?cells.map((c)=>c.text).join('\n'):a>b?left:right;
 }
+
+String readRows(RecognizedText page)=>receiptRows([
+  for(final block in page.blocks)for(final line in block.lines)
+    (text:line.text,box:line.boundingBox),
+]);
 
 class ReceiptScan extends StatefulWidget{
   const ReceiptScan(this.products,this.categories,{super.key});
@@ -44,6 +80,53 @@ class _ScanState extends State<ReceiptScan>{
   String? error;
   @override
   void dispose(){text.dispose();super.dispose();}
+
+  Future<int?> preview(String path){
+    var turns=0;
+    return showDialog<int>(context:context,builder:(ctx)=>StatefulBuilder(
+      builder:(_,update)=>AlertDialog(
+        insetPadding:const EdgeInsets.all(12),
+        title:Text(tr('Check bill orientation')),
+        content:SizedBox(width:480,height:MediaQuery.sizeOf(ctx).height*.43,
+          child:InteractiveViewer(child:RotatedBox(quarterTurns:turns,
+            child:Image.file(File(path),cacheWidth:900,fit:BoxFit.contain)))),
+        actions:[
+          TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Cancel'))),
+          IconButton(tooltip:tr('Rotate left'),onPressed:()=>update(()=>turns=(turns+3)%4),
+            icon:const Icon(Icons.rotate_left)),
+          IconButton(tooltip:tr('Rotate right'),onPressed:()=>update(()=>turns=(turns+1)%4),
+            icon:const Icon(Icons.rotate_right)),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,turns),child:Text(tr('Scan'))),
+        ])));
+  }
+
+  Future<void> readPhoto(String path,int turns,Future<void> Function(String) read)async{
+    if(turns==0)return read(path);
+    final codec=await ui.instantiateImageCodec(await File(path).readAsBytes());
+    final dir=await Directory.systemTemp.createTemp('receipt-');
+    try{
+      final source=(await codec.getNextFrame()).image;
+      try{
+        final w=turns.isOdd?source.height:source.width;
+        final h=turns.isOdd?source.width:source.height;
+        final recorder=ui.PictureRecorder();
+        ui.Canvas(recorder)
+          ..translate(w/2,h/2)
+          ..rotate(turns*pi/2)
+          ..drawImage(source,Offset(-source.width/2,-source.height/2),Paint());
+        final picture=recorder.endRecording();
+        try{
+          final rotated=await picture.toImage(w,h);
+          try{
+            final bytes=await rotated.toByteData(format:ui.ImageByteFormat.png);
+            if(bytes==null)throw StateError('Image conversion failed');
+            final image=await File('${dir.path}/bill.png').writeAsBytes(bytes.buffer.asUint8List());
+            await read(image.path);
+          }finally{rotated.dispose();}
+        }finally{picture.dispose();}
+      }finally{source.dispose();}
+    }finally{codec.dispose();await dir.delete(recursive:true);}
+  }
 
   Future<void> scan(ImageSource? source)async{
     if(busy)return;
@@ -67,7 +150,10 @@ class _ScanState extends State<ReceiptScan>{
       }
       try{
         if(source!=null){
-          await read(file.path);
+          if(!mounted)return;
+          final turns=await preview(file.path);
+          if(turns==null||!mounted)return;
+          await readPhoto(file.path,turns,read);
         }else{
           final dir=await Directory.systemTemp.createTemp('receipt-');
           try{
@@ -89,6 +175,7 @@ class _ScanState extends State<ReceiptScan>{
     }finally{if(mounted)setState(()=>busy=false);}
   }
   Future<void> review()async{
+    if(text.text.trim().isEmpty){setState(()=>error=tr('Scan failed'));return;}
     final parsed=ParsedReceipt(text.text,widget.products);
     if(parsed.items.length>150){setState(()=>error=tr('Too many rows'));return;}
     final saved=await Navigator.push<bool>(context,MaterialPageRoute(builder:(_)=>
