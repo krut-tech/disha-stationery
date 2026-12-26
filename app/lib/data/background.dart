@@ -17,8 +17,13 @@ void counterWorker(){
         authOptions:const FlutterAuthClientOptions(autoRefreshToken:false,detectSessionInUri:false));
       final session=Supabase.instance.client.auth.currentSession;
       if(session==null||session.isExpired)return true;
-      final result=await BillQueue.sync();
-      await ShopAlerts.poll(pending:result?.startsWith('Pending'));
+      String? result;
+      try {
+        result = await BillQueue.sync();
+      } finally {
+        // A queue failure must not suppress unrelated shop alerts.
+        await ShopAlerts.poll(pending:result?.startsWith('Pending'));
+      }
       return true;
     }catch(_){return false;}
   });

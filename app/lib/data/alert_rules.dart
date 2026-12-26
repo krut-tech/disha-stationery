@@ -95,8 +95,10 @@ Set<String> changes(Map old, Map data) {
     if ((data[k] ?? 0) > 0) out.add(k);
   }
   for (final k in ['low', 'due', 'approval']) {
+    // Restocking and collections should not trigger a second warning just
+    // because the number of outstanding problems has gone down.
     if ((data[k] ?? 0) > 0 &&
-        (old[k] != data[k] ||
+        ((data[k] as num) > ((old[k] ?? 0) as num) ||
             old['day'] != data['day'] ||
             (k == 'approval' && old['reviewAt'] != data['reviewAt'])))
       out.add(k);

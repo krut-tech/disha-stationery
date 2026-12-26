@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'alerts.dart';
 import 'shop_sync.dart';
 import 'dart:convert';
 import 'dart:math';
@@ -41,8 +43,10 @@ class BillQueue {
           rethrow;
         }
         conflicts[key] = e.message;
+        unawaited(ShopAlerts.poll(pending:true));
         return null;
       } catch (_) {
+        unawaited(ShopAlerts.poll(pending:true));
         return null;
       }
     } finally {

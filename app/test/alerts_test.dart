@@ -5,6 +5,12 @@ import 'package:disha_app/data/alert_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('A collection or refill does not repeat a shrinking warning',(){
+    final old={'day':'today','low':4,'due':2};
+    expect(changes(old,{'day':'today','low':2,'due':1,'payment':10,'stock':2}),
+        {'payment','stock'});
+    expect(changes(old,{'day':'today','low':5,'due':3}),{'low','due'});
+  });
   test('Burst during delivery rechecks once with the latest pending state', () async {
     final blocked=Completer<void>();
     final calls=<(bool,bool?)>[];

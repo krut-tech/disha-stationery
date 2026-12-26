@@ -16,7 +16,7 @@ import '../users/users_screen.dart';
 import '../auth/shop_security.dart';
 import 'dart:async';
 import '../../data/bill_queue.dart';
-import "package:supabase_flutter/supabase_flutter.dart" show Supabase, RealtimeChannel, RealtimeChannelConfig, RealtimeSubscribeStatus;
+import "package:supabase_flutter/supabase_flutter.dart" show Supabase, RealtimeChannel, PostgresChangeEvent, RealtimeSubscribeStatus;
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/repo.dart';
@@ -73,10 +73,10 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!_connected && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) _hint();
     });
     try {
-      final channel = Supabase.instance.client.channel('disha-alerts-v1',
-        opts:const RealtimeChannelConfig(private:true));
+      final channel = Supabase.instance.client.channel('disha-alerts-v1');
       _alerts = channel;
-      channel.onBroadcast(event:'changed',callback:(_)=>_hint())
+      channel.onPostgresChanges(event:PostgresChangeEvent.insert,
+          schema:'public',table:'disha_alert_ticks',callback:(_)=>_hint())
         .subscribe((status,error) {
           if (!mounted || _alerts != channel) return;
           _connected = status == RealtimeSubscribeStatus.subscribed;
@@ -138,9 +138,11 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     try {
       final result = await BillQueue.sync();
-      if(mounted && result!=null && WidgetsBinding.instance.lifecycleState==AppLifecycleState.resumed &&
-          (ask || _pending != result.startsWith('Pending') || result.contains('synced'))){
-        unawaited(ShopAlerts.poll(pending:result.startsWith('Pending')));
+      if(mounted && result!=null && WidgetsBinding.instance.lifecycleState==AppLifecycleState.resumed){
+        final pending=result.startsWith('Pending');
+        if(ask || _pending!=pending || result.contains('synced') || pending) {
+          unawaited(ShopAlerts.poll(pending:pending));
+        }
       }
       if (mounted && result != null) setState(() => _pending = result.startsWith("Pending"));
       if (mounted && result != null && result.contains('synced') && _tab == 0) {
