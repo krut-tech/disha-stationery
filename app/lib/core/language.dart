@@ -15,6 +15,21 @@ String tr(String key){
   return switch(language.value){'gu'=>entry.$3,'hi'=>entry.$2,_=>entry.$1};
 }
 const _labels=<String,(String,String,String)>{
+  'Offline · prices will be checked during sync':('Offline · prices will be checked during sync', 'ऑफ़लाइन · सिंक होने पर भाव जाँचे जाएँगे', 'ઑફલાઇન · સિંક વખતે ભાવ તપાસાશે'),
+  'Connect once to load products':('Connect once to load products', 'उत्पाद लाने के लिए एक बार इंटरनेट जोड़ें', 'વસ્તુઓ મેળવવા એક વાર ઇન્ટરનેટ જોડો'),
+  'UPI deposits refunded':('UPI deposits refunded', 'UPI अग्रिम वापसी', 'અગાઉની UPI રકમ પરત કરી'),
+  'Cash deposits refunded':('Cash deposits refunded', 'नकद अग्रिम वापसी', 'અગાઉની રોકડ પરત કરી'),
+  'UPI deposits':('UPI deposits', 'UPI अग्रिम', 'UPI અગાઉથી મળી'),
+  'Cash deposits':('Cash deposits', 'नकद अग्रिम', 'રોકડ અગાઉથી મળી'),
+  'Owner: refund the advance first. Confirm only after the customer receives it.':('Owner: refund the advance first. Confirm only after the customer receives it.', 'मालिक पहले अग्रिम राशि लौटाएँ। ग्राहक को राशि मिलने पर ही पुष्टि करें।', 'માલિકે પહેલાં રકમ પરત કરવી. ગ્રાહકને રકમ મળે પછી જ ખાતરી કરો.'),
+  'Owner: check cash, bank and bill history before unlocking. Record any money received only once.':('Owner: check cash, bank and bill history before unlocking. Record any money received only once.', 'मालिक पहले नकद, बैंक और पुराने बिल जाँचें। मिली राशि एक बार ही दर्ज करें।', 'માલિકે પહેલાં રોકડ, બેંક અને બિલ તપાસવાં. મળેલી રકમ એક જ વાર નોંધો.'),
+  'Checked · unlock':('Checked · unlock', 'जाँच हो गई · खोलें', 'તપાસ થઈ · ખોલો'),
+  'Checkout expired':('Checkout expired', 'भुगतान का समय समाप्त हुआ', 'ચુકવણીનો સમય પૂરો થયો'),
+  'Take advance':('Take advance', 'अग्रिम राशि लें', 'અગાઉથી રકમ લો'),
+  'Save advance':('Save advance', 'अग्रिम राशि दर्ज करें', 'અગાઉથી મળેલી રકમ નોંધો'),
+  'Advance refunded':('Advance refunded', 'अग्रिम राशि वापस दी', 'અગાઉથી મળેલી રકમ પરત કરી'),
+  'Advance recorded':('Advance recorded', 'अग्रिम राशि दर्ज हुई', 'અગાઉથી મળેલી રકમ નોંધાઈ'),
+  'Advance':('Advance', 'अग्रिम राशि', 'અગાઉથી મળેલી રકમ'),
   'Purchase invoice':('Purchase invoice', 'खरीद बिल', 'ખરીદી બિલ'),
   'Quick checkout':('Quick checkout','तुरंत बिल','ઝડપી બિલ'),
   'Cash received':('Cash received','नकद मिला','રોકડ મળી'),

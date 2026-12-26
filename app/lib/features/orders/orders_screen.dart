@@ -207,12 +207,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
   @override
   void refreshShop() { if (!_loading && !_busy) _load(); }
   late String? _billId=widget.order.billId;
-  Future<void> _checkout()async{
+  double advance=0;
+  String? advanceMode;
+  bool refunded=false;
+  Future<void> _checkout({bool depositOnly=false})async{
     if(_busy)return;
     setState(()=>_busy=true);
     try{
-      final id=await collectPickup(context,widget.order,_items.any((i)=>i.gst>0));
+      final id=await collectPickup(context,widget.order,_items.any((i)=>i.gst>0),advance,advance:depositOnly);
       if(id==null||!mounted)return;
+      if(depositOnly){
+        _changed=true;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr('Advance recorded'))));
+        return;
+      }
       setState((){_changed=true;_billId=id;_status='Delivered';});
       await Navigator.push(context,MaterialPageRoute(builder:(_)=>BillPreviewScreen(billId:id)));
     }catch(e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(errText(e))));}
@@ -238,13 +246,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
 
         OpsRepo.orderItems(widget.order.id),
         Supabase.instance.client.from('order_history').select('status,changed_at').eq('order_id',widget.order.id).order('id').then((rows) => rows),
-        Supabase.instance.client.from('orders').select('pickup_bill,status').eq('id',widget.order.id).single().then((row)=>row),
+        Supabase.instance.client.from('orders').select('pickup_bill,status,advance,advance_mode,advance_refunded_at').eq('id',widget.order.id).single().then((row)=>row),
       ).wait;
       if (!mounted) return;
       setState(() {
         _items = r;
         _history = history;
         _status=current['status'];_billId=current['pickup_bill'];
+        advance=(current['advance'] as num).toDouble();advanceMode=current['advance_mode'];
+        refunded=current['advance_refunded_at']!=null;
         _err = null;
         _loading = false;
       });
@@ -278,12 +288,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
   }
 
   Future<void> _set(String s) async {
+    final refund=s=='Cancelled'&&widget.order.pickup!=null&&advance>0;
     if (s == 'Cancelled' || s == 'Returned') {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(s == 'Returned' ? tr('All items received back?') : tr('Cancel this order?')),
-          content: Text(tr(widget.order.pickup!=null&&_status=='New'?'No stock reserved':'Items will return to stock. Record refunds separately.')),
+          content:refund?Text('${money(advance)} · ${advanceMode?.toUpperCase()}\n${tr("Owner: refund the advance first. Confirm only after the customer receives it.")}'): Text(tr(widget.order.pickup!=null&&_status=='New'?'No stock reserved':'Items will return to stock. Record refunds separately.')),
           actions: [
             TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('No'))),
             FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr('Confirm'))),
@@ -294,7 +305,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
     }
     setState(() => _busy = true);
     try {
-      final confirmed = await OpsRepo.setOrderStatus(widget.order.id, _status,s);
+      final bool confirmed;
+      if(refund){
+        await Supabase.instance.client.rpc('pickup_payment',params:{'p_order':widget.order.id,'p_action':'refund','p_expected':advance});
+        confirmed=true;ShopSync.changed();
+      }else{
+        confirmed=await OpsRepo.setOrderStatus(widget.order.id,_status,s);
+      }
       if (!mounted) return;
       if(confirmed)Repo.clearCatalog();
       if (!confirmed) {
@@ -326,6 +343,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
     }
     if(o.pickup!=null)w.writeln('${tr("Pickup")} · ${fmtDate(o.pickup!)}');
     for(final item in _items)w.writeln('${item.name} × ${item.qty} · ${money(item.amount)}');
+    if(advance>0)w.writeln('${tr(refunded?"Advance refunded":"Advance")} · ${money(advance)}');
+    if(advance>0&&!refunded&&_billId==null)w.writeln('${tr("Balance due")} · ${money(r2(o.total-advance))}');
     w.writeln('Amount: ${money(o.total)}${o.paymentMode != null ? ' (${o.paymentMode})' : ''}');
     return w.toString();
   }
@@ -381,6 +400,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
                   const Spacer(),
                   Text(money(o.total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: kBlue)),
                 ]),
+                if(advance>0)Text('${tr(refunded?"Advance refunded":"Advance")} · ${money(advance)} · ${advanceMode?.toUpperCase()}'),
+                if(advance>0&&!refunded&&_billId==null)Text('${tr("Balance due")} · ${money(r2(o.total-advance))}'),
                 if (o.paymentMode != null) Text('Payment: ${o.paymentMode}', style: const TextStyle(color: Color(0xFF6B7688))),
               ]),
             ),
@@ -412,6 +433,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
               ]),
             ]))),
           const SizedBox(height:12),
+          if(o.pickup!=null&&advance==0&&['New','Packed'].contains(_status))
+            OutlinedButton.icon(onPressed:_busy||_loading||_err!=null?null:()=>_checkout(depositOnly:true),
+              icon:const Icon(Icons.payments_outlined),label:Text(tr('Take advance'))),
           if(o.pickup!=null&&_status=='Packed')
             FilledButton.icon(onPressed:_busy||_loading||_items.isEmpty||_err!=null?null:_checkout,icon:const Icon(Icons.receipt_long_outlined),label:Text(tr('Collect & bill'))),
           if(_billId!=null)OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BillPreviewScreen(billId:_billId!))),child:Text(tr('View bill'))),
@@ -423,7 +447,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
                 padding: const EdgeInsets.only(bottom: 8),
                 child: FilledButton(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), backgroundColor: s == 'Cancelled' ? kRed : kBlue),
-                  onPressed: _busy ? null : () => _set(s),
+                  onPressed: _busy||_loading||_err!=null ? null : () => _set(s),
                   child: Text(s == 'Cancelled' ? tr('Cancel order') : o.pickup!=null?tr('Pack & reserve stock'):'Mark as $s'),
                 ),
               ),

@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 import '../core/language.dart';
 
 
@@ -66,6 +69,22 @@ class Repo {
   static (List<Product>,List<Category>)? get cachedCatalog =>
       _session == _db.auth.currentSession?.accessToken ? _snapshot : null;
 
+  // Orders only. Never persist cost, pictures or customer records in the catalog.
+  static String orderSnapshot(List<Product> items)=>jsonEncode([
+    for(final p in items)if(p.active){
+      'id':p.id,'name':p.name,'brand':p.brand,'barcode':p.barcode,'unit':p.unit,
+      'retail_price':p.retailPrice,'wholesale_price':p.wholesalePrice,'stock':p.stock,'active':true,
+    }
+  ]);
+  static Future<void> _storeOrders(List<Product> items,String key)async{
+    try{await BillQueue.storage.write(key:key,value:orderSnapshot(items));}catch(_){}
+  }
+  static Future<List<Product>> offlineOrders()async{
+    final key='order_catalog_${BillQueue.prefix}';
+    final raw=await BillQueue.storage.read(key:key);
+    if(raw==null||key!='order_catalog_${BillQueue.prefix}')return [];
+    return [for(final row in jsonDecode(raw))Product.fromMap(row)];
+  }
   static Future<(List<Product>,List<Category>)> catalog() async {
     final token = _db.auth.currentSession?.accessToken;
     if (token == null) throw StateError('Login required');
@@ -77,6 +96,9 @@ class Repo {
     try {
       final data = await read;
       if (_session != token) throw StateError('Login changed');
+      if(!identical(_snapshot?.$1,data.$1)&&Platform.isAndroid){
+        unawaited(_storeOrders(data.$1,'order_catalog_${BillQueue.prefix}'));
+      }
       _snapshot = data;
       return data;
     } finally {

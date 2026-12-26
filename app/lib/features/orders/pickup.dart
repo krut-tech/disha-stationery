@@ -1,6 +1,8 @@
+import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
+import 'package:supabase_flutter/supabase_flutter.dart' show Supabase,PostgrestException;
 import '../../core/language.dart';
 import '../../data/bill_models.dart';
 import '../../data/bill_queue.dart';
@@ -22,7 +24,7 @@ class PickupForm extends StatefulWidget {
 class _PickupFormState extends State<PickupForm>{
   final name=TextEditingController(),phone=TextEditingController(),note=TextEditingController();
   final cart=<Product,int>{};
-  bool bulk=false,busy=false,loading=false;
+  bool bulk=false,busy=false,loading=false,offline=false;
   DateTime day=DateTime.now();
   List<Product> products=Repo.cachedCatalog?.$1??[];
   String search='',error='';
@@ -31,7 +33,18 @@ class _PickupFormState extends State<PickupForm>{
   void initState(){super.initState();if(products.isEmpty)load();}
   Future<void> load()async{
     setState((){loading=true;error='';});
-    try{products=(await Repo.catalog()).$1;}catch(e){error=errText(e);}
+    try{
+      products=(await Repo.catalog().timeout(const Duration(seconds:7))).$1;
+      offline=false;
+    }catch(e){
+      final reason=e is ParallelWaitError?(e.errors as dynamic).$1?.error:e;
+      if(reason is TimeoutException||reason is IOException||reason.toString().contains('ClientException')){
+        try{products=await Repo.offlineOrders();}catch(_){products=[];}
+        offline=true;
+      }
+      if(products.isEmpty)error=tr('Connect once to load products');
+      if(!offline)error=errText(e);
+    }
     if(mounted)setState(()=>loading=false);
   }
   @override
@@ -82,6 +95,7 @@ class _PickupFormState extends State<PickupForm>{
           child:Text('${tr("Save order")} · ${money(total)}'))),
       ]))),
       body:AbsorbPointer(absorbing:busy,child:ListView(padding:const EdgeInsets.all(16),children:[
+        if(offline||ShopSync.online.value==false)Text(tr('Offline · prices will be checked during sync')),
         TextField(controller:name,maxLength:90,decoration:InputDecoration(labelText:tr('Customer'),counterText:'',
           suffixIcon:IconButton(icon:const Icon(Icons.person_search_outlined),tooltip:tr('Select customer'),onPressed:()async{
             final c=await pickCustomer(context);
@@ -114,44 +128,82 @@ class _PickupFormState extends State<PickupForm>{
   }
 }
 
-Future<String?> collectPickup(BuildContext context,OrderRow o,bool taxed)async{
+Future<String?> collectPickup(BuildContext context,OrderRow o,bool taxed,double deposit,{bool advance=false})async{
   final db=Supabase.instance.client;
-  final ticket=await db.rpc('pickup_checkout',params:{'p_order':o.id,'p_action':'start'}) as String;
-  var sent=false;
+  Future<String> request(String action,{String? ticket,String? mode,String? customer,double? taken,bool gst=true})async=>
+    await db.rpc('pickup_payment',params:{'p_order':o.id,'p_action':action,'p_ticket':ticket,
+      'p_gst':gst,'p_customer':customer,'p_mode':mode,'p_taken':taken,'p_expected':deposit}) as String;
+  final remaining=r2(o.total-deposit);
+  String ticket;
+  try{
+    ticket=await request(advance?'start_advance':'start');
+  }on PostgrestException catch(e){
+    if(e.message!='Review expired checkout'||!context.mounted)rethrow;
+    final clear=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:Text(tr('Checkout expired')),content:Text(tr('Owner: check cash, bank and bill history before unlocking. Record any money received only once.')),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Back'))),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(tr('Checked · unlock')))]));
+    if(clear==true)await request('review');
+    return null;
+  }
+  var release=true;
+  final timer=Stopwatch()..start();
   try{
     if(!context.mounted)return null;
     String mode='cash';
+    var raw=advance?'':remaining.toStringAsFixed(2);
+    double? amount()=>mode=='credit'?0.0:parsePickupAmount(raw,remaining,advance);
     bool gst=taxed;
-    final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,update)=>AlertDialog(
-      title:Text('#${o.id} · ${money(o.total)}'),
+    var qrOpen=false;
+    final ok=await showDialog<bool>(context:context,barrierDismissible:false,builder:(ctx)=>StatefulBuilder(builder:(ctx,update)=>AlertDialog(
+      title:Text('#${o.id} · ${money(remaining)}'),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
         Text('${o.custName} · ${o.custPhone}'),
-        SwitchListTile(title:Text(gst?tr('GST bill'):tr('Non-GST bill')),value:gst,onChanged:taxed?null:(v)=>update(()=>gst=v)),
-        Wrap(spacing:6,children:[for(final m in ['cash','upi','credit'])ChoiceChip(
-          label:Text(m=='upi'?'UPI':tr(m=='cash'?'Cash':'Udhar')),selected:m==mode,onSelected:(_)=>update(()=>mode=m))]),
-        if(mode=='upi')OutlinedButton.icon(onPressed:()=>showUpi(ctx,o.total,note:'Order ${o.id}'),icon:const Icon(Icons.qr_code),label:const Text('UPI QR')),
+        if(deposit>0)Text('${tr("Advance")} · ${money(deposit)}'),
+        if(!advance)SwitchListTile(title:Text(gst?tr('GST bill'):tr('Non-GST bill')),value:gst,onChanged:taxed?null:(v)=>update(()=>gst=v)),
+        if(remaining>0)...[
+          Wrap(spacing:6,children:[for(final m in ['cash','upi',if(!advance)'credit'])ChoiceChip(
+            label:Text(m=='upi'?'UPI':tr(m=='cash'?'Cash':'Udhar')),selected:m==mode,onSelected:(_)=>update(()=>mode=m))]),
+          if(mode!='credit')TextFormField(initialValue:raw,keyboardType:const TextInputType.numberWithOptions(decimal:true),
+            decoration:InputDecoration(labelText:tr(advance?'Advance':'Amount received (₹)'),errorText:amount()==null?tr('Check payment amount'):null),
+            onChanged:(v)=>update(()=>raw=v)),
+          if(amount()!=null)Text('${tr("Balance due")} · ${money(r2(remaining-amount()!))}'),
+          if(mode=='upi'&&amount()!=null)OutlinedButton.icon(onPressed:qrOpen?null:()async{
+            if(timer.elapsed.inSeconds>=270){Navigator.pop(ctx);return;}
+            update(()=>qrOpen=true);
+            await showUpi(ctx,amount()!,note:'Order ${o.id}');
+            if(ctx.mounted)update(()=>qrOpen=false);
+          },icon:const Icon(Icons.qr_code),label:Text('UPI QR · ${money(amount()!)}')),
+        ],
         Text(tr('Checkout reserved for 5 minutes')),
       ])),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Cancel'))),
-        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(tr('Confirm pickup')))])));
+      actions:[TextButton(onPressed:qrOpen?null:()=>Navigator.pop(ctx),child:Text(tr('Cancel'))),
+        FilledButton(onPressed:amount()==null||qrOpen?null:()=>Navigator.pop(ctx,true),child:Text(tr(advance?'Save advance':'Confirm pickup')))])));
     if(ok!=true||!context.mounted)return null;
-    if(mode=='upi'&&!await verifyUpi(context,o.total))return null;
+    final taken=amount()!;
+    if(mode=='upi'&&!await verifyUpi(context,taken))return null;
     String? customer;
-    if(mode=='credit'&&context.mounted){
+    if(!advance&&taken<remaining&&context.mounted){
       final c=await pickCustomer(context);
       if(c==null)return null;
       if(!(c.phone??'').replaceAll(RegExp(r'\D'),'').endsWith(o.custPhone!))throw StateError(tr('Select the customer with this phone'));
       customer=c.id;
     }
     if(!context.mounted)return null;
-    final id=await db.rpc('pickup_checkout',params:{'p_order':o.id,'p_action':'bill','p_ticket':ticket,
-      'p_gst':gst,'p_customer':customer,'p_mode':mode}) as String;
-    sent=true;
+    release=false;
+    final id=await request(advance?'advance':'bill',ticket:ticket,mode:mode,customer:customer,gst:gst,taken:taken);
     Repo.clearCatalog();ShopSync.changed();
     return id;
   }finally{
-    if(!sent){
-      try{await db.rpc('pickup_checkout',params:{'p_order':o.id,'p_action':'release','p_ticket':ticket});}catch(_){}
+    if(release){
+      try{await request('release',ticket:ticket);}catch(_){}
     }
   }
+}
+
+double? parsePickupAmount(String text,double remaining,bool advance){
+  if(!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(text.trim()))return null;
+  final n=double.tryParse(text.trim());
+  if(n==null||!n.isFinite||n>remaining||(n==0&&(advance||remaining>0)))return null;
+  return n;
 }
