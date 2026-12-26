@@ -19,6 +19,7 @@ insert into disha_recovery.snapshots(day) values((now() at time zone 'Asia/Kolka
 \i supabase/phase17_bill_time.sql
 \i supabase/phase12_hardening.sql
 \i supabase/phase18_shop_settings.sql
+\i supabase/phase19_pickup_payment.sql
 insert into settings(key,value) values('shop','{"upiId":"sample@bank","footer":"Test"}')
 on conflict(key) do update set value=excluded.value;
 update settings set value='{"name":"Legacy"}' where key='shop';
@@ -252,6 +253,37 @@ begin
  assert (select paid=1200 and total=1200 from bills where id=b);
  assert (select status='Delivered' and pickup_bill=b from orders where id=oid);
  assert not has_function_privilege('anon','public.new_pickup(text,jsonb,text)','execute');
+end $$;
+do $$
+declare p uuid; args jsonb; oid bigint; t uuid; b uuid; prev numeric;
+begin
+ select id into p from products where name='Blue Pen';
+ args:=jsonb_build_object('name','Advance test','phone','9000000000','pickup',current_date,
+  'items',jsonb_build_array(jsonb_build_object('product_id',p,'qty',10,'rate',12)));
+ prev:=(drawer_summary()->>'Cash sales')::numeric;
+ oid:=new_pickup('advance-case',args,'pickup')::bigint;
+ t:=pickup_payment(oid,'start_advance');
+ perform pickup_payment(oid,'advance',t,'cash',null,true,30,0);
+ assert (drawer_summary()->>'Cash deposits')::numeric=30;
+ perform set_order_status(oid,'Packed');
+ begin perform pickup_checkout(oid,'start');raise exception using errcode='XX000',message='stale client';
+ exception when sqlstate 'P0001' then assert sqlerrm='Refresh order';end;
+ t:=pickup_payment(oid,'start',p_expected=>30);
+ begin perform pickup_payment(oid,'bill',t,'upi',null,false,91,30);raise exception using errcode='XX000',message='overpayment';
+ exception when sqlstate 'P0001' then assert sqlerrm='Check payment amount';end;
+ b:=pickup_payment(oid,'bill',t,'upi',null,false,90,30);
+ assert (select paid=120 and upi_part=90 from bills where id=b);
+ assert (drawer_summary()->>'Cash sales')::numeric=prev;
+ assert (select stock=9 from products where id=p);
+ oid:=new_pickup('advance-refund',args,'pickup')::bigint;
+ t:=pickup_payment(oid,'start_advance');
+ perform pickup_payment(oid,'advance',t,'cash',null,true,10,0);
+ begin perform set_order_status(oid,'Cancelled');raise exception using errcode='XX000',message='unrefunded';
+ exception when sqlstate 'P0001' then assert sqlerrm like 'Confirm the advance%';end;
+ perform pickup_payment(oid,'refund',p_expected=>10);
+ assert (drawer_summary()->>'Cash deposits refunded')::numeric=10;
+ assert (select status='Cancelled' from orders where id=oid);
+ assert not has_function_privilege('anon','public.pickup_payment(bigint,text,uuid,text,uuid,boolean,numeric,numeric)','execute');
 end $$;
 select record_drawer(drawer_summary(),100,200,0,0,'Test count');
 do $$ begin assert jsonb_array_length(shelf_review())>0;assert (select count(*) from cash_counts)=1;end $$;

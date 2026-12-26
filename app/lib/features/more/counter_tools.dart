@@ -6,7 +6,7 @@ import '../../data/bill_queue.dart';
 import '../../data/repo.dart';
 
 double expectedCash(Map data,num opening,num expenses,num refunds)=>
-  r2((opening+data['Cash sales']+data['Cash collected']-expenses-refunds).toDouble());
+  r2((opening+(data['Cash deposits']??0)-(data['Cash deposits refunded']??0)+data['Cash sales']+data['Cash collected']-expenses-refunds).toDouble());
 
 class CounterTools extends StatefulWidget{
   const CounterTools({super.key,this.drawer=false});
@@ -95,7 +95,7 @@ class _Tools extends State<CounterTools>{
     Widget row(String label,num amount)=>ListTile(dense:true,title:Text(tr(label)),trailing:Text(money(amount),style:const TextStyle(fontWeight:FontWeight.w700)));
     return AbsorbPointer(absorbing:busy,child:ListView(padding:const EdgeInsets.all(16),children:[
       Text('${data["day"]} · IST',style:Theme.of(context).textTheme.titleLarge),
-      for(final k in ['Cash sales','UPI sales','Other payments','New credit','Cash collected','Expenses','Return credit','Refunds'])row(k,data[k]??0),
+      for(final k in ['Cash sales','UPI sales','Cash deposits','UPI deposits','Cash deposits refunded','UPI deposits refunded','Other payments','New credit','Cash collected','Expenses','Return credit','Refunds'])row(k,data[k]??0),
       Text(tr('Enter only the cash part of expenses and refunds. Blank means zero.')),
       for(var i=0;i<labels.length;i++)Padding(padding:const EdgeInsets.only(top:14),child:TextField(
         controller:inputs[i],keyboardType:i==4?TextInputType.text:const TextInputType.numberWithOptions(decimal:true),
