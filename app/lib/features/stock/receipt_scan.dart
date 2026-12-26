@@ -51,7 +51,6 @@ String receiptRows(List<ReceiptCell> cells){
   }
   final left=assemble(-1),right=assemble(1);
   int score(String text){
-    if(text.text.trim().isEmpty){setState(()=>error=tr('Scan failed'));return;}
     final parsed=ParsedReceipt(text,[]);
     return parsed.items.where((item)=>item.price.isNotEmpty).length*3+
       (parsed.invoice.isEmpty?0:1);
