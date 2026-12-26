@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets('Refreshing a preview uses the latest outstanding amount before showing UPI', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(412, 915));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     var received = 0.0;
     var reads = 0;
     await tester.pumpWidget(MaterialApp(home: BillPreviewScreen(
@@ -20,7 +22,8 @@ void main() {
     )));
     await tester.pumpAndSettle();
     final button = find.textContaining('UPI QR ·');
-    await tester.ensureVisible(button);
+    await tester.scrollUntilVisible(button, 160, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     received = 35;
     await tester.tap(button);
     await tester.pumpAndSettle();
@@ -30,7 +33,8 @@ void main() {
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     received = 100;
-    await tester.ensureVisible(button);
+    await tester.scrollUntilVisible(button, 160, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
     await tester.tap(button);
     await tester.pumpAndSettle();
     expect(reads, 3);
