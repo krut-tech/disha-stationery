@@ -16,6 +16,7 @@ insert into disha_recovery.snapshots(day) values((now() at time zone 'Asia/Kolka
 \i supabase/phase14_returns.sql
 \i supabase/phase15_exchange.sql
 \i supabase/phase16_pickup.sql
+\i supabase/phase17_bill_time.sql
 do $$ begin assert not has_function_privilege('anon','public.shop_alerts(timestamptz)','execute'); end $$;
 insert into auth.users(id,email,email_confirmed_at,phone,phone_confirmed_at)
 values('00000000-0000-0000-0000-000000000001','test@example.invalid',now(),'001',now());
@@ -185,6 +186,11 @@ begin
  select stock into before_stock from products where id=p;
  b:=checkout_v2(cust,true,jsonb_build_array(jsonb_build_object('product_id',p,'qty',3,'rate',100)),50,'cash','retail',null,'return-case',0,0);
  select id into l from bill_items where bill_id=b;
+ -- Both credit sales are in this transaction. The earlier payment must stay on the first bill.
+ assert (select created_at from bills where id=b) >
+        (select created_at from bills where request_token='credit' and customer_id=cust);
+ assert (select total-received=250 from bill_status where id=b);
+ assert (select sum(total-received)=68 from bill_status where id<>b);
  perform shop_entry('one-back','Return',jsonb_build_object('line',l,'qty',1,'expected_due',250));
  assert (select total-received=150 and return_credit=100 from bill_status where id=b);
  assert (select balance=218 from customers where id=cust);
