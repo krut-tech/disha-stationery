@@ -1,5 +1,5 @@
 import 'dart:ui' as ui;
-import 'dart:math' show pi;
+import 'dart:math' show pi,atan2;
 import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
@@ -12,6 +12,7 @@ import '../../core/outline_icon.dart';
 import '../../data/models.dart';
 import 'receipt_parser.dart';
 import 'receipt_review.dart';
+import 'receipt_table.dart';
 
 typedef ReceiptCell=({String text,Rect box});
 
@@ -59,6 +60,17 @@ String receiptRows(List<ReceiptCell> cells){
   // Never use the original mixed columns as stock rows when direction is unclear.
   return a==b?cells.map((c)=>c.text).join('\n'):a>b?left:right;
 }
+
+/// Every OCR word with its position, for reading invoice columns.
+List<OcrWord> readWords(RecognizedText page)=>[
+  for(final block in page.blocks)for(final line in block.lines)
+    for(final word in line.elements)
+      OcrWord(word.text,word.boundingBox.center.dx,word.boundingBox.center.dy,
+        word.boundingBox.width,word.boundingBox.height,
+        word.cornerPoints.length<2?0:atan2(
+          (word.cornerPoints[1].y-word.cornerPoints[0].y).toDouble(),
+          (word.cornerPoints[1].x-word.cornerPoints[0].x).toDouble())),
+];
 
 String readRows(RecognizedText page)=>receiptRows([
   for(final block in page.blocks)for(final line in block.lines)
@@ -138,6 +150,8 @@ class _ScanState extends State<ReceiptScan>{
       if(await file.length()>15000000)throw FormatException();
       final recognizer=script=='gu'?null:TextRecognizer(script:script=='hi'?TextRecognitionScript.devanagiri:TextRecognitionScript.latin);
       final pages=<String>[];
+      final tables=<ParsedTable>[];
+      ParsedTable? latest;
       Future<void> read(String path)async{
         if(recognizer==null){
           final result=await const MethodChannel('disha/gujarati').invokeMethod<String>('read',path);
@@ -145,14 +159,27 @@ class _ScanState extends State<ReceiptScan>{
           return;
         }
         final result=await recognizer.processImage(InputImage.fromFilePath(path));
+        latest=parseTable(readWords(result));
         pages.add(readRows(result));
       }
       try{
         if(source!=null){
           if(!mounted)return;
-          final turns=await preview(file.path);
+          // The Gujarati reader gives no word positions, so it is turned by hand.
+          final turns=recognizer==null?await preview(file.path):0;
           if(turns==null||!mounted)return;
           await readPhoto(file.path,turns,read);
+          final first=latest;
+          if(first!=null&&first.turns!=0){
+            // Read once more upright; keep whichever reading is better.
+            await readPhoto(file.path,first.turns,read);
+            final second=latest;
+            final better=second!=null&&second.score>first.score;
+            tables.add(better?second:first);
+            pages.removeAt(better?0:1);
+          }else if(first!=null){
+            tables.add(first);
+          }
         }else{
           final dir=await Directory.systemTemp.createTemp('receipt-');
           try{
@@ -161,6 +188,7 @@ class _ScanState extends State<ReceiptScan>{
               if(pages.length>=8||page.width*page.height>16000000)throw FormatException();
               await image.writeAsBytes(await page.toPng());
               await read(image.path);
+              if(latest!=null)tables.add(latest!);
             }
           }finally{await dir.delete(recursive:true);}
         }
@@ -169,13 +197,20 @@ class _ScanState extends State<ReceiptScan>{
       final receipt=pages.join('\n').trim();
       if(receipt.isEmpty)throw StateError('Empty');
       text.text=[if(text.text.trim().isNotEmpty)text.text.trim(),receipt].join('\n');
+      // Every page read as a table: go straight to the item list.
+      if(tables.length==pages.length){
+        await open(ParsedReceipt.fromTables(tables,widget.products));
+      }
     }catch(e){
       if(mounted)setState(()=>error=tr(e is FormatException?'Receipt too large':'Scan failed'));
     }finally{if(mounted)setState(()=>busy=false);}
   }
   Future<void> review()async{
     if(text.text.trim().isEmpty){setState(()=>error=tr('Scan failed'));return;}
-    final parsed=ParsedReceipt(text.text,widget.products);
+    await open(ParsedReceipt(text.text,widget.products));
+  }
+  Future<void> open(ParsedReceipt parsed)async{
+    if(!mounted)return;
     if(parsed.items.length>150){setState(()=>error=tr('Too many rows'));return;}
     final saved=await Navigator.push<bool>(context,MaterialPageRoute(builder:(_)=>
       ReceiptReview(parsed,widget.products,widget.categories)));

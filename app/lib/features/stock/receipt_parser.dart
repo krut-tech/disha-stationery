@@ -1,4 +1,5 @@
 import '../../data/models.dart';
+import 'receipt_table.dart';
 
 String normalized(String s)=>s.toLowerCase().replaceAll(RegExp(r'[\s._-]+'),'');
 String suggestedCategory(String name){
@@ -36,6 +37,11 @@ class ReceiptLine {
   final String source;
   String name,quantity,price,pack,hsn,tax,barcode;
   String category='',brand='',retail='',factor='';
+  /// Free pieces included in the quantity.
+  int free=0;
+  /// Printed amount before GST, and whether the row needs a second look.
+  double? amount;
+  bool doubtful=false;
   Product? product;
   int? get multiplier {
     final p=product;
@@ -55,6 +61,24 @@ class ReceiptLine {
       product=matches.first;
       if(pack.toLowerCase()==product!.unit.toLowerCase())pack=product!.unit;
     }
+  }
+  /// What still has to be filled in before this row can be saved.
+  List<String> get missing {
+    final n=int.tryParse(quantity)??0;
+    final f=multiplier??0;
+    final rate=double.tryParse(price)??0;
+    final sale=double.tryParse(retail)??0;
+    final gst=double.tryParse(tax)??-1;
+    final fresh=product==null;
+    return [
+      if(name.trim().isEmpty)'Product',
+      if(n<=0)'Quantity',
+      if(f<=0)'Unit',
+      if(rate<=0)'Price per selected unit',
+      if(fresh&&category.trim().isEmpty)'Category',
+      if(fresh&&sale<=0)'Retail price',
+      if(fresh&&(gst<0||gst>100))'GST %',
+    ];
   }
   bool get valid {
     final n=int.tryParse(quantity)??0;
@@ -96,6 +120,35 @@ class ParsedReceipt {
     caseSensitive:false);
   static String _digits(String s)=>s.replaceAllMapped(RegExp('[०-९૦-૯]'),(m)=>
     (m[0]!.codeUnitAt(0)-(m[0]!.codeUnitAt(0)>=0xae6?0xae6:0x966)).toString());
+
+  /// Total before GST as printed on the bill, when it was read.
+  double? billTaxable;
+
+  /// Rows read from the columns of a printed invoice.
+  ParsedReceipt.fromTables(List<ParsedTable> pages,List<Product> catalog){
+    for(final page in pages){
+      if(supplier.isEmpty)supplier=page.supplier;
+      if(invoice.isEmpty)invoice=page.invoice;
+      if(date.isEmpty)date=page.date;
+      billTaxable=page.billTaxable??billTaxable;
+      for(final row in page.rows){
+        final cost=row.cost;
+        String number(double? v)=>v==null?'':v==v.roundToDouble()?'${v.round()}':'$v';
+        final item=ReceiptLine(row.name,
+          quantity:row.units>0?'${row.units}':'',
+          price:cost==null||cost<.005?'':cost.toStringAsFixed(2),
+          hsn:row.hsn,tax:number(row.tax));
+        item.free=row.free.round();
+        item.amount=row.amount;
+        item.doubtful=row.doubtful;
+        item.retail=number(row.mrp);
+        item.match(catalog);
+        // Bill quantities are pieces; anything else must be checked by hand.
+        if(item.product!=null&&!item.product!.pieces)item.doubtful=true;
+        items.add(item);
+      }
+    }
+  }
 
   ParsedReceipt(String input,List<Product> catalog){
     for(final original in input.split('\n')){

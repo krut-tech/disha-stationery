@@ -15,6 +15,17 @@ String tr(String key){
   return switch(language.value){'gu'=>entry.$3,'hi'=>entry.$2,_=>entry.$1};
 }
 const _labels=<String,(String,String,String)>{
+  'Ready':('Ready','तैयार','તૈયાર'),
+  'Check with bill':('Check with bill','बिल से मिलाएँ','બિલ સાથે મેળવો'),
+  'Fill in':('Fill in','भरें','ભરો'),
+  'Free goods included':('Free goods included','मुफ़्त माल शामिल','મફત માલ સામેલ'),
+  'Matches bill total':('Matches bill total','बिल के कुल से मिलता है','બિલના કુલ સાથે મળે છે'),
+  'Items total differs from bill total':('Items total differs from bill total','सामान का जोड़ बिल के कुल से अलग है','વસ્તુઓનો સરવાળો બિલના કુલથી અલગ છે'),
+  'Category for new items':('Category for new items','नए सामान की श्रेणी','નવી વસ્તુઓની શ્રેણી'),
+  'Items needing details':('Items needing details','जिन सामान में जानकारी बाकी','જે વસ્તુઓમાં વિગત બાકી'),
+  'Items':('Items','सामान','વસ્તુઓ'),
+  'Retail price':('Retail price','बिक्री भाव','વેચાણ ભાવ'),
+  'GST %':('GST %','GST %','GST %'),
   'No clear product rows. Go back and rotate the photo, or add items manually.':('No clear product rows. Go back and rotate the photo, or add items manually.', 'उत्पाद की पंक्तियाँ स्पष्ट नहीं हैं। वापस जाकर फोटो घुमाएँ या सामान खुद जोड़ें।', 'વસ્તુઓની પંક્તિઓ સ્પષ્ટ નથી. પાછા જઈને ફોટો ફેરવો અથવા જાતે વસ્તુઓ ઉમેરો.'),
   'Scan':('Scan', 'स्कैन करें', 'સ્કૅન કરો'),
   'Rotate right':('Rotate right', 'दाएँ घुमाएँ', 'જમણી તરફ ફેરવો'),

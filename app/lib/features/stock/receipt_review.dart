@@ -56,61 +56,149 @@ class _ReviewState extends State<ReceiptReview>{
     });
   }
 
+  final opened=<ReceiptLine>{};
+  final anchors=<ReceiptLine,GlobalKey>{};
+
+  Color get good=>Theme.of(context).brightness==Brightness.dark?const Color(0xFF6FD39B):const Color(0xFF0F7B4F);
+  Color get warn=>Theme.of(context).brightness==Brightness.dark?const Color(0xFFFFC266):const Color(0xFF8A5200);
+
+  /// One line that says what will happen: 72 pcs × ₹39.69.
+  String summary(ReceiptLine item){
+    final p=item.product;
+    final unit=p?.unit??(looseUnits.contains(item.pack)?item.pack:'pcs');
+    if(item.units<=0)return '${tr('Quantity')} ?';
+    final cost=item.cost;
+    return cost.isFinite&&cost>0?'${item.units} $unit × ${money(r2(cost))} = ${money(r2(cost*item.units))}':'${item.units} $unit';
+  }
+
   Widget line(ReceiptLine item,int index){
+    final p=item.product;
+    final need=item.missing;
+    final ready=item.valid;
+    final state=ready?tr(item.doubtful?'Check with bill':'Ready')
+        :'${tr('Fill in')}: ${need.isEmpty?tr('Check highlighted row'):need.map(tr).join(', ')}';
+    final color=ready&&!item.doubtful?good:warn;
+    return Card(key:anchors.putIfAbsent(item,GlobalKey.new),margin:const EdgeInsets.only(bottom:10),
+      clipBehavior:Clip.antiAlias,
+      child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        InkWell(onTap:()=>setState(()=>opened.contains(item)?opened.remove(item):opened.add(item)),
+          child:Padding(padding:const EdgeInsets.all(14),child:Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Icon(ready&&!item.doubtful?Icons.check_circle:Icons.error_outline,color:color,size:22),
+            const SizedBox(width:10),
+            Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text(item.name.isEmpty?tr('Naya product'):item.name,
+                style:Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight:FontWeight.w700)),
+              const SizedBox(height:2),
+              Text(summary(item),style:Theme.of(context).textTheme.bodyLarge),
+              if(item.free>0)Text('${tr('Free goods included')}: ${item.free}'),
+              const SizedBox(height:2),
+              Text('${tr(p==null?'Naya product':'Matched product')} · $state',
+                style:TextStyle(color:color,fontWeight:FontWeight.w600)),
+            ])),
+            Icon(opened.contains(item)?Icons.expand_less:Icons.expand_more),
+          ]))),
+        if(opened.contains(item))Padding(padding:const EdgeInsets.fromLTRB(14,0,14,14),child:editor(item)),
+      ]));
+  }
+
+  Widget editor(ReceiptLine item){
     final p=item.product;
     final packs=p==null?receiptUnits:p.packs.keys.toList();
     final category=widget.categories.where((c)=>p==null?
       normalized(c.name)==normalized(item.category):c.id==p.categoryId).firstOrNull;
     final similar=p==null&&item.name.length>=3?widget.products.where((x)=>
       normalized(x.name).contains(normalized(item.name))||normalized(item.name).contains(normalized(x.name))).take(2):<Product>[];
-    return Card(key:ObjectKey(item),margin:const EdgeInsets.only(bottom:14),child:Padding(
-      padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-        Row(children:[
-          Expanded(child:Text('#${index+1} · ${tr(p==null?'Naya product':'Matched product')}',
-            style:TextStyle(fontWeight:FontWeight.bold,color:Theme.of(context).colorScheme.primary))),
-          IconButton(tooltip:tr('Remove'),icon:const Icon(Icons.close),onPressed:()=>setState(()=>items.remove(item))),
+    return Column(key:ObjectKey(item),crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      const Divider(),
+      if(item.source.isNotEmpty)Text(item.source,style:Theme.of(context).textTheme.bodySmall),
+      if(p!=null)Text('${p.name} · ${category?.name??p.unit}',style:Theme.of(context).textTheme.titleMedium),
+      if(similar.isNotEmpty)Text('${tr('Check similar products')} · ${similar.map((e)=>e.name).join(', ')}'),
+      Wrap(children:[
+        TextButton.icon(onPressed:()=>choose(item),icon:const Icon(Icons.search),label:Text(tr('Select product'))),
+        TextButton.icon(onPressed:()=>setState((){items.remove(item);opened.remove(item);}),
+          icon:const Icon(Icons.close),label:Text(tr('Remove'))),
+      ]),
+      if(p==null)...[
+        field('Product',item.name,(v)=>item.name=v),
+        field('Category',item.category,(v)=>item.category=v,tag:categoryRevision[item]),
+        if(category==null&&item.category.isNotEmpty)Text('+ ${tr('New category')} · ${item.category}'),
+        if(widget.categories.isNotEmpty)Wrap(spacing:6,children:[
+          for(final c in widget.categories.where((c)=>item.category.isEmpty||c.name.toLowerCase().contains(item.category.toLowerCase())).take(5))
+            ActionChip(label:Text(c.name),onPressed:()=>setState((){item.category=c.name;categoryRevision[item]=c.name;})),
         ]),
-        if(item.source.isNotEmpty)Text(item.source,style:Theme.of(context).textTheme.bodySmall),
-        if(p!=null)Text('${p.name} · ${category?.name??p.unit}',style:Theme.of(context).textTheme.titleMedium),
-        if(similar.isNotEmpty)Text('${tr('Check similar products')} · ${similar.map((e)=>e.name).join(', ')}'),
-        Align(alignment:Alignment.centerLeft,child:TextButton.icon(onPressed:()=>choose(item),
-          icon:const Icon(Icons.search),label:Text(tr('Select product')))),
-        if(p==null)...[
-          field('Barcode',item.barcode,(v)=>item.barcode=v),
-          field('Product',item.name,(v)=>item.name=v),
-          field('Category',item.category,(v)=>item.category=v,tag:categoryRevision[item]),
-          if(category==null&&item.category.isNotEmpty)Text('+ ${tr('New category')} · ${item.category}'),
-          if(widget.categories.isNotEmpty)Wrap(spacing:6,children:[
-            for(final c in widget.categories.where((c)=>item.category.isEmpty||c.name.toLowerCase().contains(item.category.toLowerCase())).take(5))
-              ActionChip(label:Text(c.name),onPressed:()=>setState((){item.category=c.name;categoryRevision[item]=c.name;})),
-          ]),
-          Row(children:[Expanded(child:field('Brand',item.brand,(v)=>item.brand=v)),const SizedBox(width:10),
-            Expanded(child:field('HSN',item.hsn,(v)=>item.hsn=v))]),
-        ],
-        Row(children:[
-          Expanded(child:field('Quantity',item.quantity,(v)=>item.quantity=v,number:true)),
-          const SizedBox(width:12),
-          Expanded(child:DropdownButton<String>(isExpanded:true,value:packs.contains(item.pack)?item.pack:null,
-            hint:Text(tr('Unit')),items:[for(final pack in packs)DropdownMenuItem(value:pack,child:Text(tr(pack)))],
-            onChanged:(v)=>setState(()=>item.pack=v!))),
-        ]),
-        if(p==null&&['Box','Packet'].contains(item.pack))
-          field(item.pack=='Box'?'Pieces / box':'Pieces / packet',item.factor,(v)=>item.factor=v,number:true),
-        if(p!=null&&item.multiplier==null)
-          Text(tr('Check pack size'),style:TextStyle(color:Theme.of(context).colorScheme.error)),
-        field('Price per selected unit',item.price,(v)=>item.price=v,number:true),
-        if(p==null)Row(children:[
-          Expanded(flex:2,child:field(looseUnits.contains(item.pack)?'Retail price':'Retail per piece',item.retail,(v)=>item.retail=v,number:true)),
-          const SizedBox(width:10),Expanded(child:field('GST %',item.tax,(v)=>item.tax=v,number:true)),
-        ]),
-        if(item.units>0&&item.cost.isFinite&&item.cost>0)...[
-          Text('${tr('Stock')} · ${p?.stock??0} → ${(p?.stock??0)+item.units} ${p?.unit??(looseUnits.contains(item.pack)?item.pack:'pcs')}   (+${item.units})',
-            style:const TextStyle(fontWeight:FontWeight.bold)),
-          Text('${tr('Unit cost')} · ${p==null?'':'${money(p.purchasePrice)} → '}${money(r2(item.cost))}'),
-        ],
-        if(!item.valid)Text(tr('Check highlighted row'),style:TextStyle(color:Theme.of(context).colorScheme.error)),
+      ],
+      Row(children:[
+        Expanded(child:field('Quantity',item.quantity,(v)=>item.quantity=v,number:true)),
+        const SizedBox(width:12),
+        Expanded(child:DropdownButton<String>(isExpanded:true,value:packs.contains(item.pack)?item.pack:null,
+          hint:Text(tr('Unit')),items:[for(final pack in packs)DropdownMenuItem(value:pack,child:Text(tr(pack)))],
+          onChanged:(v)=>setState(()=>item.pack=v!))),
+      ]),
+      if(p==null&&['Box','Packet'].contains(item.pack))
+        field(item.pack=='Box'?'Pieces / box':'Pieces / packet',item.factor,(v)=>item.factor=v,number:true),
+      if(p!=null&&item.multiplier==null)
+        Text(tr('Check pack size'),style:TextStyle(color:Theme.of(context).colorScheme.error)),
+      field('Price per selected unit',item.price,(v)=>item.price=v,number:true),
+      if(p==null)Row(children:[
+        Expanded(flex:2,child:field(looseUnits.contains(item.pack)?'Retail price':'Retail per piece',item.retail,(v)=>item.retail=v,number:true)),
+        const SizedBox(width:10),Expanded(child:field('GST %',item.tax,(v)=>item.tax=v,number:true)),
+      ]),
+      if(p==null)...[
+        Row(children:[Expanded(child:field('Brand',item.brand,(v)=>item.brand=v)),const SizedBox(width:10),
+          Expanded(child:field('HSN',item.hsn,(v)=>item.hsn=v))]),
+        field('Barcode',item.barcode,(v)=>item.barcode=v),
+      ],
+      if(item.units>0&&item.cost.isFinite&&item.cost>0)...[
+        Text('${tr('Stock')} · ${p?.stock??0} → ${(p?.stock??0)+item.units} ${p?.unit??(looseUnits.contains(item.pack)?item.pack:'pcs')}   (+${item.units})',
+          style:const TextStyle(fontWeight:FontWeight.bold)),
+        Text('${tr('Unit cost')} · ${p==null?'':'${money(p.purchasePrice)} → '}${money(r2(item.cost))}'),
+      ],
+    ]);
+  }
+
+  /// Totals at the top, so a wrong reading is noticed before saving.
+  Widget overview(){
+    final total=items.fold<double>(0,(sum,i)=>sum+(i.amount??
+        (i.units>0&&i.cost.isFinite&&i.free==0?i.cost*i.units:0)));
+    final units=items.fold<int>(0,(sum,i)=>sum+i.units);
+    final bill=receipt.billTaxable;
+    final matches=bill!=null&&(bill-total).abs()<=1;
+    return Card(margin:const EdgeInsets.only(bottom:12),child:Padding(padding:const EdgeInsets.all(14),
+      child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text('${tr('Items')}: ${items.length} · ${tr('Quantity')}: $units',
+          style:Theme.of(context).textTheme.titleMedium),
+        Text('${tr('Items subtotal')} · ${money(r2(total))}'),
+        if(bill!=null)Text(matches?'✓ ${tr('Matches bill total')}'
+            :'${tr('Items total differs from bill total')} · ${money(r2(bill))}',
+          style:TextStyle(color:matches?good:warn,fontWeight:FontWeight.w600)),
       ])));
   }
+
+  /// One tap fills the category of every new item that has none.
+  Widget bulkCategory(){
+    final empty=items.where((i)=>i.product==null&&i.category.trim().isEmpty).toList();
+    if(empty.length<2||widget.categories.isEmpty)return const SizedBox.shrink();
+    return Padding(padding:const EdgeInsets.only(bottom:12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text('${tr('Category for new items')} (${empty.length})'),
+      Wrap(spacing:6,children:[
+        for(final c in widget.categories)
+          ActionChip(label:Text(c.name),onPressed:()=>setState((){
+            for(final i in empty){i.category=c.name;categoryRevision[i]=c.name;}
+          })),
+      ]),
+    ]));
+  }
+
+  void showFirstInvalid(){
+    final item=items.where((i)=>!i.valid).firstOrNull;
+    if(item==null)return;
+    setState(()=>opened.add(item));
+    WidgetsBinding.instance.addPostFrameCallback((_){
+      final target=anchors[item]?.currentContext;
+      if(target!=null)Scrollable.ensureVisible(target,duration:const Duration(milliseconds:250));
+    });
+  }
+
   final categoryRevision=<ReceiptLine,String>{};
 
   Future<void> confirm()async{
@@ -119,7 +207,7 @@ class _ReviewState extends State<ReceiptReview>{
     final date=DateTime.tryParse(receipt.date);
     if(receipt.supplier.trim().isEmpty||receipt.invoice.trim().isEmpty||date==null||
         date.toIso8601String().split('T').first!=receipt.date||items.isEmpty||items.any((i)=>!i.valid)){
-      message(tr('Check receipt details'));return;
+      message(tr('Check receipt details'));showFirstInvalid();return;
     }
     final keys=<String>{};
     for(final i in items){
@@ -158,25 +246,41 @@ class _ReviewState extends State<ReceiptReview>{
     }finally{if(mounted)setState(()=>busy=false);}
   }
   @override
-  Widget build(BuildContext context)=>PopScope(canPop:!busy,child:Scaffold(
+  Widget build(BuildContext context){
+    final waiting=items.where((i)=>!i.valid).length;
+    return PopScope(canPop:!busy,child:Scaffold(
     appBar:AppBar(title:Text(tr('Review items'))),
     body:AbsorbPointer(absorbing:busy,child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:700),
-      child:ListView(padding:const EdgeInsets.all(16),children:[
+      child:SingleChildScrollView(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
         if(items.isEmpty)Padding(padding:const EdgeInsets.only(bottom:14),
           child:Text(tr('No clear product rows. Go back and rotate the photo, or add items manually.'),
             style:TextStyle(color:Theme.of(context).colorScheme.error))),
         field('Supplier',receipt.supplier,(v)=>receipt.supplier=v),
-        field('Invoice number',receipt.invoice,(v)=>receipt.invoice=v),
-        field('Invoice date (YYYY-MM-DD)',receipt.date,(v)=>receipt.date=v),
-        if(receipt.skipped.isNotEmpty)ExpansionTile(title:Text('${tr('Unmatched lines')} · ${receipt.skipped.length}'),
-          children:[SelectableText(receipt.skipped.join('\n'))]),
-        const SizedBox(height:12),
-        if(receipt.skipped.isNotEmpty)CheckboxListTile(value:checked,onChanged:(v)=>setState(()=>checked=v==true),title:Text(tr('Check unmatched lines'))),
+        Row(children:[
+          Expanded(child:field('Invoice number',receipt.invoice,(v)=>receipt.invoice=v)),
+          const SizedBox(width:10),
+          Expanded(child:field('Invoice date (YYYY-MM-DD)',receipt.date,(v)=>receipt.date=v)),
+        ]),
+        const SizedBox(height:6),
+        if(items.isNotEmpty)overview(),
+        bulkCategory(),
         for(var i=0;i<items.length;i++)line(items[i],i),
-        if(items.length<150)OutlinedButton.icon(onPressed:()=>setState(()=>items.add(ReceiptLine(''))),
+        if(items.length<150)OutlinedButton.icon(onPressed:()=>setState((){
+            final item=ReceiptLine('');items.add(item);opened.add(item);}),
           icon:const Icon(Icons.add),label:Text(tr('Add row'))),
-      ])))),
+        if(receipt.skipped.isNotEmpty)...[
+          ExpansionTile(title:Text('${tr('Unmatched lines')} · ${receipt.skipped.length}'),
+            children:[SelectableText(receipt.skipped.join('\n'))]),
+          CheckboxListTile(value:checked,onChanged:(v)=>setState(()=>checked=v==true),title:Text(tr('Check unmatched lines'))),
+        ],
+      ]))))),
     bottomNavigationBar:SafeArea(child:Padding(padding:const EdgeInsets.all(12),
-      child:FilledButton(onPressed:busy||items.isEmpty?null:confirm,child:Text(tr(busy?'Saving…':'Review stock changes'))))),
+      child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        if(waiting>0)Padding(padding:const EdgeInsets.only(bottom:6),
+          child:Text('${tr('Items needing details')}: $waiting',textAlign:TextAlign.center,
+            style:TextStyle(color:warn,fontWeight:FontWeight.w600))),
+        FilledButton(onPressed:busy||items.isEmpty?null:confirm,child:Text(tr(busy?'Saving…':'Review stock changes'))),
+      ]))),
   ));
+  }
 }
