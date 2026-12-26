@@ -17,6 +17,14 @@ insert into disha_recovery.snapshots(day) values((now() at time zone 'Asia/Kolka
 \i supabase/phase15_exchange.sql
 \i supabase/phase16_pickup.sql
 \i supabase/phase17_bill_time.sql
+\i supabase/phase12_hardening.sql
+\i supabase/phase18_shop_settings.sql
+insert into settings(key,value) values('shop','{"upiId":"sample@bank","footer":"Test"}')
+on conflict(key) do update set value=excluded.value;
+update settings set value='{"name":"Legacy"}' where key='shop';
+do $$begin assert (select value->>'upiId'='sample@bank' and value->>'footer'='Test' from settings where key='shop');end$$;
+update settings set value='{"upiId":""}' where key='shop';
+do $$begin assert (select value->>'upiId'='' from settings where key='shop');end$$;
 do $$ begin assert not has_function_privilege('anon','public.shop_alerts(timestamptz)','execute'); end $$;
 insert into auth.users(id,email,email_confirmed_at,phone,phone_confirmed_at)
 values('00000000-0000-0000-0000-000000000001','test@example.invalid',now(),'001',now());

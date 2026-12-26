@@ -46,6 +46,11 @@ class _ReviewState extends State<ReceiptReview>{
     if(!mounted||result==null)return;
     setState((){
       item.product=widget.products.where((p)=>p.id==result).firstOrNull;
+      final chosen=item.product;
+      if(chosen!=null){
+        item.name=chosen.name;
+        if(!chosen.packs.containsKey(item.pack))item.pack=chosen.packs.keys.first;
+      }
       if(item.product?.pieces==false)item.pack=item.product!.unit;
       if(item.product==null&&!receiptUnits.contains(item.pack))item.pack='Piece';
     });

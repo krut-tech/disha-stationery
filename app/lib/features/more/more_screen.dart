@@ -1,3 +1,4 @@
+import '../purchase/purchase_screen.dart';
 import 'counter_tools.dart';
 import 'dart:io' show Platform;
 import 'notification_settings.dart';
@@ -110,6 +111,7 @@ class MoreScreen extends StatelessWidget {
         if(allows('credit')) _tile(context, Icons.currency_rupee, 'Payment lo', () => _push(context, const UdharScreen())),
       ]),
       if(stock)_group('INVENTORY', [
+        _tile(context, Icons.receipt_long_outlined,'Purchase invoice',()=>_push(context,const PurchaseScreen())),
         _tile(context, Icons.local_shipping_outlined, 'Suppliers & entries', () => _push(context,const ShopOperations())),
         _tile(context, Icons.inventory_2_outlined, 'Stock', () => onGoTab(2)),
         _tile(context, Icons.sell_outlined, 'Category', () => _push(context, const CategoriesScreen())),

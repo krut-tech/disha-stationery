@@ -15,6 +15,7 @@ String tr(String key){
   return switch(language.value){'gu'=>entry.$3,'hi'=>entry.$2,_=>entry.$1};
 }
 const _labels=<String,(String,String,String)>{
+  'Purchase invoice':('Purchase invoice', 'खरीद बिल', 'ખરીદી બિલ'),
   'Quick checkout':('Quick checkout','तुरंत बिल','ઝડપી બિલ'),
   'Cash received':('Cash received','नकद मिला','રોકડ મળી'),
   'No results':('No results', 'कुछ नहीं मिला', 'કંઈ મળ્યું નથી'),

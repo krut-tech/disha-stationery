@@ -42,6 +42,7 @@ Future<bool?> showUpi(BuildContext context,double amount,{bool confirm=false,Str
       ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Close'))),
         if(confirm&&link!=null)FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(tr('Payment received')))]));
   }catch(_){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(tr('Check connection'))));}
+  return null;
 }
 
 Future<bool> verifyUpi(BuildContext context,double amount)async=>await showDialog<bool>(
