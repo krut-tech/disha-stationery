@@ -20,6 +20,7 @@ insert into disha_recovery.snapshots(day) values((now() at time zone 'Asia/Kolka
 \i supabase/phase12_hardening.sql
 \i supabase/phase18_shop_settings.sql
 \i supabase/phase19_pickup_payment.sql
+\i supabase/phase20_live_balance.sql
 insert into settings(key,value) values('shop','{"upiId":"sample@bank","footer":"Test"}')
 on conflict(key) do update set value=excluded.value;
 update settings set value='{"name":"Legacy"}' where key='shop';
@@ -285,6 +286,38 @@ begin
  assert (select status='Cancelled' from orders where id=oid);
  assert not has_function_privilege('anon','public.pickup_payment(bigint,text,uuid,text,uuid,boolean,numeric,numeric)','execute');
 end $$;
+reset role;
+update settings set value='{"upiId":"example@bank"}' where key='shop';
+set local role authenticated;
+do $$
+declare cust uuid:=(select id from customers limit 1); token text; b uuid; payload jsonb;
+begin
+ assert not has_table_privilege('anon','public.bill_links','select');
+ assert not has_function_privilege('anon','public.issue_bill_link(uuid,numeric,text)','execute');
+ select id into b from bills where request_token='credit';
+ token:=issue_bill_link(b,118,'example@bank');
+ perform set_config('test.link',token,true);
+end $$;
+set local role anon;
+do $$begin
+ assert read_bill_link(repeat('0',64)) is null;
+ assert read_bill_link(current_setting('test.link'))->>'status'='open';
+ assert (read_bill_link(current_setting('test.link'))->>'amount')::numeric=118;
+end$$;
+reset role;
+set local role authenticated;
+select counter_change('link-half','payment',jsonb_build_object('customer',(select id from customers limit 1),'expected',118,'amount',50,'mode','cash'));
+set local role anon;
+do $$begin assert (read_bill_link(current_setting('test.link'))->>'amount')::numeric=68;end$$;
+set local role authenticated;
+select counter_change('link-final','payment',jsonb_build_object('customer',(select id from customers limit 1),'expected',68,'amount',68,'mode','upi'));
+set local role anon;
+do $$begin assert read_bill_link(current_setting('test.link'))='{"status":"closed"}'::jsonb;end$$;
+reset role;
+update bill_links set expires=now()-interval '1 minute';
+set local role anon;
+do $$begin assert read_bill_link(current_setting('test.link')) is null;end$$;
+set local role authenticated;
 select record_drawer(drawer_summary(),100,200,0,0,'Test count');
 do $$ begin assert jsonb_array_length(shelf_review())>0;assert (select count(*) from cash_counts)=1;end $$;
 reset role;
