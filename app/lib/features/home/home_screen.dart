@@ -1,3 +1,4 @@
+import 'dart:io' show Platform;
 import '../../data/alerts.dart';
 import '../../data/alert_rules.dart';
 import '../more/approvals.dart';
@@ -15,7 +16,7 @@ import '../users/users_screen.dart';
 import '../auth/shop_security.dart';
 import 'dart:async';
 import '../../data/bill_queue.dart';
-import "package:supabase_flutter/supabase_flutter.dart" show Supabase;
+import "package:supabase_flutter/supabase_flutter.dart" show Supabase, RealtimeChannel, RealtimeChannelConfig, RealtimeSubscribeStatus;
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../data/repo.dart';
@@ -42,6 +43,50 @@ class _HomeScreenState extends State<HomeScreen> {
   Timer? _retry;
   final _changes = ShopSync();
   late final AppLifecycleListener _life;
+  RealtimeChannel? _alerts;
+  Timer? _alertBurst;
+  Timer? _fallback;
+  bool _connected = false;
+  void _hint() {
+    if (!mounted || _retry == null || _alertBurst != null) return;
+    _alertBurst = Timer(const Duration(milliseconds:150), () {
+      _alertBurst = null;
+      if (mounted && _retry != null) unawaited(ShopAlerts.poll());
+    });
+  }
+
+  void _stopAlerts() {
+    ShopSync.version.removeListener(_hint);
+    _fallback?.cancel();
+    _alertBurst?.cancel();
+    _alertBurst = null;
+    final channel = _alerts;
+    _alerts = null;
+    _connected = false;
+    if (channel != null) unawaited(Supabase.instance.client.removeChannel(channel));
+  }
+
+  void _startAlerts() {
+    if (!Platform.isAndroid) return;
+    ShopSync.version.addListener(_hint);
+    _fallback = Timer.periodic(const Duration(seconds:8), (_) {
+      if (!_connected && WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) _hint();
+    });
+    try {
+      final channel = Supabase.instance.client.channel('disha-alerts-v1',
+        opts:const RealtimeChannelConfig(private:true));
+      _alerts = channel;
+      channel.onBroadcast(event:'changed',callback:(_)=>_hint())
+        .subscribe((status,error) {
+          if (!mounted || _alerts != channel) return;
+          _connected = status == RealtimeSubscribeStatus.subscribed;
+          if (_connected) _hint();
+        });
+    } catch (_) {
+      _connected = false;
+    }
+  }
+
   void _resume() {
     if (_retry == null) return;
     ShopSync.changed();
@@ -55,6 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     ShopAlerts.tap.removeListener(_alertTap);
     _retry?.cancel();
+    _stopAlerts();
     _life.dispose();
     super.dispose();
   }
@@ -86,11 +132,15 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _sync({bool ask=false}) async {
-    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) unawaited(_changes.check());
+    if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+      unawaited(_changes.check());
+      unawaited(ShopAlerts.poll(ask:ask));
+    }
     try {
       final result = await BillQueue.sync();
-      if(mounted && WidgetsBinding.instance.lifecycleState==AppLifecycleState.resumed){
-        unawaited(ShopAlerts.poll(ask:ask,pending:result?.startsWith('Pending')));
+      if(mounted && result!=null && WidgetsBinding.instance.lifecycleState==AppLifecycleState.resumed &&
+          (ask || _pending != result.startsWith('Pending') || result.contains('synced'))){
+        unawaited(ShopAlerts.poll(pending:result.startsWith('Pending')));
       }
       if (mounted && result != null) setState(() => _pending = result.startsWith("Pending"));
       if (mounted && result != null && result.contains('synced') && _tab == 0) {
@@ -132,10 +182,13 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _profile = p;
         _retry?.cancel();
+        _retry = null;
+        _stopAlerts();
         if (p != null && p['challenge'] == null) {
           _alertTap();
-          _sync(ask:true);
           _retry = Timer.periodic(const Duration(seconds: 30), (_) => _sync());
+          _startAlerts();
+          _sync(ask:true);
         }
         _loading = false;
       });

@@ -123,3 +123,14 @@ Map<String, dynamic> checkpoint(Map data) => {
     if (data.containsKey(k)) k: data[k],
   if (data.containsKey('summary')) 'summaryDay': data['day'],
 };
+
+/// Add missed deltas, but always use today's snapshot for state reminders.
+/// Only the category's own aggregate fields may enter retry storage.
+Map<String,dynamic> retryAlert(String id, Map data, Map? previous) {
+  num sum(String key) => ((data[key] ?? 0) as num) + ((previous?[key] ?? 0) as num);
+  return {
+    id: const {'orders','payment','sale','stock','login'}.contains(id) ? sum(id) : data[id],
+    if (id=='orders') 'orderTotal':sum('orderTotal'),
+    if (id=='backup') 'late':data['late'],
+  };
+}

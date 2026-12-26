@@ -1,7 +1,49 @@
+import 'dart:async';
+import 'dart:io';
+import 'package:disha_app/data/alert_delivery.dart';
 import 'package:disha_app/data/alert_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('Burst during delivery rechecks once with the latest pending state', () async {
+    final blocked=Completer<void>();
+    final calls=<(bool,bool?)>[];
+    final runner=AlertRunner((ask,pending)async{
+      calls.add((ask,pending));
+      await blocked.future;
+    });
+    final done=runner.request();
+    runner.request(ask:true,pending:true);
+    runner.request(pending:false);
+    runner.request();
+    blocked.complete();
+    await done;
+    expect(calls,[(false,null),(true,false)]);
+  });
+
+  test('Two notification engines cannot consume the same checkpoint',()async{
+    final dir=await Directory.systemTemp.createTemp('alerts_test');
+    addTearDown(()=>dir.delete(recursive:true));
+    final lock=File('${dir.path}/shared.lock');
+    var checkpoint=0,shown=0;
+    Future<void> read() => withAlertLock(lock,()async{
+      final start=checkpoint;
+      await Future<void>.delayed(const Duration(milliseconds:20));
+      if(start==0)shown++;
+      checkpoint=1;
+    });
+    await Future.wait([read(),read()]);
+    expect(shown,1);
+    await expectLater(withAlertLock(lock,()async{throw StateError('offline');}),throwsStateError);
+    expect(await lock.exists(),isFalse);
+  });
+
+  test('Retry aggregates only the failed channel and replaces stale reminders',(){
+    expect(retryAlert('orders',{'orders':1,'orderTotal':10,'sale':65},
+      {'orders':2,'orderTotal':50}),{'orders':3,'orderTotal':60});
+    expect(retryAlert('sale',{'sale':0},{'sale':50}),{'sale':50});
+    expect(retryAlert('due',{'due':2},{'due':5}),{'due':2});
+  });
   test('All eleven categories respect staff permissions and MFA', () {
     expect(labels.length, 11);
     expect(
