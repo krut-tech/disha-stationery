@@ -1,3 +1,4 @@
+import '../../core/counter_preferences.dart';
 import '../billing/upi.dart';
 import '../../core/outline_icon.dart';
 import '../../core/language.dart';
@@ -73,13 +74,14 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
   }
 
   Future<void> _print(BillFull b, ShopInfo s, String pt) async {
-    final paper = await showModalBottomSheet<BillPaper>(
+    final selected=counterPrefs[Opt.printSize];
+    final paper = selected=='A4'?BillPaper.a4:selected=='Thermal 80 mm'?BillPaper.thermal:await showModalBottomSheet<BillPaper>(
       context: context,
       builder: (ctx) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Padding(padding: EdgeInsets.all(16), child: Text(tr('Choose paper size'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800))),
           ListTile(leading: const Icon(Icons.description_outlined), title: Text(tr('A4 (full page)')), onTap: () => Navigator.of(ctx).pop(BillPaper.a4)),
-          ListTile(leading: const OutlineIcon(Icons.receipt_long), title: const Text('Thermal 80 mm (receipt)'), onTap: () => Navigator.of(ctx).pop(BillPaper.thermal)),
+          ListTile(leading: const OutlineIcon(Icons.receipt_long), title: Text(tr('Thermal 80 mm')), onTap: () => Navigator.of(ctx).pop(BillPaper.thermal)),
           const SizedBox(height: 8),
         ]),
       ),
@@ -97,7 +99,7 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
     await _run(() async {
       (b,s)=await _fresh();
       final live=await BillRepo.paymentUrl(b.bill,s);
-      final bytes = await buildBillPdf(b,s,BillPaper.a4,pt,liveUrl:live);
+      final bytes = await buildBillPdf(b,s,counterPrefs[Opt.pdfSize]=='A4'?BillPaper.a4:BillPaper.thermal,pt,liveUrl:live);
       await Printing.sharePdf(bytes: bytes, filename: '${b.bill.billNo}.pdf');
     });
   }

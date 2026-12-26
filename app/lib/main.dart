@@ -1,3 +1,5 @@
+import 'core/dashboard_settings.dart';
+import 'core/counter_preferences.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/language.dart';
 import 'data/background.dart';
@@ -25,7 +27,7 @@ Future<void> main() async {
   if (SupabaseConfig.isSet) {
     await Supabase.initialize(url: SupabaseConfig.url, anonKey: SupabaseConfig.anonKey);
   }
-  await Future.wait([reveal,prefs.timeout(const Duration(milliseconds:300),onTimeout:(){})]);
+  await Future.wait([reveal,loadDashboard().timeout(const Duration(milliseconds:300)).catchError((Object _){}),counterPrefs.load().timeout(const Duration(milliseconds:300)).catchError((Object _){}),prefs.timeout(const Duration(milliseconds:300),onTimeout:(){})]);
   runApp(const DishaApp());
   if(SupabaseConfig.isSet)scheduleSync();
 

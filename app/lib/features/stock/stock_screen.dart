@@ -1,3 +1,4 @@
+import '../../core/counter_preferences.dart';
 import 'receipt_scan.dart';
 import '../../core/outline_icon.dart';
 import '../../core/language.dart';
@@ -26,11 +27,18 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
   bool _loading = true;
   String? _err;
   String _q = '';
-  String _filter = 'all';
+  String _initialFilter=counterPrefs.stockFilter;
+  String _filter=counterPrefs.stockFilter;
+  @override
+  void dispose(){
+    counterPrefs.removeListener(_preferencesChanged);
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
+    counterPrefs.addListener(_preferencesChanged);
     final cached = Repo.cachedCatalog;
     if (cached != null) {
       _all = cached.$1;
@@ -90,7 +98,21 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
     if (saved == true) _load();
   }
 
-  bool grid=false;
+  bool grid=counterPrefs[Opt.stockView]=='Grid';
+  String _view=counterPrefs[Opt.stockView];
+  void _preferencesChanged(){
+    setState((){
+      if(_view!=counterPrefs[Opt.stockView]){
+        _view=counterPrefs[Opt.stockView];
+        grid=_view=='Grid';
+      }
+      if(_initialFilter!=counterPrefs.stockFilter){
+        _initialFilter=counterPrefs.stockFilter;
+        _filter=_initialFilter;
+      }
+    });
+  }
+
   Future<void> _adjust(Product p) async {
     String? pack; final qty = TextEditingController();
     var mode = 'add';

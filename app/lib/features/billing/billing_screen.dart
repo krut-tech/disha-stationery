@@ -1,3 +1,4 @@
+import '../../core/counter_preferences.dart';
 import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import '../../core/packs.dart';
@@ -62,6 +63,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
   @override
   void initState() {
     super.initState();
+    counterPrefs.addListener(_preferencesChanged);
     final cache = Repo.cachedCatalog;
     if (cache != null) {
       _prods = cache.$1.where((p) => p.active).toList();
@@ -90,6 +92,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     _d.dispose();
     _search.dispose();
     _focus.dispose();
+    counterPrefs.removeListener(_preferencesChanged);
     super.dispose();
   }
 
@@ -140,7 +143,10 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
         return;
       }
       final error=_d.add(hit);
-      if(error==null){SystemSound.play(SystemSoundType.click);HapticFeedback.selectionClick();}
+      if(error==null){
+        if(counterPrefs.enabled(Opt.scanSound))SystemSound.play(SystemSoundType.click);
+        if(counterPrefs.enabled(Opt.vibration))HapticFeedback.selectionClick();
+      }
       _msg(error);
       _search.clear();
       setState(() => _q = '');
@@ -447,7 +453,17 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     );
   }
 
-  bool list=false;
+  bool list=counterPrefs[Opt.billingView]=='List';
+  String _view=counterPrefs[Opt.billingView];
+  void _preferencesChanged(){
+    setState((){
+      if(_view!=counterPrefs[Opt.billingView]){
+        _view=counterPrefs[Opt.billingView];
+        list=_view=='List';
+      }
+    });
+  }
+
   Widget _grid() {
     if (_loading && _prods.isEmpty) return const Center(child: CircularProgressIndicator());
     if (_err != null && _prods.isEmpty) return Padding(padding: const EdgeInsets.all(12), child: Text(_err!, style: const TextStyle(color: kRed)));
@@ -572,7 +588,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
           Expanded(child: _grid()),
         ]),
       ),
-      if(!wide&&_d.quickEligible)
+      if(!wide&&counterPrefs.enabled(Opt.quickSale)&&_d.quickEligible)
         Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:SizedBox(width:double.infinity,height:48,
           child:FilledButton.tonalIcon(onPressed:_quickPay,icon:const Icon(Icons.bolt_outlined),
             label:Text('${tr("Quick checkout")} · ${money(_d.total)}')))),

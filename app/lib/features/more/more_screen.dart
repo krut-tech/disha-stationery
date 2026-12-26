@@ -130,7 +130,7 @@ class MoreScreen extends StatelessWidget {
         if(owner) _tile(context, Icons.timeline_outlined, 'Activity', () => _push(context,const ShopOperations(activity:true))),
         if(owner) _tile(context, Icons.storefront_outlined, 'Shop info', () => _push(context, const ShopProfileScreen())),
         if(owner) _tile(context, Icons.group_outlined, 'Users', () => _push(context, const UsersScreen())),
-        _tile(context, Icons.settings_outlined, 'Settings', () => _push(context, SettingsScreen(onPinChanged: onPinChanged))),
+        _tile(context, Icons.settings_outlined, 'Settings', () => _push(context, SettingsScreen(owner:owner,can:can,onPinChanged: onPinChanged))),
         _tile(context, Icons.cloud_sync_outlined, 'Sync', () => _push(context,const SyncScreen())),
         _tile(context, Icons.shield_outlined, 'Security', () => _push(context,const ShopSecurity())),
       ]),

@@ -1,3 +1,4 @@
+import '../../core/counter_preferences.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -25,7 +26,7 @@ class _PickupFormState extends State<PickupForm>{
   final name=TextEditingController(),phone=TextEditingController(),note=TextEditingController();
   final cart=<Product,int>{};
   bool bulk=false,busy=false,loading=false,offline=false;
-  DateTime day=DateTime.now();
+  DateTime day=counterPrefs.pickupDay(DateTime.now());
   List<Product> products=Repo.cachedCatalog?.$1??[];
   String search='',error='';
   double get total=>r2(cart.entries.fold<double>(0,(sum,e)=>sum+e.value*pickupRate(e.key,bulk)));

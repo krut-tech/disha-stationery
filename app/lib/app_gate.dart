@@ -1,3 +1,4 @@
+import 'core/counter_preferences.dart';
 import 'data/alerts.dart';
 import 'dart:async';
 
@@ -27,7 +28,7 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
   void _arm(){
     _idle?.cancel();
     if(_pinOn && !_locked && _auth.currentSession!=null){
-      _idle=Timer(const Duration(minutes:5),_lock);
+      _idle=Timer(counterPrefs.idle,_lock);
     }
   }
   void _pointer(PointerEvent e){if(e is PointerDownEvent || e is PointerSignalEvent)_arm();}
@@ -45,11 +46,12 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
   bool _offerPin = false;
   bool _hadSession = false;
   DateTime? _pausedAt;
-  static const _relockAfter = Duration(seconds: 60);
+  Duration get _relockAfter => counterPrefs.background;
 
   @override
   void initState() {
     super.initState();
+    counterPrefs.addListener(_arm);
     WidgetsBinding.instance.addObserver(this);
     GestureBinding.instance.pointerRouter.addGlobalRoute(_pointer);
     HardwareKeyboard.instance.addHandler(_key);
@@ -63,6 +65,7 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_pointer);
     HardwareKeyboard.instance.removeHandler(_key);
     _sub?.cancel();
+    counterPrefs.removeListener(_arm);
     super.dispose();
   }
 
@@ -101,7 +104,8 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
       _pausedAt = DateTime.now();
     } else if (state == AppLifecycleState.resumed) {
       final p = _pausedAt;
-      if (_pinOn && _auth.currentSession != null && p != null && DateTime.now().difference(p) > _relockAfter) {
+      _pausedAt = null;
+      if (_pinOn && _auth.currentSession != null && p != null && DateTime.now().difference(p) >= _relockAfter) {
         _lock();
       }
     }

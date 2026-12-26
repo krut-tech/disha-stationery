@@ -158,7 +158,7 @@ class _HomeScreenState extends State<HomeScreen> {
       });
 
   void _openSettings() {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => SettingsScreen(onPinChanged: widget.onPinChanged)));
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => SettingsScreen(owner:_profile?['role']=='owner',can:_can,onPinChanged: widget.onPinChanged)));
   }
 
   Widget _pages() {

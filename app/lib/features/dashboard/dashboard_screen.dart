@@ -1,3 +1,4 @@
+import '../../core/dashboard_settings.dart';
 import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -80,25 +81,17 @@ class _OverviewState extends State<Overview>{
   ValueChanged<int> get go=>widget.go;
   VoidCallback get credit=>widget.credit;
   VoidCallback get reload=>widget.reload;
-  static const groups=['Sales','Tasks','Insights','Last 7 days','Shortcuts'];
-  static const store=FlutterSecureStorage();
-  Set<String> hidden={};
+  Set<String> get hidden=>hiddenSections.value;
+  void _updateSections()=>setState((){});
   @override
   void initState(){
     super.initState();
-    store.read(key:'dashboard.hidden').then((v){
-      if(mounted&&v!=null)setState(()=>hidden=v.split('|').toSet());
-    }).catchError((Object _){});
+    hiddenSections.addListener(_updateSections);
   }
-  Future<void> customize()async{
-    await showModalBottomSheet<void>(context:context,builder:(ctx)=>StatefulBuilder(builder:(_,update)=>
-      SafeArea(child:ListView(shrinkWrap:true,children:[
-        for(final g in groups)CheckboxListTile(title:Text(tr(g)),value:!hidden.contains(g),onChanged:(yes){
-          setState((){if(yes==true){hidden.remove(g);}else{hidden.add(g);}});
-          update((){});
-        }),
-      ]))));
-    await store.write(key:'dashboard.hidden',value:hidden.join('|'));
+  @override
+  void dispose(){
+    hiddenSections.removeListener(_updateSections);
+    super.dispose();
   }
 
   Widget _sales(BuildContext context) => Container(
@@ -201,7 +194,7 @@ class _OverviewState extends State<Overview>{
       Row(children:[
         Expanded(child:Align(alignment:Alignment.centerLeft,child:FittedBox(fit:BoxFit.scaleDown,
           child:Text(tr('Overview'),style:TextStyle(fontSize:24,fontWeight:FontWeight.w800,letterSpacing:-.7))))),
-        IconButton(tooltip:'Widgets',onPressed:customize,icon:const Icon(Icons.dashboard_customize_outlined)),
+        IconButton(tooltip:tr('Dashboard widgets'),onPressed:()=>editDashboard(context),icon:const Icon(Icons.dashboard_customize_outlined)),
         IconButton(tooltip:'Refresh',onPressed:reload,icon:const Icon(Icons.refresh_rounded)),
         FilledButton.icon(onPressed:()=>go(1),icon:const Icon(Icons.add),label:Text(tr('New bill'))),
       ]),
