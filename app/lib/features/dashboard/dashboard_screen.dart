@@ -26,16 +26,6 @@ class _DashboardScreenState extends State<DashboardScreen> with ShopWatch<Dashbo
   late Future<DashData> _f = Repo.dashboard();
 
   bool refreshing = false;
-  int? notified;
-  void _alert(DashData data){
-    if(notified==data.lowStock || !mounted)return;
-    notified=data.lowStock;
-    if(data.lowStock>0 && ModalRoute.isCurrentOf(context)==true){
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${data.lowStock} products need restocking'),
-        action:SnackBarAction(label:'Stock',onPressed:(){if(mounted)widget.onGoTab(2);})));
-    }
-  }
-
   Future<void> _reload() async {
     if (refreshing) return;
     refreshing = true;
@@ -61,7 +51,6 @@ class _DashboardScreenState extends State<DashboardScreen> with ShopWatch<Dashbo
           Container(height:h,margin:const EdgeInsets.only(top:16),decoration:BoxDecoration(
             color:context.line,borderRadius:BorderRadius.circular(20))),
       ]);
-      if(notified!=snap.data!.lowStock) WidgetsBinding.instance.addPostFrameCallback((_){_alert(snap.data!);});
       return Overview(data:snap.data!,go:widget.onGoTab,credit:_openUdhar,reload:_reload);
     }));
 }

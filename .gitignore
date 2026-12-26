@@ -16,3 +16,7 @@ app/android/.gradle/
 web/node_modules/
 web/dist/
 .DS_Store
+
+# Local Firebase configuration
+google-services.json
+*firebase-adminsdk*.json

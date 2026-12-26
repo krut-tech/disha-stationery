@@ -36,6 +36,10 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
   void _lock(){
     if(!mounted || !_pinOn || _locked || _auth.currentSession==null)return;
     FocusManager.instance.primaryFocus?.unfocus();
+    // Clear both the current and queued counter messages before showing PIN.
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    messenger?.clearSnackBars();
+    messenger?.removeCurrentSnackBar();
     Navigator.of(context).popUntil((route)=>route.isFirst);
     setState(()=>_locked=true);
     _idle?.cancel();
