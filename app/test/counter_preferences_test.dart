@@ -59,12 +59,23 @@ void main(){
       expect(find.text(tr('No matching settings')),findsOneWidget);
       await tester.enterText(find.byType(TextField),tr('Printer paper'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(tr('Printer paper')));
+      final paper=find.widgetWithText(ListTile,tr('Printer paper'));
+      await tester.tap(paper);
       await tester.pumpAndSettle();
       expect(find.text(tr('Thermal 80 mm')),findsOneWidget);
       await tester.tap(find.text(tr('Cancel')));
       await tester.pumpAndSettle();
       expect(counterPrefs[Opt.printSize],'Ask every time');
+      await tester.tap(paper);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ListTile,tr('Thermal 80 mm')));
+      await tester.pumpAndSettle();
+      expect(counterPrefs[Opt.printSize],'Thermal 80 mm');
+      final reopened=CounterPreferences();
+      await reopened.load();
+      expect(reopened[Opt.printSize],'Thermal 80 mm');
+      await counterPrefs.reset();
+      await tester.pumpAndSettle();
     });
   }
 }
