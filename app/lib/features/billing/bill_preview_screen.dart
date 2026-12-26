@@ -64,7 +64,8 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
   }
   Future<void> _whatsapp(BillFull b, ShopInfo s, String pt) async {
     (b,s)=await _fresh();
-    final text = '${billText(b, s)}${tr('Rate')}: ${pt == 'wholesale' ? tr('Wholesale') : tr('Retail')}\n';
+    final live=await BillRepo.paymentUrl(b.bill,s);
+    final text = '${billText(b,s,liveUrl:live)}${tr('Rate')}: ${pt == 'wholesale' ? tr('Wholesale') : tr('Retail')}\n';
     final num = _waNumber(b.custPhone);
     final uri = Uri.parse('https://wa.me/${num ?? ''}?text=${Uri.encodeComponent(text)}');
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -86,7 +87,8 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
     if (paper == null) return;
     await _run(() async {
       (b,s)=await _fresh();
-      final bytes = await buildBillPdf(b, s, paper, pt);
+      final live=await BillRepo.paymentUrl(b.bill,s);
+      final bytes = await buildBillPdf(b,s,paper,pt,liveUrl:live);
       await Printing.layoutPdf(onLayout: (_) async => bytes, name: b.bill.billNo);
     });
   }
@@ -94,7 +96,8 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
   Future<void> _sharePdf(BillFull b, ShopInfo s, String pt) async {
     await _run(() async {
       (b,s)=await _fresh();
-      final bytes = await buildBillPdf(b, s, BillPaper.a4, pt);
+      final live=await BillRepo.paymentUrl(b.bill,s);
+      final bytes = await buildBillPdf(b,s,BillPaper.a4,pt,liveUrl:live);
       await Printing.sharePdf(bytes: bytes, filename: '${b.bill.billNo}.pdf');
     });
   }
@@ -156,7 +159,7 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
         Padding(
           padding: EdgeInsets.only(top: 8),
           child: Text(
-            tr('WhatsApp sends a text bill. To send a PDF, tap Share PDF and choose WhatsApp.'),
+            tr(s.invoiceLink(b.bill)!=null?'Open the PDF code with the camera for the current UPI QR. Anyone with the link can see the balance for 7 days.':'WhatsApp sends a text bill. To send a PDF, tap Share PDF and choose WhatsApp.'),
             style: TextStyle(fontSize: 12, color: Color(0xFF6B7688)),
           ),
         ),

@@ -20,7 +20,7 @@ final _grey = PdfColor.fromInt(0xFF777788);
 
 /// Builds the bill PDF in the approved Disha design. A4 = full page, thermal = 80 mm roll.
 /// Uses a Google font for the rupee sign (needs internet once); falls back to "Rs." if it cannot load.
-Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String priceType) async {
+Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String priceType,{String? liveUrl}) async {
   final _blue=PdfColor.fromInt(s.accent);
   final mark = pw.MemoryImage(s.logo.isNotEmpty?base64Decode(s.logo):(await rootBundle.load('assets/disha.png')).buffer.asUint8List());
   pw.Font? fReg;
@@ -54,11 +54,16 @@ Future<Uint8List> buildBillPdf(BillFull b, ShopInfo s, BillPaper paper, String p
         style: pw.TextStyle(fontSize: size, fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal, color: color ?? _ink, letterSpacing: ls),
       );
 
-  final link=s.invoiceLink(b.bill);
+  final upi=s.invoiceLink(b.bill);
+  final link=upi==null?null:liveUrl??upi;
   pw.Widget payCode()=>pw.Center(child:pw.Column(mainAxisSize:pw.MainAxisSize.min,children:[
     pw.Padding(padding:const pw.EdgeInsets.all(11),child:pw.BarcodeWidget(
       barcode:pw.Barcode.qrCode(),data:link!,width:96,height:96,drawText:false)),
-    t('Pay by UPI  $rs ${fmt2(due)}',bold:true),t(s.upiId,size:8),
+    if(liveUrl==null)...[t('Pay by UPI  $rs ${fmt2(due)}',bold:true),t(s.upiId,size:8)]
+    else ...[
+      pw.UrlLink(destination:liveUrl,child:t('Tap for current UPI QR',bold:true,color:_blue,size:9)),
+      t('Or scan with camera - valid 7 days',size:7),
+    ],
   ]));
   if (paper == BillPaper.thermal) {
     pw.Widget kv(String k, String v, {bool bold = false, double size = 8.5}) => pw.Padding(

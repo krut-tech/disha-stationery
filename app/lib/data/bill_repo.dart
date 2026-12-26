@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/supabase_config.dart';
 import 'bill_models.dart';
 import 'bill_queue.dart';
 
@@ -8,6 +9,14 @@ SupabaseClient get _db => Supabase.instance.client;
 /// Billing + udhar calls. Bills and payments are written only through server functions.
 class BillRepo {
   BillRepo._();
+
+  static Future<String?> paymentUrl(BillRow b,ShopInfo s)async{
+    if(s.invoiceLink(b)==null)return null;
+    final token=await _db.rpc('issue_bill_link',params:{'p_bill':b.id,'p_due':b.due,'p_payee':s.upiId}) as String;
+    final root=Uri.parse(SupabaseConfig.url);
+    if(root.scheme!='https'||!RegExp(r'^[0-9a-f]{64}$').hasMatch(token))throw StateError('Check payment link');
+    return root.resolve('/functions/v1/bill-payment?t=$token').toString();
+  }
 
   static Future<List> topItems()async=>await _db.rpc('quick_items') as List;
 

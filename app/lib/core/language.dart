@@ -15,6 +15,8 @@ String tr(String key){
   return switch(language.value){'gu'=>entry.$3,'hi'=>entry.$2,_=>entry.$1};
 }
 const _labels=<String,(String,String,String)>{
+  'Open the PDF code with the camera for the current UPI QR. Anyone with the link can see the balance for 7 days.':('Open the PDF code with the camera for the current UPI QR. Anyone with the link can see the balance for 7 days.', 'आज का UPI QR देखने के लिए PDF का कोड कैमरे से खोलें। लिंक से 7 दिन तक बकाया राशि देख सकते हैं।', 'હાલનો UPI QR જોવા PDFનો કોડ કેમેરાથી ખોલો. લિંક ધરાવતી વ્યક્તિ 7 દિવસ સુધી બાકી રકમ જોઈ શકે છે.'),
+  'Current UPI balance · valid for 7 days':('Current UPI balance · valid for 7 days', 'अभी की बकाया राशि · 7 दिन तक मान्य', 'હાલની બાકી રકમ · 7 દિવસ માટે માન્ય'),
   'Offline · prices will be checked during sync':('Offline · prices will be checked during sync', 'ऑफ़लाइन · सिंक होने पर भाव जाँचे जाएँगे', 'ઑફલાઇન · સિંક વખતે ભાવ તપાસાશે'),
   'Connect once to load products':('Connect once to load products', 'उत्पाद लाने के लिए एक बार इंटरनेट जोड़ें', 'વસ્તુઓ મેળવવા એક વાર ઇન્ટરનેટ જોડો'),
   'UPI deposits refunded':('UPI deposits refunded', 'UPI अग्रिम वापसी', 'અગાઉની UPI રકમ પરત કરી'),

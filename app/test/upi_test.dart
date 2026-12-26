@@ -16,6 +16,16 @@ void main(){
     expect(ShopInfo.validUpi('abc@bank&am=1'),isFalse);
     expect(shop.paymentLink(double.nan,'test'),isNull);
   });
+  test('Shared bill uses the current balance link instead of a stale direct payment',()async{
+    const url='https://example.invalid/functions/v1/bill-payment?t=example';
+    final b=BillFull(bill:sale(false),items:[BillItemRow(name:'Paper',unit:'pcs',qty:1,rate:1000.25,gstRate:0)]);
+    final text=billText(b,shop,liveUrl:url);
+    expect(text,contains(url));expect(text,isNot(contains('upi://pay')));
+    for(final paper in BillPaper.values){
+      final bytes=await buildBillPdf(b,shop,paper,'retail',liveUrl:url);
+      expect(String.fromCharCodes(bytes),contains('/URI'));
+    }
+  });
   for(final gst in [true,false]){
     test('QR encodes current outstanding paise and safe name GST=$gst',(){
       final data=ShopInfo.fromMap(shop.toMap()).invoiceLink(sale(gst))!;

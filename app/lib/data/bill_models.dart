@@ -229,7 +229,7 @@ class LedgerRow {
       );
 }
 
-String billText(BillFull b, ShopInfo s) {
+String billText(BillFull b, ShopInfo s,{String? liveUrl}) {
   final w = StringBuffer();
   w.writeln(s.name);
   if (s.address.isNotEmpty) w.writeln(s.address);
@@ -258,7 +258,9 @@ String billText(BillFull b, ShopInfo s) {
   w.writeln('${tr('Received')}: ${money(b.bill.collected)}');
   w.writeln('${tr('Balance due')}: ${money(b.bill.due)}');
   final link=s.invoiceLink(b.bill);
-  if(link!=null)w.writeln('UPI · ${s.upiId} · ${money(b.bill.due)}\n$link');
+  if(link!=null&&liveUrl!=null){
+    w.writeln('${tr("Current UPI balance · valid for 7 days")}\n$liveUrl');
+  }else if(link!=null)w.writeln('UPI · ${s.upiId} · ${money(b.bill.due)}\n$link');
   w.writeln(tr('Thank you!'));
   return w.toString();
 }
