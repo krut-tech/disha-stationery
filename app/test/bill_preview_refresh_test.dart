@@ -31,7 +31,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump();
     expect(reads, 2);
-    expect(find.text('UPI · ₹65'), findsOneWidget);
+    expect(find.widgetWithText(AlertDialog, 'UPI · ₹65'), findsOneWidget);
     expect(find.textContaining('setState()'), findsNothing);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
