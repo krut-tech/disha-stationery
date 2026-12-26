@@ -26,7 +26,10 @@ void main() {
     await tester.pumpAndSettle();
     received = 35;
     await tester.tap(button);
-    await tester.pumpAndSettle();
+    // The busy indicator runs until the QR dialog closes.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
     expect(reads, 2);
     expect(find.text('UPI · ₹65'), findsOneWidget);
     expect(find.textContaining('setState()'), findsNothing);
