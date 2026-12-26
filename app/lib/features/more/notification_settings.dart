@@ -1,3 +1,4 @@
+import '../../data/push.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/language.dart';
@@ -52,6 +53,7 @@ class _Settings extends State<NotificationSettings> {
   Future<void> load() async {
     await ShopAlerts.setup();
     enabled = await ShopAlerts.android?.areNotificationsEnabled() == true;
+    if(enabled) await ShopPush.register(force:true);
     off = await ShopAlerts.muted(uid);
     profile = await Repo.myProfile();
     if (profile == null || profile!['challenge'] != null)
@@ -81,6 +83,13 @@ class _Settings extends State<NotificationSettings> {
             ),
           ),
         if (profile != null) ...[
+          if(enabled) ValueListenableBuilder<bool>(valueListenable:ShopPush.registered,
+            builder:(_,ok,child)=>ListTile(
+              contentPadding:EdgeInsets.zero,
+              leading:Icon(ok?Icons.cloud_done_outlined:Icons.cloud_off_outlined),
+              title:Text(ok?_t(('Device registered for push','पुश के लिए डिवाइस पंजीकृत है','પુશ માટે ઉપકરણ નોંધાયું છે')):
+                _t(('Push registration pending','पुश पंजीकरण बाकी है','પુશ નોંધણી બાકી છે'))),
+              trailing:IconButton(icon:const Icon(Icons.refresh),onPressed:working?null:()=>run(load)))),
           Text(
             _t((
               'Android controls sound, vibration and badges for each channel. Alerts are hidden on secure lock screens.',

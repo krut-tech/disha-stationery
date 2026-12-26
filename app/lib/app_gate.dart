@@ -1,3 +1,4 @@
+import 'data/push.dart';
 import 'core/counter_preferences.dart';
 import 'data/alerts.dart';
 import 'dart:async';
@@ -91,6 +92,7 @@ class _AppGateState extends State<AppGate> with WidgetsBindingObserver {
     }
     if (!has) {
       Navigator.of(context).popUntil((route)=>route.isFirst);
+      ShopPush.signedOut();
       unawaited(ShopAlerts.clear());
       Repo.clearCatalog();
       await PinStore.clearAll();

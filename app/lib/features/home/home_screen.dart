@@ -1,3 +1,4 @@
+import '../../data/push.dart';
 import 'dart:io' show Platform;
 import '../../data/alerts.dart';
 import '../../data/alert_rules.dart';
@@ -134,7 +135,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _sync({bool ask=false}) async {
     if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
       unawaited(_changes.check());
-      unawaited(ShopAlerts.poll(ask:ask));
+      unawaited(ShopAlerts.poll(ask:ask).then((_)=>ShopPush.register()));
     }
     try {
       final result = await BillQueue.sync();

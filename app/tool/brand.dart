@@ -1,3 +1,4 @@
+import 'firebase_android.dart';
 // Run after generating native folders with flutter create.
 import 'dart:io';
 import 'gujarati.dart';
@@ -49,6 +50,7 @@ void main() {
         mode: FileMode.append,
       );
     }
+    configureMessaging(file,res.parent);
     installGujarati(file,res.parent);
     break;
   }
@@ -58,7 +60,7 @@ void main() {
 </vector>''');
   final raw = Directory('${res.path}/raw')..createSync(recursive:true);
   File('${raw.path}/disha_keep.xml').writeAsStringSync(
-    '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_shop_alert" />');
+    '<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_shop_alert,@string/google_app_id,@string/google_api_key,@string/gcm_defaultSenderId,@string/project_id" />');
   final manifest=File('android/app/src/main/AndroidManifest.xml');
   if(manifest.existsSync()){
     var xml = manifest.readAsStringSync();
