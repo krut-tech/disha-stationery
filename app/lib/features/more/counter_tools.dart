@@ -28,7 +28,12 @@ class _Tools extends State<CounterTools>{
     history=await db.from('cash_counts').select().order('id',ascending:false).limit(30);
     return await db.rpc('drawer_summary');
   }
-  void reload()=>setState(()=>task=load());
+  void reload(){
+    final next = load();
+    setState(() {
+      task = next;
+    });
+  }
   @override
   void dispose(){for(final c in inputs){c.dispose();}super.dispose();}
   @override

@@ -16,7 +16,8 @@ import 'bill_pdf.dart';
 
 /// Saved bill shown in the approved Disha A4 design, with WhatsApp, print and PDF share.
 class BillPreviewScreen extends StatefulWidget {
-  const BillPreviewScreen({super.key, required this.billId});
+  const BillPreviewScreen({super.key, required this.billId, this.loadBill});
+  final Future<(BillFull, ShopInfo)> Function(String)? loadBill;
   final String billId;
   @override
   State<BillPreviewScreen> createState() => _BillPreviewScreenState();
@@ -29,11 +30,18 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
   late Future<(BillFull, ShopInfo, String)> _f = _load();
   bool _busy = false;
 
-  Future<(BillFull, ShopInfo, String)> _load() async {
-    final (bill,shop) = await (
+  Future<(BillFull, ShopInfo)> _read({bool preview = false}) {
+    final loader = widget.loadBill;
+    if (loader != null) return loader(widget.billId);
+    final shop = BillRepo.shop();
+    return (
       BillRepo.billFull(widget.billId),
-      BillRepo.shop().catchError((Object _) => ShopInfo()),
+      preview ? shop.catchError((Object _) => ShopInfo()) : shop,
     ).wait;
+  }
+
+  Future<(BillFull, ShopInfo, String)> _load() async {
+    final (bill,shop) = await _read(preview: true);
     return (bill,shop,bill.bill.priceType);
   }
 
@@ -59,8 +67,13 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
   }
 
   Future<(BillFull,ShopInfo)> _fresh()async{
-    final pair=await (BillRepo.billFull(widget.billId),BillRepo.shop()).wait;
-    if(mounted)setState(()=>_f=Future.value((pair.$1,pair.$2,pair.$1.bill.priceType)));
+    final pair = await _read();
+    if (mounted) {
+      final updated = Future.value((pair.$1, pair.$2, pair.$1.bill.priceType));
+      setState(() {
+        _f = updated;
+      });
+    }
     return pair;
   }
   Future<void> _whatsapp(BillFull b, ShopInfo s, String pt) async {
