@@ -126,7 +126,8 @@ class OpsRepo {
   }
 
   static Future<void> deleteExpense(String id) async {
-    await _db.from('expenses').delete().eq('id', id);
+    final gone = await _db.from('expenses').delete().eq('id', id).select('id');
+    if (gone.isEmpty) throw StateError('Only the owner can delete expenses');
   }
 
   static Future<Map<String, dynamic>> salesReport(DateTime from, DateTime to) async {

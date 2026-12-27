@@ -134,7 +134,10 @@ class _ExpensesScreenState extends State<ExpensesScreen> with ShopWatch<Expenses
                     onLongPress: () => _delete(e),
                     title: Text(tr(e.category), style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text('${fmtDate(e.spentOn)}${e.note != null ? ' · ${e.note}' : ''}'),
-                    trailing: Text(money(e.amount), style: const TextStyle(fontWeight: FontWeight.w800)),
+                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                      Text(money(e.amount), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      IconButton(tooltip: tr('Delete'), icon: const Icon(Icons.delete_outline), onPressed: () => _delete(e)),
+                    ]),
                   ),
                 );
               },

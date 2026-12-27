@@ -3,6 +3,7 @@ import 'package:excel/excel.dart' as xl;
 import 'package:file_saver/file_saver.dart';
 import 'package:flutter/foundation.dart' show compute;
 import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart' show PdfGoogleFonts;
 
 List<List<Object>> reportRows(Map data) {
   final b = data['bills'] as Map;
@@ -10,8 +11,9 @@ List<List<Object>> reportRows(Map data) {
   final profit = ((items['taxable_with_cost'] ?? 0) as num) - ((items['cost'] ?? 0) as num);
   return [
     ['Disha Stationery',data['period'],'INR'],
-    for (final key in ['count','sale','paid','gst_sale','non_gst_sale','cash','online','refunds'])
-      [key,b[key] ?? 0],
+    for (final e in const {'count':'Bills','sale':'Total sales','paid':'Received','gst_sale':'GST sales',
+        'non_gst_sale':'Non-GST sales','cash':'Cash','online':'UPI / online','refunds':'Refunds'}.entries)
+      [e.value,b[e.key] ?? 0],
     ['Expenses',data['expenses'] ?? 0],
     ['Gross profit (known costs)',profit],
     ['GST %','Taxable','CGST','SGST','Total tax'],
@@ -25,7 +27,7 @@ List<List<Object>> reportRows(Map data) {
   ];
 }
 
-Future<Uint8List> encodeReport(Map data) async {
+Future<Uint8List> encodeReport(Map data,[pw.ThemeData? theme]) async {
   final rows = reportRows(data);
   if (data['format']=='xlsx') {
     final book = xl.Excel.createExcel();
@@ -42,7 +44,7 @@ Future<Uint8List> encodeReport(Map data) async {
     }
     return Uint8List.fromList(book.encode()!);
   }
-  final doc = pw.Document();
+  final doc = pw.Document(theme: theme);
   doc.addPage(pw.MultiPage(maxPages: 200,build: (_) => [
     pw.TableHelper.fromTextArray(
       data: [
@@ -57,7 +59,9 @@ Future<Uint8List> encodeReport(Map data) async {
 }
 
 Future<bool> exportReport(Map data,String period,String format) async {
-  final bytes = await compute(encodeReport, {...data,'period':period,'format':format});
+  final input = {...data,'period':period,'format':format};
+  // The PDF needs fonts fetched here; the spreadsheet can be built in the background.
+  final bytes = format == 'pdf' ? await encodeReport(input, await pdfTheme()) : await compute(encodeReport, input);
   final saved = await FileSaver.instance.saveAs(
     name: 'Disha-${DateTime.now().millisecondsSinceEpoch}',
     fileExtension: format,
@@ -65,4 +69,17 @@ Future<bool> exportReport(Map data,String period,String format) async {
     bytes: bytes,
   );
   return saved != null && saved.isNotEmpty;
+}
+
+/// Fonts with rupee, Hindi and Gujarati characters. Null when they cannot be loaded.
+Future<pw.ThemeData?> pdfTheme() async {
+  try {
+    final fonts = await Future.wait([
+      PdfGoogleFonts.notoSansRegular(), PdfGoogleFonts.notoSansBold(),
+      PdfGoogleFonts.notoSansDevanagariRegular(), PdfGoogleFonts.notoSansGujaratiRegular(),
+    ]).timeout(const Duration(seconds: 8));
+    return pw.ThemeData.withFont(base: fonts[0], bold: fonts[1], fontFallback: [fonts[2], fonts[3]]);
+  } catch (_) {
+    return null;
+  }
 }

@@ -219,7 +219,7 @@ Future<void> barcodeLabel(BuildContext context,Product p)async{
     if(code.isEmpty){
       final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
         title:Text('Generate barcode for ${p.name}?'),
-        content:const Text('This will save a new code to the product and open a sheet of 12 labels.'),
+        content:const Text('This will save a new code to the product and print labels for it.'),
         actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
           FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Generate'))]));
       if(ok!=true||!context.mounted)return;
@@ -228,13 +228,18 @@ Future<void> barcodeLabel(BuildContext context,Product p)async{
           .or('barcode.is.null,barcode.eq.""').select('barcode').single();
       code=row['barcode'];ShopSync.changed();
     }
+    if(!context.mounted)return;
+    final copies=await showDialog<int>(context:context,builder:(ctx)=>SimpleDialog(
+      title:Text(tr('How many labels?')),children:[for(final n in const [1,6,12,24,48])
+        SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,n),child:Text('$n'))]));
+    if(copies==null)return;
     final doc=pw.Document();
-    doc.addPage(pw.Page(build:(_)=>pw.Wrap(spacing:12,runSpacing:12,children:[
-      for(var i=0;i<12;i++)pw.Column(mainAxisSize:pw.MainAxisSize.min,children:[
+    doc.addPage(pw.MultiPage(build:(_)=>[pw.Wrap(spacing:12,runSpacing:12,children:[
+      for(var i=0;i<copies;i++)pw.Column(mainAxisSize:pw.MainAxisSize.min,children:[
         pw.Text(p.name,maxLines:1),pw.BarcodeWidget(barcode:pw.Barcode.code128(),data:code,width:200,height:48),
         pw.Text('Rs. ${p.retailPrice.toStringAsFixed(2)}'),
       ]),
-    ])));
+    ])]));
     final bytes=await doc.save();
     if(context.mounted)await Printing.layoutPdf(onLayout:(_)async=>bytes);
   }catch(e){if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(errText(e))));}

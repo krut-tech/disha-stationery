@@ -163,6 +163,8 @@ class _CustomerFormDialogState extends State<_CustomerFormDialog> {
           TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: tr('Phone (optional)'))),
           TextField(controller: _address, maxLines: 2, maxLength: 250,
               decoration: InputDecoration(labelText: tr('Address (optional)'))),
+          Align(alignment: Alignment.centerLeft, child: Padding(padding: const EdgeInsets.only(top: 8),
+            child: Text(tr('Credit and pricing'), style: TextStyle(fontWeight: FontWeight.w800, color: context.accent)))),
           TextField(
             controller: _limit,
             keyboardType: TextInputType.number,

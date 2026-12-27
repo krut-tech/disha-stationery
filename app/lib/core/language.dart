@@ -15,6 +15,17 @@ String tr(String key){
   return switch(language.value){'gu'=>entry.$3,'hi'=>entry.$2,_=>entry.$1};
 }
 const _labels=<String,(String,String,String)>{
+  'How many labels?':('How many labels?','कितने लेबल?','કેટલાં લેબલ?'),
+  'Delete held bill?':('Delete held bill?','रोका हुआ बिल हटाएँ?','રોકેલું બિલ કાઢવું?'),
+  'Held bills':('Held bills','रोके हुए बिल','રોકેલાં બિલ'),
+  'entries waiting to sync':('entries waiting to sync','एंट्री सिंक होनी बाकी','એન્ટ્રી સિંક થવાની બાકી'),
+  'Saved suppliers':('Saved suppliers','सेव किए सप्लायर','સેવ કરેલા સપ્લાયર'),
+  'Basic details':('Basic details','मुख्य जानकारी','મુખ્ય વિગત'),
+  'Price and GST':('Price and GST','भाव और GST','ભાવ અને GST'),
+  'Stock and packing':('Stock and packing','स्टॉक और पैकिंग','સ્ટોક અને પેકિંગ'),
+  'Website':('Website','वेबसाइट','વેબસાઇટ'),
+  'Credit and pricing':('Credit and pricing','उधार और भाव','ઉધાર અને ભાવ'),
+  'Find in this list: order, name, phone':('Find in this list: order, name, phone','इस सूची में खोजें: ऑर्डर, नाम, फ़ोन','આ યાદીમાં શોધો: ઓર્ડર, નામ, ફોન'),
   'Exact':('Exact','पूरे','પૂરા'),
   'Bill number, name or phone':('Bill number, name or phone','बिल नंबर, नाम या फ़ोन','બિલ નંબર, નામ કે ફોન'),
   'days':('days','दिन','દિવસ'),

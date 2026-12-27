@@ -311,10 +311,22 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
               final p=_prods.where((p)=>p.id==items.first[0]).firstOrNull;
               return ListTile(title:Text(data['customerName']??(data['name']==''?tr('Walk-in'):data['name'])),
                 subtitle:Text('${p?.name??"—"} · ${items.length} · ${data["time"]??""}'),
-                trailing:Text(money(data['sum']??0)),onTap:()=>Navigator.pop(ctx,entry.key));
+                trailing:Row(mainAxisSize:MainAxisSize.min,children:[
+                  Text(money(data['sum']??0)),
+                  IconButton(tooltip:tr('Delete'),icon:const Icon(Icons.delete_outline),
+                    onPressed:()=>Navigator.pop(ctx,'delete:${entry.key}')),
+                ]),onTap:()=>Navigator.pop(ctx,entry.key));
             }),
           ])));
         if(chosen==null||!mounted)return;
+        if(chosen.startsWith('delete:')){
+          final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+            title:Text(tr('Delete held bill?')),actions:[
+              TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Cancel'))),
+              FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(tr('Delete')))]));
+          if(yes==true)await BillQueue.storage.delete(key:chosen.substring(7));
+          return;
+        }
         key=chosen;
       }
       final saved=await BillQueue.storage.read(key:key);
@@ -333,6 +345,12 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
         if(mounted)_msg(tr('Draft restored. Check stock and rates before saving.'));
       }
     }catch(e){if(mounted)_msg(errText(e));}finally{if(automatic)recovered=true;if(mounted)setState(()=>holding=false);}
+  }
+
+  /// With items in the cart, they are held first so nothing is lost.
+  Future<void> _showHeld() async {
+    if(_d.cart.isNotEmpty)await _hold();
+    if(mounted&&_d.cart.isEmpty)await _hold();
   }
 
   Future<void> _confirmClear() async {
@@ -585,6 +603,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
           ),
           IconButton(tooltip:n==0?tr('Resume held bill'):tr('Hold bill'),onPressed:holding?null:_hold,
             icon:Icon(n==0?Icons.play_circle_outline:Icons.pause_circle_outline)),
+          if(n>0)IconButton(tooltip:tr('Held bills'),onPressed:holding?null:_showHeld,icon:const Icon(Icons.playlist_play)),
           IconButton(tooltip: tr('Remove all items'), onPressed: n == 0 ? null : _confirmClear, icon: const Icon(Icons.delete_sweep_outlined)),
         ]),
       ),

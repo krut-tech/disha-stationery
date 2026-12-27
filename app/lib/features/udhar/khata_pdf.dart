@@ -65,9 +65,10 @@ Future<Uint8List> khataPdf(KhataReport report, ShopInfo shop, {bool loadFonts = 
   pw.ThemeData? theme;
   if (loadFonts) {
     try {
-      final fonts = await Future.wait([PdfGoogleFonts.notoSansRegular(), PdfGoogleFonts.notoSansBold()])
-          .timeout(const Duration(seconds: 6));
-      theme = pw.ThemeData.withFont(base: fonts.first, bold: fonts.last);
+      final fonts = await Future.wait([PdfGoogleFonts.notoSansRegular(), PdfGoogleFonts.notoSansBold(),
+        PdfGoogleFonts.notoSansDevanagariRegular(), PdfGoogleFonts.notoSansGujaratiRegular()])
+          .timeout(const Duration(seconds: 8));
+      theme = pw.ThemeData.withFont(base: fonts[0], bold: fonts[1], fontFallback: [fonts[2], fonts[3]]);
     } catch (_) {
       // Printable currency fallback when fonts are unavailable offline.
     }

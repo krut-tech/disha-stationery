@@ -1,3 +1,5 @@
+import '../../data/bill_queue.dart';
+import '../more/sync_screen.dart';
 import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import '../../data/shop_sync.dart';
@@ -45,6 +47,22 @@ class _BillsScreenState extends State<BillsScreen> with ShopWatch<BillsScreen> {
                 decoration: InputDecoration(prefixIcon: OutlineIcon(Icons.search), hintText: tr('Bill number, name or phone'), border: OutlineInputBorder(), isDense: true),
                 onSubmitted: _search,
               ),
+            ),
+            FutureBuilder<Map<String,Map<String,dynamic>>>(
+              future: BillQueue.pending(),
+              builder: (context, snap) {
+                final waiting = snap.data?.length ?? 0;
+                if (waiting == 0) return const SizedBox.shrink();
+                return ListTile(
+                  leading: const Icon(Icons.cloud_upload_outlined),
+                  title: Text('$waiting ${tr('entries waiting to sync')}'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    await Navigator.push(context, MaterialPageRoute(builder: (_) => const SyncScreen()));
+                    if (mounted) _search(_query, _offset);
+                  },
+                );
+              },
             ),
             Expanded(
               child: FutureBuilder<List<BillRow>>(

@@ -264,6 +264,30 @@ class _ReviewState extends State<ReceiptReview>{
 
   final categoryRevision=<ReceiptLine,String>{};
 
+  @override
+  void initState(){
+    super.initState();
+    loadSuppliers();
+  }
+
+  List<String> suppliers=[];
+  int supplierPick=0;
+
+  Future<void> loadSuppliers()async{
+    try{
+      final rows=await Supabase.instance.client.from('suppliers').select('name').eq('active',true).order('name',ascending:true);
+      if(mounted)setState(()=>suppliers=[for(final r in rows)r['name'] as String]);
+    }catch(_){ /* The name can still be typed. */ }
+  }
+
+  Widget supplierField()=>Row(children:[
+    Expanded(child:field('Supplier',receipt.supplier,(v)=>receipt.supplier=v,tag:supplierPick)),
+    if(suppliers.isNotEmpty)PopupMenuButton<String>(
+      tooltip:tr('Saved suppliers'),icon:const Icon(Icons.arrow_drop_down_circle_outlined),
+      onSelected:(v)=>setState((){receipt.supplier=v;supplierPick++;}),
+      itemBuilder:(_)=>[for(final v in suppliers)PopupMenuItem(value:v,child:Text(v))]),
+  ]);
+
   Widget taxPicker(ReceiptLine item){
     final now=double.tryParse(item.tax);
     final rates={...gstRates,if(now!=null)now}.toList()..sort();
@@ -349,7 +373,7 @@ class _ReviewState extends State<ReceiptReview>{
         if(items.isEmpty)Padding(padding:const EdgeInsets.only(bottom:14),
           child:Text(tr('No clear product rows. Go back and rotate the photo, or add items manually.'),
             style:TextStyle(color:Theme.of(context).colorScheme.error))),
-        field('Supplier',receipt.supplier,(v)=>receipt.supplier=v),
+        supplierField(),
         Row(children:[
           Expanded(child:field('Invoice number',receipt.invoice,(v)=>receipt.invoice=v)),
           const SizedBox(width:10),

@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../core/language.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
@@ -64,6 +66,46 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   // A rate saved elsewhere must still be selectable here.
   late final _gstRates = {...gstRates, widget.product?.gstRate ?? 0}.toList()..sort();
   bool _dirty = false;
+  List<String> _brands = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBrands();
+  }
+
+  Future<void> _loadBrands() async {
+    try {
+      final products = (await Repo.catalog()).$1;
+      final names = {for (final p in products) if ((p.brand ?? '').trim().isNotEmpty) p.brand!.trim()}.toList()..sort();
+      if (mounted) setState(() => _brands = names);
+    } catch (_) { /* Brand can still be typed. */ }
+  }
+
+  Future<void> _scanBarcode() async {
+    var done = false;
+    final code = await Navigator.push<String>(context, MaterialPageRoute(builder: (ctx) => Scaffold(
+      appBar: AppBar(title: Text(tr('Scan barcode'))),
+      body: MobileScanner(onDetect: (capture) {
+        final value = capture.barcodes.firstOrNull?.rawValue;
+        if (value != null && !done && ctx.mounted) {
+          done = true;
+          Navigator.pop(ctx, value);
+        }
+      }),
+    )));
+    if (code != null && mounted) {
+      setState(() {
+        _barcode.text = code;
+        _dirty = true;
+      });
+    }
+  }
+
+  Widget _section(String title) => Padding(
+        padding: const EdgeInsets.only(top: 6, bottom: 12),
+        child: Text(tr(title), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: context.accent)),
+      );
 
   @override
   void dispose() {
@@ -130,13 +172,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     }
   }
 
-  Widget _field(String label, TextEditingController c, {TextInputType? kb, String? Function(String?)? v, String? hint}) => Padding(
+  Widget _field(String label, TextEditingController c, {TextInputType? kb, String? Function(String?)? v, String? hint, Widget? suffix}) => Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: TextFormField(
           controller: c,
           keyboardType: kb,
           validator: v,
-          decoration: InputDecoration(labelText: tr(label), hintText: hint, border: const OutlineInputBorder(), filled: true, fillColor: context.panel),
+          decoration: InputDecoration(labelText: tr(label), hintText: hint, suffixIcon: suffix, border: const OutlineInputBorder(), filled: true, fillColor: context.panel),
         ),
       );
 
@@ -171,6 +213,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: ListView(padding: const EdgeInsets.all(16), children: [
+              _section('Basic details'),
               _field('Product ka naam *', _name, v: (v) => (v == null || v.trim().isEmpty) ? tr('Name is required') : null),
               _field('Product image URL (optional)',_image,v:(v) {
                 if (v==null || v.trim().isEmpty) return null;
@@ -190,10 +233,19 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 }),
               ),
               Row(children: [
-                Expanded(child: _field('Brand', _brand)),
+                Expanded(child: _field('Brand', _brand, suffix: _brands.isEmpty ? null : PopupMenuButton<String>(
+                  icon: const Icon(Icons.arrow_drop_down),
+                  onSelected: (v) => setState(() {
+                    _brand.text = v;
+                    _dirty = true;
+                  }),
+                  itemBuilder: (_) => [for (final v in _brands) PopupMenuItem(value: v, child: Text(v))],
+                ))),
                 const SizedBox(width: 12),
-                Expanded(child: _field('Barcode', _barcode)),
+                Expanded(child: _field('Barcode', _barcode, suffix: !Platform.isAndroid ? null : IconButton(
+                  tooltip: tr('Scan barcode'), icon: const Icon(Icons.qr_code_scanner), onPressed: _scanBarcode))),
               ]),
+              _section('Price and GST'),
               Row(children: [
                 Expanded(child: _field('HSN code', _hsn, kb: TextInputType.number)),
                 const SizedBox(width: 12),
@@ -229,6 +281,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 const SizedBox(width: 12),
                 Expanded(child: _field('Wholesale rate', _wholesale, kb: _decimal, v: _optNum)),
               ]),
+              _section('Stock and packing'),
               Row(children: [
                 if (isNew)
                   Expanded(
@@ -272,6 +325,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   padding: EdgeInsets.only(bottom: 10),
                   child: Text(tr('Tap the quantity in the stock list to record an adjustment.'), style: TextStyle(color: Color(0xFF6B7688), fontSize: 12)),
                 ),
+              _section('Website'),
               SwitchListTile(value: _web, onChanged: (v) => setState(() {
                 _web = v;
                 _dirty = true;

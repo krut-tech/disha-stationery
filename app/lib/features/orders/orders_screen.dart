@@ -54,6 +54,10 @@ class _OrdersScreenState extends State<OrdersScreen> with ShopWatch<OrdersScreen
   List<OrderRow> _rows = [];
   bool _loading = true;
   String? _err;
+  String _find = '';
+
+  List<OrderRow> get _shown => _find.isEmpty ? _rows : _rows.where((o) =>
+      '${o.id} ${o.custName ?? ''} ${o.custPhone ?? ''}'.toLowerCase().contains(_find)).toList();
 
   @override
   void initState() {
@@ -127,6 +131,10 @@ class _OrdersScreenState extends State<OrdersScreen> with ShopWatch<OrdersScreen
     return Column(children: [
       Padding(padding:const EdgeInsets.fromLTRB(12,8,12,0),child:SizedBox(width:double.infinity,height:48,
         child:FilledButton.icon(onPressed:_newPickup,icon:const Icon(Icons.add),label:Text(tr('Counter order'))))),
+      Padding(padding:const EdgeInsets.fromLTRB(12,8,12,0),child:TextField(
+        decoration:InputDecoration(isDense:true,prefixIcon:const Icon(Icons.search),border:const OutlineInputBorder(),
+          hintText:tr('Find in this list: order, name, phone')),
+        onChanged:(v)=>setState(()=>_find=v.trim().toLowerCase()))),
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 4, 4),
         child: Row(children: [
@@ -165,16 +173,16 @@ class _OrdersScreenState extends State<OrdersScreen> with ShopWatch<OrdersScreen
             onRefresh: _load,
             child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
-              itemCount: (_rows.length > 50 ? 50 : _rows.length) + 1,
+              itemCount: (_shown.length > 50 ? 50 : _shown.length) + 1,
               itemBuilder: (_, i) {
-                if (i == 50 || i == _rows.length) {
+                if (i == 50 || i == _shown.length) {
                   return Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                     TextButton(onPressed: _offset == 0 ? null : () => _load(_offset - 50), child: Text(tr('Previous'))),
                     Text('Page ${_offset ~/ 50 + 1}'),
                     TextButton(onPressed: _rows.length <= 50 ? null : () => _load(_offset + 50), child: Text(tr('Next'))),
                   ]);
                 }
-                final o = _rows[i];
+                final o = _shown[i];
                 return Card(
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
