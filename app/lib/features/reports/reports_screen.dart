@@ -19,7 +19,8 @@ class _ReportsScreenState extends State<ReportsScreen> with ShopWatch<ReportsScr
   @override
   void refreshShop() { if (!_loading) _load(); }
 
-  List<String> get _periods => ['Today','Yesterday','7 days','This month','Last month'].map(tr).toList();
+  List<String> get _periods => ['Today','Yesterday','7 days','This month','Last month','Financial year','Custom'].map(tr).toList();
+  DateTimeRange? _custom;
   int _p = 0;
   Map<String, dynamic>? _r;
   bool _loading = true;
@@ -46,6 +47,13 @@ class _ReportsScreenState extends State<ReportsScreen> with ShopWatch<ReportsScr
         return (today.subtract(const Duration(days: 6)), today.add(const Duration(days: 1)));
       case 3:
         return (_istMidnight(w.year, w.month, 1), _istMidnight(w.year, w.month + 1, 1));
+      case 5: // April to March
+        final year = w.month >= 4 ? w.year : w.year - 1;
+        return (_istMidnight(year, 4, 1), _istMidnight(year + 1, 4, 1));
+      case 6:
+        final c = _custom!;
+        return (_istMidnight(c.start.year, c.start.month, c.start.day),
+            _istMidnight(c.end.year, c.end.month, c.end.day + 1));
       default:
         return (_istMidnight(w.year, w.month - 1, 1), _istMidnight(w.year, w.month, 1));
     }
@@ -210,7 +218,13 @@ class _ReportsScreenState extends State<ReportsScreen> with ShopWatch<ReportsScr
             for (var i = 0; i < _periods.length; i++)
               Padding(
                 padding: const EdgeInsets.only(right: 6),
-                child: ChoiceChip(label: Text(_periods[i]), selected: _p == i, onSelected: (_) {
+                child: ChoiceChip(label: Text(_periods[i]), selected: _p == i, onSelected: (_) async {
+                  if (i == 6) {
+                    final picked = await showDateRangePicker(context: context,
+                        firstDate: DateTime(2020), lastDate: DateTime.now(), initialDateRange: _custom);
+                    if (picked == null || !mounted) return;
+                    _custom = picked;
+                  }
                   setState(() => _p = i);
                   _load();
                 }),

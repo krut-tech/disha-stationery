@@ -183,12 +183,15 @@ class BillDraft extends ChangeNotifier {
 }
 
 Future<double?> askNumber(BuildContext context, String title, String initial, {bool decimal = false}) {
-  final c = TextEditingController(text: initial);
+  // Preselected, so typing replaces the old number.
+  final c = TextEditingController(text: initial)
+    ..selection = TextSelection(baseOffset: 0, extentOffset: initial.length);
   return showDialog<double>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(title),
-      content: TextField(controller: c, autofocus: true, keyboardType: TextInputType.numberWithOptions(decimal: decimal)),
+      content: TextField(controller: c, autofocus: true, keyboardType: TextInputType.numberWithOptions(decimal: decimal),
+          onSubmitted: (v) => Navigator.of(ctx).pop(double.tryParse(v.trim()))),
       actions: [
         TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(tr('Cancel'))),
         FilledButton(onPressed: () => Navigator.of(ctx).pop(double.tryParse(c.text.trim())), child: const Text('OK')),

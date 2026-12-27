@@ -51,6 +51,7 @@ class _CustomerPickerState extends State<_CustomerPicker> with ShopWatch<_Custom
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
+            autofocus: MediaQuery.of(context).size.width >= 700,
             decoration: InputDecoration(prefixIcon: OutlineIcon(Icons.search), hintText: tr('Naam ya phone'), border: OutlineInputBorder()),
             onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
           ),
@@ -117,6 +118,11 @@ class _CustomerFormDialogState extends State<_CustomerFormDialog> {
       setState(() => _err = tr('Enter a name'));
       return;
     }
+    final digits = _phone.text.replaceAll(RegExp(r'[\s\-+()]'), '');
+    if (digits.isNotEmpty && !RegExp(r'^[1-9]\d{9,14}$').hasMatch(digits)) {
+      setState(() => _err = tr('Enter a 10 digit phone number'));
+      return;
+    }
     final typed = _limit.text.replaceAll(RegExp(r'[,\s₹]'), '');
     final limit = typed.isEmpty ? 0.0 : double.tryParse(typed);
     if (limit == null || !limit.isFinite || limit < 0) {
@@ -153,7 +159,7 @@ class _CustomerFormDialogState extends State<_CustomerFormDialog> {
       title: Text(widget.edit == null ? tr('Naya customer') : tr('Edit customer')),
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: _name, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('Name'))),
+          TextField(controller: _name, autofocus: widget.edit == null, textCapitalization: TextCapitalization.words, decoration: InputDecoration(labelText: tr('Name'))),
           TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: InputDecoration(labelText: tr('Phone (optional)'))),
           TextField(controller: _address, maxLines: 2, maxLength: 250,
               decoration: InputDecoration(labelText: tr('Address (optional)'))),

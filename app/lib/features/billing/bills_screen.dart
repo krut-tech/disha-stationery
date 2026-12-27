@@ -42,7 +42,7 @@ class _BillsScreenState extends State<BillsScreen> with ShopWatch<BillsScreen> {
             Padding(
               padding: const EdgeInsets.all(16),
               child: TextField(
-                decoration: InputDecoration(prefixIcon: OutlineIcon(Icons.search), hintText: tr('Bill number (e.g. INV-00001)'), border: OutlineInputBorder(), isDense: true),
+                decoration: InputDecoration(prefixIcon: OutlineIcon(Icons.search), hintText: tr('Bill number, name or phone'), border: OutlineInputBorder(), isDense: true),
                 onSubmitted: _search,
               ),
             ),

@@ -29,6 +29,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
   String _q = '';
   String _initialFilter=counterPrefs.stockFilter;
   String _filter=counterPrefs.stockFilter;
+  String? _category;
   @override
   void dispose(){
     counterPrefs.removeListener(_preferencesChanged);
@@ -72,6 +73,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
   List<Product> get _shown {
     final q = _q.trim().toLowerCase();
     return _all.where((p) {
+      if (_category != null && p.categoryId != _category) return false;
       if (_filter == 'empty' && (!p.active || p.stock>0)) return false;
       if (_filter == 'low' && !p.isLow) return false;
       if (_filter == 'hidden' && (p.visibleOnWeb || !p.active)) return false;
@@ -260,6 +262,22 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
               }),
             TextButton.icon(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const ShopOperations())),
               icon:const Icon(Icons.move_to_inbox_outlined),label:Text(tr('Entries'))),
+            if (_cats.isNotEmpty)
+              PopupMenuButton<String>(
+                tooltip: tr('Category'),
+                onSelected: (v) => setState(() => _category = v.isEmpty ? null : v),
+                itemBuilder: (_) => [
+                  PopupMenuItem(value: '', child: Text(tr('All categories'))),
+                  for (final c in _cats) PopupMenuItem(value: c.id, child: Text(c.name)),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Chip(
+                    avatar: const Icon(Icons.filter_list, size: 18),
+                    label: Text(_category == null ? tr('Category') : _catName(_category)),
+                  ),
+                ),
+              ),
             for (final f in const [('all', 'Sab'), ('empty','Out of stock'), ('low', 'Low stock'), ('hidden', 'Website pe hidden'), ('inactive', 'Band')])
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),

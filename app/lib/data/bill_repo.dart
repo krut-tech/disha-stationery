@@ -82,7 +82,9 @@ class BillRepo {
 
   static Future<List<BillRow>> recentBills({String search = '', int offset = 0}) async {
     var f = _db.from('bill_status').select();
-    if (search.trim().isNotEmpty) f = f.ilike('bill_no', '%${search.trim()}%');
+    // These characters would change the meaning of the filter.
+    final q = search.replaceAll(RegExp(r'[,()%*\\"]'), ' ').trim();
+    if (q.isNotEmpty) f = f.or('bill_no.ilike.%$q%,customer_name.ilike.%$q%,customer_phone.ilike.%$q%');
     final r = await f.order('created_at', ascending: false).order('id', ascending: false).range(offset, offset + 50);
     return r.map(BillRow.fromMap).toList();
   }

@@ -22,6 +22,12 @@ class BillReviewScreen extends StatefulWidget {
 class _BillReviewScreenState extends State<BillReviewScreen> {
   bool _saving = false;
   double? tender;
+  final _tender=TextEditingController();
+  @override
+  void dispose(){
+    _tender.dispose();
+    super.dispose();
+  }
   late final _people=BillRepo.customers().catchError((Object _) => <Customer>[]);
   Future<void> _discount([CartLine? item]) async {
     final v=await askNumber(context,item==null?'Bill discount %':'Extra discount % on current rate',
@@ -286,6 +292,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   selected:{d.full?d.mode:'credit'},
                   onSelectionChanged:(v){
                     tender=null;
+                    _tender.clear();
                     d.paidCtl.clear();
                     d.setMode(v.first=='upi'?'upi':'cash');
                     d.setFull(v.first!='credit');
@@ -308,9 +315,18 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                 const SizedBox(height: 10),
                 if(!d.full&&d.paid>0)Wrap(spacing: 8, children: [
                   for (final m in const ['cash', 'upi'])
-                    ChoiceChip(label: Text(m.toUpperCase()), selected: d.mode == m, onSelected: (_) {tender=null; d.setMode(m);}),
+                    ChoiceChip(label: Text(m.toUpperCase()), selected: d.mode == m, onSelected: (_) {tender=null; _tender.clear(); d.setMode(m);}),
+                ]),
+                if(d.mode=='cash' && d.paid>0) Wrap(spacing:6,children:[
+                  for(final n in <double>{d.paid,for(final note in const [50.0,100.0,200.0,500.0,2000.0])
+                      if(note>d.paid)note})
+                    ActionChip(label:Text(n==d.paid?'${tr('Exact')} ${money(n)}':money(n)),onPressed:()=>setState((){
+                      tender=n;
+                      _tender.text=n.toStringAsFixed(n%1==0?0:2);
+                    })),
                 ]),
                 if(d.mode=='cash' && d.paid>0) TextField(
+                  controller:_tender,
                   keyboardType:const TextInputType.numberWithOptions(decimal:true),
                   onChanged:(s)=>setState(()=>tender=double.tryParse(s.trim())),
                   decoration:InputDecoration(labelText:tr('Cash tendered'),helperText:tender!=null&&tender!.isFinite?

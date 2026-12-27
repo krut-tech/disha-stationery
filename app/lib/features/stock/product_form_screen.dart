@@ -245,7 +245,20 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   }),
                 ),
                 const SizedBox(width: 12),
-                Expanded(child: _field('Unit', _unit, hint: 'pcs, box, dozen')),
+                Expanded(
+                  child: _dd<String>(
+                    'Unit',
+                    _unit.text,
+                    [
+                      for (final u in {'pcs','packet','box','dozen','ream','set','roll','sheet','bundle','pair',_unit.text})
+                        DropdownMenuItem(value: u, child: Text(u))
+                    ],
+                    (v) => setState(() {
+                      _unit.text = v ?? 'pcs';
+                      _dirty = true;
+                    }),
+                  ),
+                ),
               ]),
               const Text('For piece stock use pcs. Rates and opening stock are per piece. A dozen is 12 pieces.'),
               const SizedBox(height:12),

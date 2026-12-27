@@ -15,6 +15,14 @@ String tr(String key){
   return switch(language.value){'gu'=>entry.$3,'hi'=>entry.$2,_=>entry.$1};
 }
 const _labels=<String,(String,String,String)>{
+  'Exact':('Exact','पूरे','પૂરા'),
+  'Bill number, name or phone':('Bill number, name or phone','बिल नंबर, नाम या फ़ोन','બિલ નંબર, નામ કે ફોન'),
+  'days':('days','दिन','દિવસ'),
+  'Pick a date':('Pick a date','तारीख चुनें','તારીખ પસંદ કરો'),
+  'Remove due date':('Remove due date','बकाया तारीख हटाएँ','બાકી તારીખ કાઢો'),
+  'All categories':('All categories','सभी श्रेणियाँ','બધી શ્રેણીઓ'),
+  'Financial year':('Financial year','वित्त वर्ष','નાણાકીય વર્ષ'),
+  'Enter a 10 digit phone number':('Enter a 10 digit phone number','10 अंकों का फ़ोन नंबर लिखें','10 અંકનો ફોન નંબર લખો'),
   'Enter a valid credit limit':('Enter a valid credit limit','सही उधार सीमा लिखें','સાચી ઉધાર મર્યાદા લખો'),
   'Close without saving?':('Close without saving?','बिना सेव किए बंद करें?','સેવ કર્યા વગર બંધ કરવું?'),
   'Keep editing':('Keep editing','संपादन जारी रखें','સુધારવાનું ચાલુ રાખો'),

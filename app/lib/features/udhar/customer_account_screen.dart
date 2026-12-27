@@ -72,12 +72,27 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
   void _msg(String t) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
 
   Future<void> _due(Customer c) async {
-    final date = await showDatePicker(context: context, initialDate: c.dueDate ?? DateTime.now(),
-        firstDate: DateTime(2000), lastDate: DateTime(2100));
-    if (date == null) return;
+    // -1 removes the date, 0 opens the calendar, others count days from today.
+    final days = await showModalBottomSheet<int>(context: context, builder: (ctx) => SafeArea(child:
+      Column(mainAxisSize: MainAxisSize.min, children: [
+        for (final n in const [7, 15, 30])
+          ListTile(title: Text('+$n ${tr('days')}'), onTap: () => Navigator.pop(ctx, n)),
+        ListTile(leading: const Icon(Icons.calendar_today), title: Text(tr('Pick a date')), onTap: () => Navigator.pop(ctx, 0)),
+        if (c.dueDate != null)
+          ListTile(leading: const Icon(Icons.event_busy), title: Text(tr('Remove due date')), onTap: () => Navigator.pop(ctx, -1)),
+      ])));
+    if (days == null || !mounted) return;
+    DateTime? date;
+    if (days > 0) {
+      date = DateTime.now().add(Duration(days: days));
+    } else if (days == 0) {
+      date = await showDatePicker(context: context, initialDate: c.dueDate ?? DateTime.now(),
+          firstDate: DateTime(2000), lastDate: DateTime(2100));
+      if (date == null) return;
+    }
     try {
       await Supabase.instance.client.from('customers').update({
-        'due_date':date.toIso8601String().split('T').first,
+        'due_date':date?.toIso8601String().split('T').first,
       }).eq('id',c.id).select('id').single();
       if (mounted) _reload();
     } catch (e) {
