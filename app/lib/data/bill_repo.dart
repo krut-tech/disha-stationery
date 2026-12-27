@@ -42,8 +42,10 @@ class BillRepo {
     String? address,
     required double creditLimit,
     required bool wholesale,
+    String? gstin,
   }) async {
     final data = <String, dynamic>{
+      if (gstin != null) 'gstin': gstin.isEmpty ? null : gstin,
       'name': name.trim(),
       'phone': (phone == null || phone.trim().isEmpty) ? null : phone.trim(),
       if (address != null) 'address': address.trim().isEmpty ? null : address.trim(),

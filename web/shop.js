@@ -86,7 +86,7 @@ el('order').onsubmit=async e=>{
   el('feedback').textContent='Submitting…';
   try {
     const id=await post('/rest/v1/rpc/create_order',{
-      p_address:{street:new FormData(e.target).get('street'),state:'Gujarat'},p_payment:'cash',
+      p_address:{...Object.fromEntries(['street','landmark','city','pin'].map(k=>[k,String(new FormData(e.target).get(k)||'').trim()])),state:'Gujarat'},p_payment:'cash',
       p_items:[...cart].map(([p,qty])=>({product_id:p.id,qty,expected_price:p.retail_price}))
     });
     cart.clear();

@@ -22,6 +22,7 @@ insert into disha_recovery.snapshots(day) values((now() at time zone 'Asia/Kolka
 \i supabase/phase19_pickup_payment.sql
 \i supabase/phase20_live_balance.sql
 \i supabase/phase25_web_delivery.sql
+\i supabase/phase26_supplier_expense.sql
 insert into settings(key,value) values('shop','{"upiId":"sample@bank","footer":"Test"}')
 on conflict(key) do update set value=excluded.value;
 update settings set value='{"name":"Legacy"}' where key='shop';
@@ -346,6 +347,14 @@ begin
  begin perform set_order_status(oid,'Return requested'); raise exception using errcode='XX000',message='Order return allowed';
  exception when sqlstate 'P0001' then assert sqlerrm='Return items from the bill';end;
 end $$;
+-- Queued expenses keep their payment mode, and supplier dues add up.
+set local role authenticated;
+select counter_change('expense-mode','expense',jsonb_build_object('category','Rent','spent_on',current_date,'amount',10,'mode','upi'));
+reset role;
+do $$ begin assert (select mode='upi' from expenses where amount=10 and category='Rent'); end $$;
+insert into suppliers(id,name) values('00000000-0000-0000-0000-0000000000a1','Test supplier');
+insert into supplier_ledger(supplier,kind,amount,created_by) values
+ ('00000000-0000-0000-0000-0000000000a1','bill',500,'00000000-0000-0000-0000-000000000001');
 reset role;
 delete from disha_recovery.snapshots;
 select disha_recovery.capture_shop();

@@ -24,7 +24,10 @@
 <button>Sign in</button>
 </form>
 <form id="order" hidden>
-<label>Gujarat delivery address<textarea name="street" placeholder="Street, city and PIN code" required maxlength="500"></textarea></label>
+<label>Gujarat delivery address<textarea name="street" autocomplete="street-address" placeholder="House, street and area" required maxlength="300"></textarea></label>
+<label>Landmark (optional)<input name="landmark" maxlength="100"></label>
+<label>City or village<input name="city" autocomplete="address-level2" required maxlength="80"></label>
+<label>PIN code<input name="pin" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{6}" required maxlength="6"></label>
 <p>Cash on delivery · Gujarat only</p>
 <button id="submit">Place order</button>
 <button type="button" id="logout">Sign out</button>

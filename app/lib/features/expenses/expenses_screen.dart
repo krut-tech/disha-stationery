@@ -32,7 +32,10 @@ class _ExpensesScreenState extends State<ExpensesScreen> with ShopWatch<Expenses
     _load();
   }
 
+  String? _only;
+  List<Expense> get _shown => _only == null ? _rows : _rows.where((e) => e.category == _only).toList();
   double get _total => _rows.fold<double>(0, (s, e) => s + e.amount);
+  double _sum(String category) => _rows.where((e) => e.category == category).fold<double>(0, (s, e) => s + e.amount);
 
   Future<void> _load() async {
     setState(() {
@@ -70,6 +73,12 @@ class _ExpensesScreenState extends State<ExpensesScreen> with ShopWatch<Expenses
     if (done == false && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Expense pending. Check More > Sync.')));
     }
+  }
+
+  Future<void> _edit(Expense e) async {
+    final done = await showModalBottomSheet<bool>(context: context, isScrollControlled: true,
+        builder: (_) => _AddExpense(edit: e));
+    if (done == true) _load();
   }
 
   Future<void> _delete(Expense e) async {
@@ -118,22 +127,33 @@ class _ExpensesScreenState extends State<ExpensesScreen> with ShopWatch<Expenses
             ]),
           ),
         ),
+        SizedBox(
+          height: 44,
+          child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
+            for (final c in {for (final e in _rows) e.category})
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: FilterChip(label: Text('${tr(c)} · ${money(_sum(c))}'), selected: _only == c,
+                    onSelected: (on) => setState(() => _only = on ? c : null)),
+              ),
+          ]),
+        ),
         Expanded(
           child: () {
             if (_loading) return const Center(child: CircularProgressIndicator());
             if (_err != null) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: const TextStyle(color: kRed))));
-            if (_rows.isEmpty) return Center(child: Text(tr('No expenses this month')));
+            if (_shown.isEmpty) return Center(child: Text(tr('No expenses this month')));
             return ListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
-              itemCount: _rows.length,
+              itemCount: _shown.length,
               itemBuilder: (_, i) {
-                final e = _rows[i];
+                final e = _shown[i];
                 return Card(
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
-                    onLongPress: () => _delete(e),
+                    onTap: () => _edit(e),
                     title: Text(tr(e.category), style: const TextStyle(fontWeight: FontWeight.w800)),
-                    subtitle: Text('${fmtDate(e.spentOn)}${e.note != null ? ' · ${e.note}' : ''}'),
+                    subtitle: Text('${fmtDate(e.spentOn)}${e.mode != null ? ' · ${tr(e.mode == 'upi' ? 'UPI' : 'Cash')}' : ''}${e.note != null ? ' · ${e.note}' : ''}'),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                       Text(money(e.amount), style: const TextStyle(fontWeight: FontWeight.w800)),
                       IconButton(tooltip: tr('Delete'), icon: const Icon(Icons.delete_outline), onPressed: () => _delete(e)),
@@ -150,16 +170,18 @@ class _ExpensesScreenState extends State<ExpensesScreen> with ShopWatch<Expenses
 }
 
 class _AddExpense extends StatefulWidget {
-  const _AddExpense();
+  const _AddExpense({this.edit});
+  final Expense? edit;
   @override
   State<_AddExpense> createState() => _AddExpenseState();
 }
 
 class _AddExpenseState extends State<_AddExpense> {
-  String _cat = _cats.first;
-  DateTime _date = DateTime.now();
-  final _amt = TextEditingController();
-  final _note = TextEditingController();
+  late String _cat = widget.edit?.category ?? _cats.first;
+  late String _mode = widget.edit?.mode ?? 'cash';
+  late DateTime _date = widget.edit?.spentOn ?? DateTime.now();
+  late final _amt = TextEditingController(text: widget.edit == null ? '' : widget.edit!.amount.toStringAsFixed(2));
+  late final _note = TextEditingController(text: widget.edit?.note ?? '');
   bool _saving = false;
   String? _err;
 
@@ -186,7 +208,12 @@ class _AddExpenseState extends State<_AddExpense> {
       _err = null;
     });
     try {
-      final confirmed = await OpsRepo.addExpense(date: _date, category: _cat, amount: r2(a), note: _note.text);
+      var confirmed = true;
+      if (widget.edit == null) {
+        confirmed = await OpsRepo.addExpense(date: _date, category: _cat, amount: r2(a), note: _note.text, mode: _mode);
+      } else {
+        await OpsRepo.updateExpense(widget.edit!.id, date: _date, category: _cat, amount: r2(a), note: _note.text, mode: _mode);
+      }
       if (mounted) Navigator.of(context).pop(confirmed);
     } catch (e) {
       if (!mounted) return;
@@ -203,13 +230,18 @@ class _AddExpenseState extends State<_AddExpense> {
       padding: EdgeInsets.fromLTRB(16, 16, 16, MediaQuery.of(context).viewInsets.bottom + 16),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(tr('New expense'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          Text(tr(widget.edit == null ? 'New expense' : 'Edit expense'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
           Wrap(spacing: 8, runSpacing: 4, children: [
             for (final c in _cats) ChoiceChip(label: Text(tr(c)), selected: _cat == c, onSelected: (_) => setState(() => _cat = c)),
           ]),
           const SizedBox(height: 12),
           TextField(controller: _amt, autofocus: true, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(labelText: tr('Amount (₹)'), border: OutlineInputBorder())),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, children: [
+            for (final m in const ['cash', 'upi'])
+              ChoiceChip(label: Text(tr(m == 'upi' ? 'UPI' : 'Cash')), selected: _mode == m, onSelected: (_) => setState(() => _mode = m)),
+          ]),
           const SizedBox(height: 10),
           TextField(controller: _note, decoration: InputDecoration(labelText: tr('Note (optional)'), border: OutlineInputBorder())),
           const SizedBox(height: 10),

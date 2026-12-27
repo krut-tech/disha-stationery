@@ -1,3 +1,4 @@
+import '../purchase/supplier_accounts_screen.dart';
 import '../../core/packs.dart';
 import '../../core/language.dart';
 import '../billing/bill_preview_screen.dart';
@@ -167,7 +168,11 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
   Widget build(BuildContext context){
     final names={for(final p in products)p.id:p.name};
     final vendors={for(final v in suppliers)v['id'] as String:'${v["name"]} ${v["phone"]??""}'};
-    return Scaffold(appBar:AppBar(title:Text(widget.activity?'Staff activity':widget.bill?.bill.billNo??'Stock entries')),
+    return Scaffold(appBar:AppBar(title:Text(widget.activity?'Staff activity':widget.bill?.bill.billNo??'Stock entries'),actions:[
+        if(!widget.activity&&widget.bill==null)TextButton.icon(
+          onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const SupplierAccountsScreen())),
+          icon:const Icon(Icons.account_balance_wallet_outlined),label:Text(tr('Supplier accounts'))),
+      ]),
       body:loading?const Center(child:CircularProgressIndicator()):error!=null?
         Center(child:TextButton(onPressed:_load,child:Text('Retry · $error'))):
         AbsorbPointer(absorbing:busy,child:ListView(padding:const EdgeInsets.all(16),children:[

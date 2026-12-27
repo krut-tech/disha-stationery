@@ -1,3 +1,5 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/language.dart';
@@ -45,16 +47,55 @@ class _ReviewState extends State<ReceiptReview>{
                 onTap:()=>Navigator.pop(ctx,p.id)),
         ])))));
     if(!mounted||result==null)return;
-    setState((){
-      item.product=widget.products.where((p)=>p.id==result).firstOrNull;
-      final chosen=item.product;
+    setState(()=>assign(item,widget.products.where((p)=>p.id==result).firstOrNull));
+  }
+
+  void assign(ReceiptLine item,Product? chosen){
+      item.product=chosen;
       if(chosen!=null){
         item.name=chosen.name;
         if(!chosen.packs.containsKey(item.pack))item.pack=chosen.packs.keys.first;
       }
       if(item.product?.pieces==false)item.pack=item.product!.unit;
       if(item.product==null&&!receiptUnits.contains(item.pack))item.pack='Piece';
+  }
+
+  // Supplier wording → the product picked for it last time, kept on this device.
+  static const memory=FlutterSecureStorage();
+  static const memoryKey='scan_names';
+  final scanned=<ReceiptLine,String>{};
+
+  Future<Map<String,dynamic>> remembered()async{
+    try{
+      return jsonDecode(await memory.read(key:memoryKey)??'{}') as Map<String,dynamic>;
+    }catch(_){return {};}
+  }
+
+  Future<void> recall()async{
+    for(final item in items){
+      if(item.name.trim().isNotEmpty)scanned[item]=normalized(item.name);
+    }
+    final known=await remembered();
+    if(!mounted||known.isEmpty)return;
+    setState((){
+      for(final item in items){
+        if(item.product!=null)continue;
+        final id=known[scanned[item]];
+        final match=widget.products.where((p)=>p.id==id&&p.active).firstOrNull;
+        if(match!=null)assign(item,match);
+      }
     });
+  }
+
+  Future<void> remember()async{
+    final known=await remembered();
+    for(final item in items){
+      final words=scanned[item],p=item.product;
+      if(words!=null&&p!=null&&words!=normalized(p.name))known[words]=p.id;
+    }
+    try{
+      await memory.write(key:memoryKey,value:jsonEncode(known));
+    }catch(_){ /* Matching again next time is enough. */ }
   }
 
   /// The sale price no longer covers this bill's cost with GST.
@@ -62,6 +103,13 @@ class _ReviewState extends State<ReceiptReview>{
     final p=item.product;
     final cost=item.cost;
     return p!=null&&cost.isFinite&&cost>0&&p.retailPrice<=cost*(1+p.gstRate/100);
+  }
+
+  /// The old markup applied to the new cost, both with GST.
+  double? suggested(ReceiptLine item,Product p){
+    final old=p.purchasePrice*(1+p.gstRate/100);
+    if(old<=0||p.retailPrice<=old)return null;
+    return (p.retailPrice/old*item.cost*(1+p.gstRate/100)).ceilToDouble();
   }
 
   /// Opens the normal product screen, then reads the product again.
@@ -112,6 +160,7 @@ class _ReviewState extends State<ReceiptReview>{
         if((p.barcode??'').isNotEmpty)Text('${tr('Barcode')}: ${p.barcode}'),
         if(lowMargin(item))Text(tr('Retail price is not above cost with GST'),
           style:TextStyle(color:warn,fontWeight:FontWeight.w600)),
+        if(lowMargin(item)&&suggested(item,p)!=null)Text('${tr('Suggested retail rate')}: ${money(suggested(item,p)!)}'),
         Align(alignment:Alignment.centerLeft,child:OutlinedButton.icon(
           onPressed:()=>editProduct(p),icon:const Icon(Icons.edit_outlined),label:Text(tr('Product edit')))),
       ]));
@@ -268,6 +317,7 @@ class _ReviewState extends State<ReceiptReview>{
   void initState(){
     super.initState();
     loadSuppliers();
+    recall();
   }
 
   List<String> suppliers=[];
@@ -349,6 +399,7 @@ class _ReviewState extends State<ReceiptReview>{
       await Supabase.instance.client.rpc('receive_invoice',params:{
         'p_supplier':receipt.supplier.trim(),'p_invoice':receipt.invoice.trim(),
         'p_day':receipt.date,'p_items':rows,'p_confirm':true});
+      await remember();
       Repo.clearCatalog();
       ShopSync.changed();
       if(mounted)Navigator.pop(context,true);

@@ -100,6 +100,7 @@ class _CustomerFormDialogState extends State<_CustomerFormDialog> {
   late final _address = TextEditingController(text: widget.edit?.address ?? '');
   late final _limit = TextEditingController(
       text: (widget.edit?.creditLimit ?? 0) > 0 ? widget.edit!.creditLimit.toString() : '');
+  late final _gstin = TextEditingController(text: widget.edit?.gstin ?? '');
   late bool _wholesale = widget.edit?.wholesale ?? false;
   bool _saving = false;
   String? _err;
@@ -110,6 +111,7 @@ class _CustomerFormDialogState extends State<_CustomerFormDialog> {
     _phone.dispose();
     _address.dispose();
     _limit.dispose();
+    _gstin.dispose();
     super.dispose();
   }
 
@@ -121,6 +123,11 @@ class _CustomerFormDialogState extends State<_CustomerFormDialog> {
     final digits = _phone.text.replaceAll(RegExp(r'[\s\-+()]'), '');
     if (digits.isNotEmpty && !RegExp(r'^[1-9]\d{9,14}$').hasMatch(digits)) {
       setState(() => _err = tr('Enter a 10 digit phone number'));
+      return;
+    }
+    final gstin = _gstin.text.replaceAll(' ', '').toUpperCase();
+    if (gstin.isNotEmpty && !RegExp(r'^\d{2}[A-Z]{5}\d{4}[A-Z][A-Z0-9]{3}$').hasMatch(gstin)) {
+      setState(() => _err = tr('Check the 15 character GSTIN'));
       return;
     }
     final typed = _limit.text.replaceAll(RegExp(r'[,\s₹]'), '');
@@ -141,6 +148,7 @@ class _CustomerFormDialogState extends State<_CustomerFormDialog> {
         address: _address.text,
         creditLimit: limit,
         wholesale: _wholesale,
+        gstin: gstin,
       );
       if (mounted) Navigator.of(context).pop(c);
     } catch (e) {
@@ -170,6 +178,8 @@ class _CustomerFormDialogState extends State<_CustomerFormDialog> {
             keyboardType: TextInputType.number,
             decoration: InputDecoration(labelText: tr('Credit limit ₹ (blank for unlimited)')),
           ),
+          TextField(controller: _gstin, maxLength: 15, textCapitalization: TextCapitalization.characters,
+              decoration: InputDecoration(labelText: tr('GSTIN (optional)'))),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(tr('Wholesale customer')),

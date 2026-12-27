@@ -53,15 +53,17 @@ class OrderItem {
 }
 
 class Expense {
-  Expense({required this.id, required this.spentOn, required this.category, required this.amount, this.note});
+  Expense({this.mode, required this.id, required this.spentOn, required this.category, required this.amount, this.note});
   final String id;
   final DateTime spentOn;
   final String category;
+  final String? mode;
   final double amount;
   final String? note;
   factory Expense.fromMap(Map<String, dynamic> m) => Expense(
         id: m['id'] as String,
         spentOn: DateTime.parse(m['spent_on'] as String),
+        mode: m['mode'] as String?,
         category: m['category'] as String,
         amount: numD(m['amount']),
         note: m['note'] as String?,
@@ -115,14 +117,24 @@ class OpsRepo {
     return r.map(Expense.fromMap).toList();
   }
 
-  static Future<bool> addExpense({required DateTime date, required String category, required double amount, String? note}) async {
+  static Future<bool> addExpense({required DateTime date, required String category, required double amount, String? note, String mode = 'cash'}) async {
     final result = await BillQueue.submit({'p_kind':'expense','p_body':{
       'spent_on': ymd(date),
       'category': category,
       'amount': amount,
+      'mode': mode,
       'note': (note == null || note.trim().isEmpty) ? null : note.trim(),
     }});
     return result != null;
+  }
+
+  static Future<void> updateExpense(String id, {required DateTime date, required String category,
+      required double amount, required String mode, String? note}) async {
+    final done = await _db.from('expenses').update({
+      'spent_on': ymd(date), 'category': category, 'amount': amount, 'mode': mode,
+      'note': (note == null || note.trim().isEmpty) ? null : note.trim(),
+    }).eq('id', id).select('id');
+    if (done.isEmpty) throw StateError('Only the owner can edit expenses');
   }
 
   static Future<void> deleteExpense(String id) async {

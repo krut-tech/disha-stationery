@@ -15,6 +15,21 @@ String tr(String key){
   return switch(language.value){'gu'=>entry.$3,'hi'=>entry.$2,_=>entry.$1};
 }
 const _labels=<String,(String,String,String)>{
+  'Suggested retail rate':('Suggested retail rate','सुझाया बिक्री भाव','સૂચવેલો વેચાણ ભાવ'),
+  'Add supplier bill':('Add supplier bill','सप्लायर का बिल जोड़ें','સપ્લાયરનું બિલ ઉમેરો'),
+  'Add payment':('Add payment','भुगतान जोड़ें','ચુકવણી ઉમેરો'),
+  'Supplier accounts':('Supplier accounts','सप्लायर हिसाब','સપ્લાયર હિસાબ'),
+  'Bank':('Bank','बैंक','બેંક'),
+  'Advance paid':('Advance paid','एडवांस दिया','એડવાન્સ આપ્યું'),
+  'To pay':('To pay','देना है','આપવાના'),
+  'Total to pay':('Total to pay','कुल देना है','કુલ આપવાના'),
+  'UPI':('UPI','UPI','UPI'),
+  'Add the bills you still have to pay, then record each payment.':('Add the bills you still have to pay, then record each payment.','जो बिल चुकाने बाकी हैं वे जोड़ें, फिर हर भुगतान लिखें।','ચૂકવવાનાં બાકી બિલ ઉમેરો, પછી દરેક ચુકવણી નોંધો.'),
+  'No suppliers yet. Add one from Stock entries.':('No suppliers yet. Add one from Stock entries.','अभी कोई सप्लायर नहीं। स्टॉक एंट्री से जोड़ें।','હજી કોઈ સપ્લાયર નથી. સ્ટોક એન્ટ્રીમાંથી ઉમેરો.'),
+  'Only the owner can delete this':('Only the owner can delete this','इसे केवल मालिक हटा सकता है','આ ફક્ત માલિક કાઢી શકે'),
+  'GSTIN (optional)':('GSTIN (optional)','GSTIN (वैकल्पिक)','GSTIN (વૈકલ્પિક)'),
+  'Check the 15 character GSTIN':('Check the 15 character GSTIN','15 अक्षर का GSTIN जाँचें','15 અક્ષરનો GSTIN તપાસો'),
+  'Edit expense':('Edit expense','खर्च बदलें','ખર્ચ બદલો'),
   'How many labels?':('How many labels?','कितने लेबल?','કેટલાં લેબલ?'),
   'Delete held bill?':('Delete held bill?','रोका हुआ बिल हटाएँ?','રોકેલું બિલ કાઢવું?'),
   'Held bills':('Held bills','रोके हुए बिल','રોકેલાં બિલ'),
