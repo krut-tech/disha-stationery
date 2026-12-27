@@ -1,4 +1,5 @@
 import 'pickup.dart';
+import '../billing/upi.dart';
 import '../billing/bill_preview_screen.dart';
 import '../../data/repo.dart' show Repo;
 import 'dart:io' show Platform;
@@ -279,7 +280,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
       case 'Shipped':
         return ['Delivered'];
       case 'Delivered':
-        return ['Return requested'];
+        // A billed order is returned from its bill.
+        return _billId==null?['Return requested']:[];
       case 'Return requested':
         return ['Returned'];
       default:
@@ -287,7 +289,37 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
     }
   }
 
+  /// Delivering a website order records the money and makes its bill.
+  Future<void> _deliver() async {
+    if(_busy)return;
+    final total=widget.order.total;
+    final mode=await showDialog<String>(context:context,builder:(ctx)=>SimpleDialog(
+      title:Text('${tr('Payment received')} · ${money(total)}'),
+      children:[
+        SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,'cash'),child:Text(tr('Cash'))),
+        SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,'upi'),child:const Text('UPI')),
+        SimpleDialogOption(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Cancel'))),
+      ]));
+    if(mode==null||!mounted)return;
+    if(mode=='upi'&&!await verifyUpi(context,total))return;
+    if(!mounted)return;
+    setState(()=>_busy=true);
+    try{
+      final id=await Supabase.instance.client.rpc('deliver_order',params:{'p_order':widget.order.id,'p_mode':mode}) as String;
+      Repo.clearCatalog();
+      ShopSync.changed();
+      if(!mounted)return;
+      setState((){_changed=true;_billId=id;_status='Delivered';});
+      await Navigator.push(context,MaterialPageRoute(builder:(_)=>BillPreviewScreen(billId:id)));
+    }catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${tr('Failed')}: ${errText(e)}')));
+    }finally{
+      if(mounted){setState(()=>_busy=false);_load();}
+    }
+  }
+
   Future<void> _set(String s) async {
+    if(s=='Delivered'&&widget.order.pickup==null&&widget.order.source=='web')return _deliver();
     final refund=s=='Cancelled'&&widget.order.pickup!=null&&advance>0;
     if (s == 'Cancelled' || s == 'Returned') {
       final ok = await showDialog<bool>(

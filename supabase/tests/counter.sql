@@ -21,6 +21,7 @@ insert into disha_recovery.snapshots(day) values((now() at time zone 'Asia/Kolka
 \i supabase/phase18_shop_settings.sql
 \i supabase/phase19_pickup_payment.sql
 \i supabase/phase20_live_balance.sql
+\i supabase/phase25_web_delivery.sql
 insert into settings(key,value) values('shop','{"upiId":"sample@bank","footer":"Test"}')
 on conflict(key) do update set value=excluded.value;
 update settings set value='{"name":"Legacy"}' where key='shop';
@@ -320,6 +321,31 @@ do $$begin assert read_bill_link(current_setting('test.link')) is null;end$$;
 set local role authenticated;
 select record_drawer(drawer_summary(),100,200,0,0,'Test count');
 do $$ begin assert jsonb_array_length(shelf_review())>0;assert (select count(*) from cash_counts)=1;end $$;
+reset role;
+-- Website delivery makes one paid bill and leaves reserved stock unchanged.
+do $$
+declare oid bigint; bid uuid; before int;
+begin
+ insert into orders(customer_id,source,status,payment_mode,total)
+ values((select id from customers limit 1),'web','Shipped','cash',236) returning id into oid;
+ insert into order_items(order_id,product_id,qty,rate,gst_rate)
+ values(oid,'00000000-0000-0000-0000-000000000003',2,118,18);
+ perform set_config('test.order',oid::text,true);
+ select stock into before from products where id='00000000-0000-0000-0000-000000000003';
+ perform set_config('test.stock',before::text,true);
+end $$;
+set local role authenticated;
+do $$
+declare oid bigint:=current_setting('test.order')::bigint; bid uuid;
+begin
+ bid:=deliver_order(oid,'upi');
+ assert deliver_order(oid,'upi')=bid;
+ assert (select status='Delivered' and pickup_bill=bid from orders where id=oid);
+ assert (select total=236 and paid=236 from bills where id=bid);
+ assert (select stock from products where id='00000000-0000-0000-0000-000000000003')=current_setting('test.stock')::int;
+ begin perform set_order_status(oid,'Return requested'); raise exception using errcode='XX000',message='Order return allowed';
+ exception when sqlstate 'P0001' then assert sqlerrm='Return items from the bill';end;
+end $$;
 reset role;
 delete from disha_recovery.snapshots;
 select disha_recovery.capture_shop();
