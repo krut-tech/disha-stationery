@@ -5,6 +5,7 @@ import '../../data/models.dart';
 import '../../data/bill_models.dart';
 import '../../data/repo.dart';
 import '../../data/shop_sync.dart';
+import 'product_form_screen.dart';
 import 'receipt_parser.dart';
 
 class ReceiptReview extends StatefulWidget {
@@ -56,6 +57,66 @@ class _ReviewState extends State<ReceiptReview>{
     });
   }
 
+  /// The sale price no longer covers this bill's cost with GST.
+  bool lowMargin(ReceiptLine item){
+    final p=item.product;
+    final cost=item.cost;
+    return p!=null&&cost.isFinite&&cost>0&&p.retailPrice<=cost*(1+p.gstRate/100);
+  }
+
+  /// Opens the normal product screen, then reads the product again.
+  Future<void> editProduct(Product product)async{
+    final saved=await Navigator.push<bool>(context,MaterialPageRoute(
+      builder:(_)=>ProductFormScreen(product:product,categories:widget.categories)));
+    if(!mounted||saved!=true)return;
+    setState(()=>busy=true);
+    try{
+      Repo.clearCatalog();
+      final fresh=(await Repo.catalog()).$1;
+      if(!mounted)return;
+      setState((){
+        // Updated in place so the scan screen behind sees the same products.
+        widget.products..clear()..addAll(fresh);
+        for(final item in items){
+          final old=item.product;
+          if(old==null)continue;
+          final now=fresh.where((p)=>p.id==old.id&&p.active).firstOrNull;
+          item.product=now;
+          if(now!=null){
+            item.name=now.name;
+            if(!now.packs.containsKey(item.pack))item.pack=now.packs.keys.first;
+          }else if(!receiptUnits.contains(item.pack)){
+            item.pack='Piece';
+          }
+        }
+      });
+      ShopSync.changed();
+    }catch(_){
+      if(mounted)message(tr('Could not reload the product. Go back and scan again.'));
+    }finally{
+      if(mounted)setState(()=>busy=false);
+    }
+  }
+
+  /// What the shop has on record for a matched product.
+  Widget details(ReceiptLine item,Product p){
+    String price(double? v)=>v==null?'—':money(v);
+    return Container(
+      margin:const EdgeInsets.only(bottom:6),padding:const EdgeInsets.all(12),
+      decoration:BoxDecoration(color:Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius:BorderRadius.circular(12)),
+      child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text('${tr('Stock')}: ${p.stock} ${p.unit} · ${tr('Kharid rate')}: ${price(p.purchasePrice)}'),
+        Text('${tr('Retail rate')}: ${price(p.retailPrice)} · ${tr('Wholesale rate')}: ${price(p.wholesalePrice)}'),
+        Text('${tr('MRP')}: ${price(p.mrp)} · ${tr('GST %')}: ${p.gstRate.toStringAsFixed(0)}'),
+        if((p.barcode??'').isNotEmpty)Text('${tr('Barcode')}: ${p.barcode}'),
+        if(lowMargin(item))Text(tr('Retail price is not above cost with GST'),
+          style:TextStyle(color:warn,fontWeight:FontWeight.w600)),
+        Align(alignment:Alignment.centerLeft,child:OutlinedButton.icon(
+          onPressed:()=>editProduct(p),icon:const Icon(Icons.edit_outlined),label:Text(tr('Product edit')))),
+      ]));
+  }
+
   final opened=<ReceiptLine>{};
   final anchors=<ReceiptLine,GlobalKey>{};
 
@@ -94,6 +155,7 @@ class _ReviewState extends State<ReceiptReview>{
               const SizedBox(height:2),
               Text('${tr(p==null?'Naya product':'Matched product')} · $state',
                 style:TextStyle(color:color,fontWeight:FontWeight.w600)),
+              if(lowMargin(item))Text(tr('Retail price is not above cost with GST'),style:TextStyle(color:warn)),
             ])),
             Icon(opened.contains(item)?Icons.expand_less:Icons.expand_more),
           ]))),
@@ -112,6 +174,7 @@ class _ReviewState extends State<ReceiptReview>{
       const Divider(),
       if(item.source.isNotEmpty)Text(item.source,style:Theme.of(context).textTheme.bodySmall),
       if(p!=null)Text('${p.name} · ${category?.name??p.unit}',style:Theme.of(context).textTheme.titleMedium),
+      if(p!=null)details(item,p),
       if(similar.isNotEmpty)Text('${tr('Check similar products')} · ${similar.map((e)=>e.name).join(', ')}'),
       Wrap(children:[
         TextButton.icon(onPressed:()=>choose(item),icon:const Icon(Icons.search),label:Text(tr('Select product'))),

@@ -15,6 +15,10 @@ String tr(String key){
   return switch(language.value){'gu'=>entry.$3,'hi'=>entry.$2,_=>entry.$1};
 }
 const _labels=<String,(String,String,String)>{
+  'Retail price is not above cost with GST':('Retail price is not above cost with GST','बिक्री भाव GST सहित खरीद से ज़्यादा नहीं है','વેચાણ ભાવ GST સહિત ખરીદી કરતાં વધારે નથી'),
+  'Could not reload the product. Go back and scan again.':('Could not reload the product. Go back and scan again.','उत्पाद दोबारा नहीं पढ़ा गया। वापस जाकर फिर स्कैन करें।','વસ્તુ ફરી વાંચી શકાઈ નહીં. પાછા જઈ ફરી સ્કેન કરો.'),
+  'MRP':('MRP','MRP','MRP'),
+  'Barcode':('Barcode','बारकोड','બારકોડ'),
   'Ready':('Ready','तैयार','તૈયાર'),
   'Check with bill':('Check with bill','बिल से मिलाएँ','બિલ સાથે મેળવો'),
   'Fill in':('Fill in','भरें','ભરો'),

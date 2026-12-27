@@ -83,4 +83,12 @@ Grand Total 480''',[pen]);
     expect(pen.stock,5);
     expect(tester.takeException(),isNull);
   });
+  testWidgets('A matched product can be seen and edited from review',(tester)async{
+    final r=ParsedReceipt('ABC\nInvoice No. S-4\n19/12/2026\nCello Pen 2 Box 50',[pen]);
+    await tester.pumpWidget(MaterialApp(home:ReceiptReview(r,[pen],[])));
+    await tester.tap(find.byIcon(Icons.expand_more).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Edit product'),findsOneWidget);
+    expect(tester.takeException(),isNull);
+  });
 }
