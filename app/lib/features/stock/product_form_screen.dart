@@ -204,6 +204,24 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       },
       child: Scaffold(
       appBar: AppBar(title: Text(tr(isNew ? 'Naya product' : 'Product edit'))),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + MediaQuery.of(context).viewInsets.bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            if (_err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_err!, style: const TextStyle(color: kRed))),
+            SizedBox(
+              height: 52,
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _saving ? null : _save,
+                child: _saving
+                    ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+                    : Text(tr('Save'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              ),
+            ),
+          ]),
+        ),
+      ),
       body: Form(
         key: _form,
         onChanged: () {
@@ -334,17 +352,6 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 _active = v;
                 _dirty = true;
               }), title: Text(tr('Product chalu hai'))),
-              if (_err != null) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(_err!, style: const TextStyle(color: kRed))),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 52,
-                child: FilledButton(
-                  onPressed: _saving ? null : _save,
-                  child: _saving
-                      ? const SizedBox(height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                      : Text(tr('Save'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                ),
-              ),
             ]),
           ),
         ),

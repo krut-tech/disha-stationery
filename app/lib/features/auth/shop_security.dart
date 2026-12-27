@@ -1,3 +1,4 @@
+import '../../core/language.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -70,11 +71,11 @@ class _ShopSecurityState extends State<ShopSecurity> {
 
   Future<void> _block(String sid) async {
     final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(
-      title: const Text('Block this session?'),
-      content: const Text('Shop data will require a new login on that device.'),
+      title: Text(tr('Block this session?')),
+      content: Text(tr('Shop data will require a new login on that device.')),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-        FilledButton(onPressed: () => Navigator.pop(ctx,true), child: const Text('Block')),
+        TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(ctx,true), child: Text(tr('Block'))),
       ],
     ));
     if (ok != true) return;
@@ -85,7 +86,7 @@ class _ShopSecurityState extends State<ShopSecurity> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Account security')),
+      appBar: AppBar(title: Text(tr('Account security'))),
       body: ListView(padding: const EdgeInsets.all(20), children: [
         if (busy) const LinearProgressIndicator(),
         if (error.isNotEmpty) Text(error),
@@ -95,20 +96,20 @@ class _ShopSecurityState extends State<ShopSecurity> {
             SelectableText(secret!),
           ],
           TextField(controller: code, keyboardType: TextInputType.number, maxLength: 6,
-            decoration: const InputDecoration(labelText: 'Authenticator code')),
-          FilledButton(onPressed: busy ? null : () => _run(_verify), child: const Text('Verify')),
+            decoration: InputDecoration(labelText: tr('Authenticator code'))),
+          FilledButton(onPressed: busy ? null : () => _run(_verify), child: Text(tr('Verify'))),
           if (widget.factor != null)
-            TextButton(onPressed: () => db.auth.signOut(), child: const Text('Sign out')),
+            TextButton(onPressed: () => db.auth.signOut(), child: Text(tr('Sign out'))),
         ] else ...[
-          if (enabled) const Text('Two-step verification active')
+          if (enabled) Text(tr('Two-step verification active'))
           else FilledButton(onPressed: busy ? null : () => _run(_enroll), child: const Text('Enable authenticator 2FA')),
           const SizedBox(height: 24),
-          const Text('Shop sessions',style: TextStyle(fontSize: 20,fontWeight: FontWeight.bold)),
+          Text(tr('Shop sessions'),style: TextStyle(fontSize: 20,fontWeight: FontWeight.bold)),
           for (final d in devices)
             ListTile(title: Text(d['device'].toString(),maxLines: 2,overflow: TextOverflow.ellipsis),
               subtitle: Text(DateTime.parse(d['started']).toLocal().toString()),
-              trailing: d['current_device']==true ? const Text('This device') :
-                TextButton(onPressed: busy ? null : () => _run(() => _block(d['sid'])),child: const Text('Block'))),
+              trailing: d['current_device']==true ? Text(tr('This device')) :
+                TextButton(onPressed: busy ? null : () => _run(() => _block(d['sid'])),child: Text(tr('Block')))),
         ],
       ]),
     );

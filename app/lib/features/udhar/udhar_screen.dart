@@ -93,7 +93,7 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(tr('Total udhar baaki'), style: TextStyle(color: Color(0xDDFFFFFF))),
                     Text(money(due), style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800)),
-                    Text('${all.where((c) => c.balance > 0).length} customers', style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 12)),
+                    Text('${all.where((c) => c.balance > 0).length} ${tr('customers')}', style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 12)),
                     ])),
                     IconButton(tooltip: 'All outstanding PDF', color: Colors.white,
                       onPressed: () => exportKhata(context, KhataReport.outstanding(all)),

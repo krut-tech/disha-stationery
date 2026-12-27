@@ -112,7 +112,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
     final ok = await showDialog<bool>(context: context,builder: (ctx) => AlertDialog(
       title: Text('WhatsApp +$phone'),content: Text(text),actions:[
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('Cancel'))),
-        FilledButton(onPressed: () => Navigator.pop(ctx,true),child: const Text('Open draft')),
+        FilledButton(onPressed: () => Navigator.pop(ctx,true),child: Text(tr('Open draft'))),
       ]));
     if (ok != true) return;
     try {
@@ -277,11 +277,11 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
       future: _f,
       builder: (context, snap) {
         if (!snap.hasData && snap.connectionState != ConnectionState.done) {
-          return Scaffold(appBar: AppBar(title: const Text('Customer')), body: const Center(child: CircularProgressIndicator()));
+          return Scaffold(appBar: AppBar(title: Text(tr('Customer'))), body: const Center(child: CircularProgressIndicator()));
         }
         if (snap.hasError) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Customer')),
+            appBar: AppBar(title: Text(tr('Customer'))),
             body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(errText(snap.error!), style: const TextStyle(color: kRed)))),
           );
         }
@@ -317,8 +317,8 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
                           style: const TextStyle(color: Color(0xFF6B7688))),
                       const SizedBox(height: 6),
                       if ((c.address ?? '').isNotEmpty) Text(c.address!),
-                      if (overdue) Text('OVERDUE · ${fmtDate(c.dueDate!)}', style: const TextStyle(color: kRed)),
-                      if (c.creditLimit > 0) _line('Available credit', money(r2(c.creditLimit - c.balance).clamp(0, c.creditLimit))),
+                      if (overdue) Text('${tr('OVERDUE')} · ${fmtDate(c.dueDate!)}', style: const TextStyle(color: kRed)),
+                      if (c.creditLimit > 0) _line(tr('Available credit'), money(r2(c.creditLimit - c.balance).clamp(0, c.creditLimit))),
                       Text(tr('Outstanding balance'), style: TextStyle(fontSize: 13)),
                       Text(money(c.balance), style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: c.balance > 0 ? kRed : const Color(0xFF16A34A))),
                       const SizedBox(height: 10),

@@ -149,7 +149,7 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
         ),
         OutlinedButton.icon(onPressed:_busy?null:() async {await Navigator.push(context,MaterialPageRoute(
             builder:(_)=>ShopOperations(bill:b)));if(mounted)refreshShop();},icon:const Icon(Icons.assignment_return_outlined),
-            label:const Text('Return / Exchange history')),
+            label:Text(tr('Return / Exchange history'))),
           const SizedBox(height: 8),
           Row(children: [
           Expanded(

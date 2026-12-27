@@ -170,7 +170,7 @@ class _OverviewState extends State<Overview>{
               ]))),
           ]),
         ])),
-        Text('Gross profit uses known costs before returns. Updates automatically.',
+        Text(tr('Gross profit uses known costs before returns. Updates automatically.'),
           style:TextStyle(fontSize:12,color:context.hint)),
       ])));
   }
@@ -254,14 +254,14 @@ class _Insights extends StatelessWidget {
           Text(tr('Today · net profit'),style:TextStyle(fontWeight:FontWeight.w700)),
           Text(m['profit']==null?'Cost / exchange review needed':money(numD(m['profit'])),
             style:TextStyle(fontSize:22,fontWeight:FontWeight.bold,color:numD(m['profit'])<0?kRed:context.accent)),
-          const Text('After recorded expenses, refunds and stock losses',style:TextStyle(fontSize:12)),
+          Text(tr('After recorded expenses, refunds and stock losses'),style:TextStyle(fontSize:12)),
           const Divider(height:24),
           for(final row in [('Today','today','yesterday'),('Week','week','last_week'),('Month','month','last_month')])
             Padding(padding:const EdgeInsets.symmetric(vertical:5),child:Row(children:[
               Expanded(child:Text(tr(row.$1))),Flexible(child:FittedBox(child:Text(money(numD(m[row.$2])),style:const TextStyle(fontWeight:FontWeight.bold)))),
               const SizedBox(width:12),Flexible(child:FittedBox(child:Text('Prev ${money(numD(m[row.$3]))}'))),
             ])),
-          Text('Net sales vs previous full period',style:TextStyle(fontSize:12,color:context.hint)),
+          Text(tr('Net sales vs previous full period'),style:TextStyle(fontSize:12,color:context.hint)),
         ]))),
       if(recent.isNotEmpty)Card(margin:const EdgeInsets.only(bottom:14),child:ExpansionTile(
         title:Text(tr('Recent bills')),children:[for(final b in recent) ListTile(

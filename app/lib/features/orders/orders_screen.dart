@@ -442,7 +442,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
                 ]),
                 if(advance>0)Text('${tr(refunded?"Advance refunded":"Advance")} · ${money(advance)} · ${advanceMode?.toUpperCase()}'),
                 if(advance>0&&!refunded&&_billId==null)Text('${tr("Balance due")} · ${money(r2(o.total-advance))}'),
-                if (o.paymentMode != null) Text('Payment: ${o.paymentMode}', style: const TextStyle(color: Color(0xFF6B7688))),
+                if (o.paymentMode != null) Text('${tr('Payment')}: ${o.paymentMode}', style: const TextStyle(color: Color(0xFF6B7688))),
               ]),
             ),
           ),
@@ -488,7 +488,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
                 child: FilledButton(
                   style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48), backgroundColor: s == 'Cancelled' ? kRed : kBlue),
                   onPressed: _busy||_loading||_err!=null ? null : () => _set(s),
-                  child: Text(s == 'Cancelled' ? tr('Cancel order') : o.pickup!=null?tr('Pack & reserve stock'):'Mark as $s'),
+                  child: Text(s == 'Cancelled' ? tr('Cancel order') : o.pickup!=null?tr('Pack & reserve stock'):'${tr('Mark as')} ${tr(s)}'),
                 ),
               ),
         ]),

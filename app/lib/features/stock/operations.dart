@@ -64,11 +64,11 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
   Future<void> _vendor([Map? old])async{
     final name=TextEditingController(text:old?['name']), phone=TextEditingController(text:old?['phone']);
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('Supplier'),content:Column(mainAxisSize:MainAxisSize.min,children:[
-        TextField(controller:name,decoration:const InputDecoration(labelText:'Name')),
-        TextField(controller:phone,keyboardType:TextInputType.phone,decoration:const InputDecoration(labelText:'Phone')),
-      ]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
-        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save'))]));
+      title:Text(tr('Supplier')),content:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextField(controller:name,decoration:InputDecoration(labelText:tr('Name'))),
+        TextField(controller:phone,keyboardType:TextInputType.phone,decoration:InputDecoration(labelText:tr('Phone'))),
+      ]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Cancel'))),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(tr('Save')))]));
     if(ok!=true || name.text.trim().isEmpty || !mounted)return;
     try{
       final data={'name':name.text.trim(),'phone':phone.text.trim()};
@@ -123,8 +123,8 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
       if(afterSale)tr('All items go back to stock'),
     ].join(' · ');
     final yes=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:Text('Confirm $kind'),
-      content:Text(summary),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
-      FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Confirm'))]));
+      content:Text(summary),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Cancel'))),
+      FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(tr('Confirm')))]));
     if(yes!=true||!mounted)return;
     setState(()=>busy=true);
     try{
@@ -156,7 +156,7 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
         final id=await showModalBottomSheet<String>(context:context,isScrollControlled:true,useSafeArea:true,
           builder:(ctx)=>StatefulBuilder(builder:(_,update)=>FractionallySizedBox(heightFactor:.82,child:Scaffold(
             appBar:AppBar(title:Text(label)),body:Column(children:[
-              Padding(padding:const EdgeInsets.all(12),child:TextField(decoration:const InputDecoration(hintText:'Search'),
+              Padding(padding:const EdgeInsets.all(12),child:TextField(decoration:InputDecoration(hintText:tr('Search')),
                 onChanged:(v)=>update(()=>q=v.toLowerCase()))),
               Expanded(child:ListView(children:[for(final e in values.entries)
                 if(e.value.toLowerCase().contains(q)) ListTile(title:Text(e.value),onTap:()=>Navigator.pop(ctx,e.key))])),
@@ -186,8 +186,8 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
           ],
           if(buying)...[
             choose('Supplier',vendor,vendors,(id)=>vendor=id),
-            Wrap(children:[TextButton.icon(onPressed:()=>_vendor(),icon:const Icon(Icons.add),label:const Text('Supplier')),
-              if(vendors.containsKey(vendor))TextButton(onPressed:()=>_vendor(suppliers.firstWhere((s)=>s['id']==vendor)),child:const Text('Edit supplier'))]),
+            Wrap(children:[TextButton.icon(onPressed:()=>_vendor(),icon:const Icon(Icons.add),label:Text(tr('Supplier'))),
+              if(vendors.containsKey(vendor))TextButton(onPressed:()=>_vendor(suppliers.firstWhere((s)=>s['id']==vendor)),child:Text(tr('Edit supplier')))]),
           ],
           if(kind!='Return')choose(afterSale?'Replacement':'Product',product,
             {for(final p in products)if(p.active)p.id:'${p.name} · stock ${p.stock} · ${money(p.retailPrice)}'},(id){
@@ -224,9 +224,9 @@ Future<void> barcodeLabel(BuildContext context,Product p)async{
     if(code.isEmpty){
       final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
         title:Text('Generate barcode for ${p.name}?'),
-        content:const Text('This will save a new code to the product and print labels for it.'),
-        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
-          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Generate'))]));
+        content:Text(tr('This will save a new code to the product and print labels for it.')),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:Text(tr('Cancel'))),
+          FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(tr('Generate')))]));
       if(ok!=true||!context.mounted)return;
       code='DS${p.id.replaceAll("-","").substring(0,12).toUpperCase()}';
       final row=await _db.from('products').update({'barcode':code}).eq('id',p.id)

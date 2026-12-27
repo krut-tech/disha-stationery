@@ -232,7 +232,7 @@ class _HomeScreenState extends State<HomeScreen> {
       for (var i = 0; i < pages.length; i++)
         if (!_visited.contains(i)) const SizedBox.shrink()
         else if (requirements[i].isNotEmpty && !_can(requirements[i]))
-          const Center(child: Text('Ask the owner for access to this feature.'))
+          Center(child: Text(tr('Ask the owner for access to this feature.')))
         else TickerMode(enabled: i == _tab, child: ExcludeFocus(excluding: i != _tab, child: pages[i])),
     ]);
   }
