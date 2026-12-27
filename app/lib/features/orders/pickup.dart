@@ -182,7 +182,6 @@ Future<String?> collectPickup(BuildContext context,OrderRow o,bool taxed,double 
         FilledButton(onPressed:amount()==null||qrOpen?null:()=>Navigator.pop(ctx,true),child:Text(tr(advance?'Save advance':'Confirm pickup')))])));
     if(ok!=true||!context.mounted)return null;
     final taken=amount()!;
-    if(mode=='upi'&&!await verifyUpi(context,taken))return null;
     String? customer;
     if(!advance&&taken<remaining&&context.mounted){
       final c=await pickCustomer(context);
@@ -190,6 +189,7 @@ Future<String?> collectPickup(BuildContext context,OrderRow o,bool taxed,double 
       if(!(c.phone??'').replaceAll(RegExp(r'\D'),'').endsWith(o.custPhone!))throw StateError(tr('Select the customer with this phone'));
       customer=c.id;
     }
+    if(mode=='upi'&&(!context.mounted||!await verifyUpi(context,taken)))return null;
     if(!context.mounted)return null;
     release=false;
     final id=await request(advance?'advance':'bill',ticket:ticket,mode:mode,customer:customer,gst:gst,taken:taken);

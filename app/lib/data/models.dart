@@ -13,6 +13,9 @@ class Category {
       );
 }
 
+/// GST rates offered in product and bill forms.
+const gstRates = [0.0, 5.0, 12.0, 18.0, 28.0, 40.0];
+
 class Product {
   Product({
     required this.id,

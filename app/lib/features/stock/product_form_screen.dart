@@ -4,6 +4,19 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repo.dart';
 
+/// Asks before typed changes are thrown away.
+Future<bool> confirmDiscard(BuildContext context) async =>
+    await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+              title: Text(tr('Close without saving?')),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Keep editing'))),
+                FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Discard'))),
+              ],
+            )) ==
+    true;
+
 class ProductFormScreen extends StatefulWidget {
   const ProductFormScreen({super.key, this.product, required this.categories,this.forSale=false});
   final bool forSale;
@@ -47,7 +60,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   bool _saving = false;
   String? _err;
 
-  static const _gstRates = [0.0, 5.0, 12.0, 18.0, 28.0];
+  static const _decimal = TextInputType.numberWithOptions(decimal: true);
+  // A rate saved elsewhere must still be selectable here.
+  late final _gstRates = {...gstRates, widget.product?.gstRate ?? 0}.toList()..sort();
+  bool _dirty = false;
 
   @override
   void dispose() {
@@ -66,7 +82,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   String? _optNum(String? v) {
     if (v == null || v.trim().isEmpty) return null;
-    return double.tryParse(v.trim()) == null ? tr('Enter a number') : null;
+    final n = double.tryParse(v.trim());
+    return n == null || !n.isFinite || n < 0 ? tr('Enter a number') : null;
   }
 
   Future<void> _save() async {
@@ -136,10 +153,20 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   @override
   Widget build(BuildContext context) {
     final isNew = widget.product == null;
-    return Scaffold(
+    return PopScope(
+      canPop: !_dirty && !_saving,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop || _saving) return;
+        final nav = Navigator.of(context);
+        if (await confirmDiscard(context) && mounted) nav.pop();
+      },
+      child: Scaffold(
       appBar: AppBar(title: Text(tr(isNew ? 'Naya product' : 'Product edit'))),
       body: Form(
         key: _form,
+        onChanged: () {
+          if (!_dirty) setState(() => _dirty = true);
+        },
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
@@ -157,7 +184,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   DropdownMenuItem<String?>(value: null, child: Text(tr('None'))),
                   for (final c in widget.categories) DropdownMenuItem<String?>(value: c.id, child: Text(c.name)),
                 ],
-                (v) => setState(() => _cat = v),
+                (v) => setState(() {
+                  _cat = v;
+                  _dirty = true;
+                }),
               ),
               Row(children: [
                 Expanded(child: _field('Brand', _brand)),
@@ -172,7 +202,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     'GST %',
                     _gst,
                     [for (final g in _gstRates) DropdownMenuItem(value: g, child: Text('${g.toStringAsFixed(0)}%'))],
-                    (v) => setState(() => _gst = v ?? 0),
+                    (v) => setState(() {
+                      _gst = v ?? 0;
+                      _dirty = true;
+                    }),
                   ),
                 ),
               ]),
@@ -182,19 +215,19 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   child: Text(tr('Items with 0% GST appear on the bill of supply.'), style: TextStyle(color: Color(0xFF6B7688), fontSize: 12)),
                 ),
               Row(children: [
-                Expanded(child: _field('Kharid rate', _purchase, kb: TextInputType.number, v: _optNum)),
+                Expanded(child: _field('Kharid rate', _purchase, kb: _decimal, v: _optNum)),
                 const SizedBox(width: 12),
-                Expanded(child: _field('MRP', _mrp, kb: TextInputType.number, v: _optNum)),
+                Expanded(child: _field('MRP', _mrp, kb: _decimal, v: _optNum)),
               ]),
               Row(children: [
                 Expanded(
-                  child: _field('Retail rate *', _retail, kb: TextInputType.number, v: (v) {
+                  child: _field('Retail rate *', _retail, kb: _decimal, v: (v) {
                     final n = double.tryParse((v ?? '').trim());
-                    return (n == null || n <= 0) ? tr('Enter a price') : null;
+                    return (n == null || !n.isFinite || n <= 0) ? tr('Enter a price') : null;
                   }),
                 ),
                 const SizedBox(width: 12),
-                Expanded(child: _field('Wholesale rate', _wholesale, kb: TextInputType.number, v: _optNum)),
+                Expanded(child: _field('Wholesale rate', _wholesale, kb: _decimal, v: _optNum)),
               ]),
               Row(children: [
                 if (isNew)
@@ -226,8 +259,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   padding: EdgeInsets.only(bottom: 10),
                   child: Text(tr('Tap the quantity in the stock list to record an adjustment.'), style: TextStyle(color: Color(0xFF6B7688), fontSize: 12)),
                 ),
-              SwitchListTile(value: _web, onChanged: (v) => setState(() => _web = v), title: Text(tr('Website par dikhao'))),
-              SwitchListTile(value: _active, onChanged: (v) => setState(() => _active = v), title: Text(tr('Product chalu hai'))),
+              SwitchListTile(value: _web, onChanged: (v) => setState(() {
+                _web = v;
+                _dirty = true;
+              }), title: Text(tr('Website par dikhao'))),
+              SwitchListTile(value: _active, onChanged: (v) => setState(() {
+                _active = v;
+                _dirty = true;
+              }), title: Text(tr('Product chalu hai'))),
               if (_err != null) Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(_err!, style: const TextStyle(color: kRed))),
               const SizedBox(height: 8),
               SizedBox(
@@ -243,6 +282,6 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           ),
         ),
       ),
-    );
+    ));
   }
 }

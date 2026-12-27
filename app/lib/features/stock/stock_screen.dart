@@ -139,7 +139,10 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                 ButtonSegment(value: 'remove', label: Text(tr('Stock ghatao'))),
               ],
               selected: {mode},
-              onSelectionChanged: (s) => setS(() => mode = s.first),
+              onSelectionChanged: (s) => setS((){
+                mode = s.first;
+                reason = mode=='remove' ? 'Damage' : 'Purchase';
+              }),
             ),
             const SizedBox(height: 12),
             TextField(
@@ -154,8 +157,10 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                 child: DropdownButton<String>(
                   value: reason,
                   isExpanded: true,
-                  items: const ['Purchase', 'Return', 'Damage', 'Count correction', 'Other']
-                      .map((r) => DropdownMenuItem(value: r, child: Text(r)))
+                  items: (mode=='remove'
+                      ? const ['Damage', 'Lost', 'Return', 'Count correction', 'Other']
+                      : const ['Purchase', 'Return', 'Count correction', 'Other'])
+                      .map((r) => DropdownMenuItem(value: r, child: Text(tr(r))))
                       .toList(),
                   onChanged: (v) => setS(() => reason = v ?? reason),
                 ),

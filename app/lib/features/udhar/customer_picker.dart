@@ -117,6 +117,12 @@ class _CustomerFormDialogState extends State<_CustomerFormDialog> {
       setState(() => _err = tr('Enter a name'));
       return;
     }
+    final typed = _limit.text.replaceAll(RegExp(r'[,\s₹]'), '');
+    final limit = typed.isEmpty ? 0.0 : double.tryParse(typed);
+    if (limit == null || !limit.isFinite || limit < 0) {
+      setState(() => _err = tr('Enter a valid credit limit'));
+      return;
+    }
     setState(() {
       _saving = true;
       _err = null;
@@ -127,7 +133,7 @@ class _CustomerFormDialogState extends State<_CustomerFormDialog> {
         name: _name.text,
         phone: _phone.text,
         address: _address.text,
-        creditLimit: double.tryParse(_limit.text.trim()) ?? 0,
+        creditLimit: limit,
         wholesale: _wholesale,
       );
       if (mounted) Navigator.of(context).pop(c);

@@ -189,9 +189,15 @@ class _ShopOperationsState extends State<ShopOperations> with ShopWatch<ShopOper
               pack=null;product=id;rate.text=products.firstWhere((p)=>p.id==id).purchasePrice.toString();
             }),
           if(!afterSale)for(final p in products)if(p.id==product)PackPicker(p,pack,(v)=>setState(()=>pack=v)),
-          Row(children:[Expanded(child:TextField(controller:qty,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Quantity'))),
+          Row(children:[Expanded(child:TextField(controller:qty,keyboardType:TextInputType.number,onChanged:(_)=>setState((){}),decoration:InputDecoration(labelText:tr('Quantity')))),
             if(buying)...[const SizedBox(width:10),Expanded(child:TextField(controller:rate,keyboardType:const TextInputType.numberWithOptions(decimal:true),
-              decoration:const InputDecoration(labelText:'Unit cost ₹')))] ]),
+              onChanged:(_)=>setState((){}),decoration:InputDecoration(labelText:tr('Cost per piece ₹'))))] ]),
+          if(buying)Padding(padding:const EdgeInsets.only(top:6),child:Builder(builder:(_){
+            final factor=products.where((p)=>p.id==product).firstOrNull?.packs[pack]??1;
+            final count=(int.tryParse(qty.text)??0)*factor;
+            final cost=double.tryParse(rate.text)??0;
+            return Text('$count ${tr('pieces')} × ${money(cost)} = ${money(r2(count*cost))}');
+          })),
           const SizedBox(height:10),TextField(controller:note,maxLength:200,decoration:InputDecoration(labelText:tr('Reference / reason'))),
           FilledButton(onPressed:_submit,child:Text(busy?'Saving...':'Record $kind')),
         ],

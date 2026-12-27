@@ -204,7 +204,7 @@ class _ReviewState extends State<ReceiptReview>{
       field('Price per selected unit',item.price,(v)=>item.price=v,number:true),
       if(p==null)Row(children:[
         Expanded(flex:2,child:field(looseUnits.contains(item.pack)?'Retail price':'Retail per piece',item.retail,(v)=>item.retail=v,number:true)),
-        const SizedBox(width:10),Expanded(child:field('GST %',item.tax,(v)=>item.tax=v,number:true)),
+        const SizedBox(width:10),Expanded(child:taxPicker(item)),
       ]),
       if(p==null)...[
         Row(children:[Expanded(child:field('Brand',item.brand,(v)=>item.brand=v)),const SizedBox(width:10),
@@ -264,6 +264,32 @@ class _ReviewState extends State<ReceiptReview>{
 
   final categoryRevision=<ReceiptLine,String>{};
 
+  Widget taxPicker(ReceiptLine item){
+    final now=double.tryParse(item.tax);
+    final rates={...gstRates,if(now!=null)now}.toList()..sort();
+    return Padding(padding:const EdgeInsets.symmetric(vertical:6),
+      child:InputDecorator(decoration:InputDecoration(labelText:tr('GST %')),isEmpty:now==null,
+        child:DropdownButtonHideUnderline(child:DropdownButton<double>(
+          value:now,isExpanded:true,isDense:true,
+          items:[for(final g in rates)DropdownMenuItem(value:g,child:Text('${g.toStringAsFixed(g%1==0?0:2)}%'))],
+          onChanged:(v)=>setState(()=>item.tax=v==null?'':v.toStringAsFixed(v%1==0?0:2))))));
+  }
+
+  Widget datePicker()=>Padding(padding:const EdgeInsets.symmetric(vertical:6),
+    child:InkWell(
+      onTap:()async{
+        final now=DateTime.now();
+        final old=DateTime.tryParse(receipt.date);
+        final first=DateTime(2000);
+        final picked=await showDatePicker(context:context,firstDate:first,lastDate:now,
+          initialDate:old==null||old.isBefore(first)||old.isAfter(now)?now:old);
+        if(picked!=null&&mounted)setState(()=>receipt.date=picked.toIso8601String().split('T').first);
+      },
+      child:InputDecorator(
+        decoration:InputDecoration(labelText:tr('Invoice date'),suffixIcon:const Icon(Icons.calendar_today,size:18)),
+        isEmpty:receipt.date.isEmpty,
+        child:Text(receipt.date))));
+
   Future<void> confirm()async{
     if(busy)return;
     if(receipt.skipped.isNotEmpty&&!checked){message(tr('Check unmatched lines'));return;}
@@ -311,7 +337,12 @@ class _ReviewState extends State<ReceiptReview>{
   @override
   Widget build(BuildContext context){
     final waiting=items.where((i)=>!i.valid).length;
-    return PopScope(canPop:!busy,child:Scaffold(
+    return PopScope(canPop:!busy&&items.isEmpty,
+      onPopInvokedWithResult:(didPop,_)async{
+        if(didPop||busy)return;
+        final nav=Navigator.of(context);
+        if(await confirmDiscard(context)&&mounted)nav.pop();
+      },child:Scaffold(
     appBar:AppBar(title:Text(tr('Review items'))),
     body:AbsorbPointer(absorbing:busy,child:Center(child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:700),
       child:SingleChildScrollView(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
@@ -322,7 +353,7 @@ class _ReviewState extends State<ReceiptReview>{
         Row(children:[
           Expanded(child:field('Invoice number',receipt.invoice,(v)=>receipt.invoice=v)),
           const SizedBox(width:10),
-          Expanded(child:field('Invoice date (YYYY-MM-DD)',receipt.date,(v)=>receipt.date=v)),
+          Expanded(child:datePicker()),
         ]),
         const SizedBox(height:6),
         if(items.isNotEmpty)overview(),

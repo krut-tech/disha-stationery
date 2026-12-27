@@ -15,6 +15,17 @@ String tr(String key){
   return switch(language.value){'gu'=>entry.$3,'hi'=>entry.$2,_=>entry.$1};
 }
 const _labels=<String,(String,String,String)>{
+  'Enter a valid credit limit':('Enter a valid credit limit','सही उधार सीमा लिखें','સાચી ઉધાર મર્યાદા લખો'),
+  'Close without saving?':('Close without saving?','बिना सेव किए बंद करें?','સેવ કર્યા વગર બંધ કરવું?'),
+  'Keep editing':('Keep editing','संपादन जारी रखें','સુધારવાનું ચાલુ રાખો'),
+  'Invoice date':('Invoice date','बिल की तारीख','બિલની તારીખ'),
+  'Cost per piece ₹':('Cost per piece ₹','प्रति पीस खरीद भाव ₹','નંગ દીઠ ખરીદ ભાવ ₹'),
+  'pieces':('pieces','पीस','નંગ'),
+  'Barcode not found':('Barcode not found','बारकोड नहीं मिला','બારકોડ મળ્યો નહીં'),
+  'Damage':('Damage','खराब','ખરાબ'),
+  'Lost':('Lost','गुम','ખોવાયું'),
+  'Return':('Return','वापसी','પરત'),
+  'Count correction':('Count correction','गिनती सुधार','ગણતરી સુધારો'),
   'Retail price is not above cost with GST':('Retail price is not above cost with GST','बिक्री भाव GST सहित खरीद से ज़्यादा नहीं है','વેચાણ ભાવ GST સહિત ખરીદી કરતાં વધારે નથી'),
   'Could not reload the product. Go back and scan again.':('Could not reload the product. Go back and scan again.','उत्पाद दोबारा नहीं पढ़ा गया। वापस जाकर फिर स्कैन करें।','વસ્તુ ફરી વાંચી શકાઈ નહીં. પાછા જઈ ફરી સ્કેન કરો.'),
   'MRP':('MRP','MRP','MRP'),

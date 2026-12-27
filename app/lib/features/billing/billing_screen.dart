@@ -150,6 +150,12 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
       _msg(error);
       _search.clear();
       setState(() => _q = '');
+      // Keep the box ready for the next USB scan.
+      _focus.requestFocus();
+    } else if (RegExp(r'^\d{6,}$').hasMatch(code)) {
+      _msg('${tr('Barcode not found')}: $code');
+      _focus.requestFocus();
+      _search.selection = TextSelection(baseOffset: 0, extentOffset: _search.text.length);
     }
   }
 

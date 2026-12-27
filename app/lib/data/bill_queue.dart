@@ -14,6 +14,7 @@ class BillQueue {
   static bool _sending = false;
   static final conflicts = <String,String>{};
   static bool _empty = false;
+  static int _added = 0;
   static String? _scope;
 
   static Future<Map<String,Map<String,dynamic>>> pending() async {
@@ -25,14 +26,20 @@ class BillQueue {
   }
 
   static Future<String?> submit(Map<String,dynamic> body,{bool checkout=false}) async {
-    if (_sending) throw StateError('Sync running. Try again in a moment.');
-    _sending = true;
     _empty = false;
+    final rng = Random.secure();
+    final id = base64Url.encode(List.generate(24, (_) => rng.nextInt(256)));
+    final request = {...body, 'p_request': id};
+    final key = '$prefix$id';
+    // A background sync must not block the counter: keep it for the next run.
+    if (_sending) {
+      await storage.write(key:key,value:jsonEncode(request));
+      if(checkout)await storage.delete(key:'draft_$prefix');
+      _added++;
+      return null;
+    }
+    _sending = true;
     try {
-      final rng = Random.secure();
-      final id = base64Url.encode(List.generate(24, (_) => rng.nextInt(256)));
-      final request = {...body, 'p_request': id};
-      final key = '$prefix$id';
       await storage.write(key:key,value:jsonEncode(request));
       try {
         if(checkout)await storage.delete(key:'draft_$prefix');
@@ -81,6 +88,7 @@ class BillQueue {
     _sending = true;
     try {
       _scope = prefix;
+      final added = _added;
       final entries = await pending();
       var count = 0;
       for (final e in entries.entries) {
@@ -94,8 +102,9 @@ class BillQueue {
           return 'Pending: ${entries.length-count}. Retry when online.';
         }
       }
-      _empty = count == entries.length;
-      if (!_empty) return 'Pending: ${entries.length-count}. Check More > Sync.';
+      final sent = count == entries.length;
+      _empty = sent && added == _added;
+      if (!sent) return 'Pending: ${entries.length-count}. Check More > Sync.';
       return count == 0 ? '' : '$count synced. Check history.';
     } finally {
       _sending = false;
