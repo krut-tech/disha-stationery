@@ -654,8 +654,9 @@ class CartPanel extends StatelessWidget {
               IconButton(onPressed:()=>draft.dec(item.product),icon:const Icon(Icons.remove_circle_outline)),
               TextButton(onPressed:()async{
                 final v=await askNumber(context,'${item.product.name} - ${tr('Quantity')}','${item.qty}');
-                if(v==null||!mounted||v<0||v>2147483647||v!=v.roundToDouble())return;
-                _msg(draft.setQty(item,v.toInt()));
+                if(v==null||!context.mounted||v<0||v>2147483647||v!=v.roundToDouble())return;
+                final msg=draft.setQty(item,v.toInt());
+                if(msg!=null)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(msg)));
               },child:Text('${item.qty}')),
               IconButton(onPressed:item.qty>=item.product.stock?null:()=>draft.add(item.product),icon:const Icon(Icons.add_circle_outline)),
             ]),
