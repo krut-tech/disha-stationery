@@ -145,7 +145,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
             Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             PackPicker(p,pack,(v)=>setS(()=>pack=v)),
-            Text('${tr('Current stock')}: ${p.stock} ${p.unit}', style: const TextStyle(color: Color(0xFF6B7688))),
+            Text('${tr('Current stock')}: ${p.stock} ${p.unit}', style: const TextStyle(color: muted)),
             const SizedBox(height: 14),
             SegmentedButton<String>(
               segments: [

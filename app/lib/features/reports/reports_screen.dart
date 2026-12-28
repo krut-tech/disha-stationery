@@ -114,7 +114,7 @@ class _ReportsScreenState extends State<ReportsScreen> with ShopWatch<ReportsScr
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: Color(0xFF6B7688))),
+            Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: muted)),
             const SizedBox(height: 6),
             ...kids,
           ]),
@@ -147,7 +147,7 @@ class _ReportsScreenState extends State<ReportsScreen> with ShopWatch<ReportsScr
           Wrap(spacing:18,children:[Text('Collected  ${money(paid)}'),Text('Credit  ${money(sale-paid)}')]),
         ]))),
       _card(tr('Sales'), [
-        _kv(tr('Total sales'), money(sale), bold: true, color: kBlue),
+        _kv(tr('Total sales'), money(sale), bold: true, color: context.accent),
         _kv(tr('Refunds'),money(numD(b['refunds']))),
         _kv(tr('Sales after refunds'),money(sale-numD(b['refunds']))),
         _kv(tr('Bills'), '$cnt'),
@@ -170,7 +170,7 @@ class _ReportsScreenState extends State<ReportsScreen> with ShopWatch<ReportsScr
             tWithCost > 0
                 ? '${tr('Profit excludes tax and uses only items with known costs. Sales covered')} ${coverage.toStringAsFixed(0)}%'
                 : tr('Enter purchase costs to see profit.'),
-            style: const TextStyle(fontSize: 12, color: Color(0xFF6B7688)),
+            style: const TextStyle(fontSize: 12, color: muted),
           ),
         ),
       ]),

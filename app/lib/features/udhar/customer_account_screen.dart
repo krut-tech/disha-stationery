@@ -314,13 +314,13 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
                     padding: const EdgeInsets.all(16),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text([if (c.phone != null) c.phone!, if (c.wholesale) tr('Wholesale'), if (c.creditLimit > 0) 'Limit ${money(c.creditLimit)}'].join(' · '),
-                          style: const TextStyle(color: Color(0xFF6B7688))),
+                          style: const TextStyle(color: muted)),
                       const SizedBox(height: 6),
                       if ((c.address ?? '').isNotEmpty) Text(c.address!),
                       if (overdue) Text('${tr('OVERDUE')} · ${fmtDate(c.dueDate!)}', style: const TextStyle(color: kRed)),
                       if (c.creditLimit > 0) _line(tr('Available credit'), money(r2(c.creditLimit - c.balance).clamp(0, c.creditLimit))),
                       Text(tr('Outstanding balance'), style: TextStyle(fontSize: 13)),
-                      Text(money(c.balance), style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800, color: c.balance > 0 ? kRed : const Color(0xFF16A34A))),
+                      Text(money(c.balance), style: heading(34, color: c.balance > 0 ? context.tone(kRedSoft, kRedText).$2 : context.tone(kGreenSoft, sea).$2)),
                       const SizedBox(height: 10),
                       FilledButton.icon(
                         onPressed: !collecting && c.balance > 0 ? () => _receive(c) : null,
@@ -376,13 +376,13 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
                         ? () => exportKhata(context, KhataReport.receipt(c, e.$1, e.$2))
                         : e.$1.billId == null ? null : () => Navigator.of(context).push(
                             MaterialPageRoute(builder: (_) => BillPreviewScreen(billId: e.$1.billId!))),
-                      leading: OutlineIcon(e.$1.kind == 'bill' ? Icons.receipt_long : Icons.arrow_downward, color: e.$1.kind == 'bill' ? kRed : const Color(0xFF16A34A)),
+                      leading: OutlineIcon(e.$1.kind == 'bill' ? Icons.receipt_long : Icons.arrow_downward, color: e.$1.kind == 'bill' ? kRed : sea),
                       title: Text(e.$1.kind == 'bill' ? '${tr('Bill')} ${e.$1.billNo ?? ''}' : '${tr(e.$1.label)}${e.$1.mode != null ? ' (${e.$1.mode!.toUpperCase()})' : ''}'),
                       subtitle: Text('${e.$1.kind == 'payment' ? tr('Receipt PDF') : tr('View bill')} · ${fmtDateTime(e.$1.createdAt)}${(e.$1.reference ?? '').isNotEmpty ? ' · ${e.$1.reference}' : ''}'),
                       trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                         Text('${e.$1.kind == 'bill'||e.$1.amount<0 ? '+' : '-'}${money(e.$1.amount.abs())}',
-                            style: TextStyle(fontWeight: FontWeight.w800, color: e.$1.kind == 'bill' ? kRed : const Color(0xFF16A34A))),
-                        Text('${tr('Balance due')} ${money(e.$2)}', style: const TextStyle(fontSize: 11, color: Color(0xFF6B7688))),
+                            style: TextStyle(fontWeight: FontWeight.w800, color: e.$1.kind == 'bill' ? kRed : sea)),
+                        Text('${tr('Balance due')} ${money(e.$2)}', style: const TextStyle(fontSize: 11, color: muted)),
                       ]),
                     ),
                   ),

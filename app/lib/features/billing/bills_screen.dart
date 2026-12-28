@@ -1,3 +1,4 @@
+import '../../core/ui.dart';
 import '../../data/bill_queue.dart';
 import '../more/sync_screen.dart';
 import '../../core/outline_icon.dart';
@@ -71,7 +72,7 @@ class _BillsScreenState extends State<BillsScreen> with ShopWatch<BillsScreen> {
                   if (!snap.hasData && snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
                   if (snap.hasError) return Center(child: Text(errText(snap.error!), style: const TextStyle(color: kRed)));
                   final list = snap.data!;
-                  if (list.isEmpty && _offset == 0) return Center(child: Text(tr('No bills found')));
+                  if (list.isEmpty && _offset == 0) return EmptyState(tr('No bills found'), icon: Icons.receipt_long_outlined);
                   return ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                     itemCount: (list.length > 50 ? 50 : list.length) + 1,
@@ -85,12 +86,14 @@ class _BillsScreenState extends State<BillsScreen> with ShopWatch<BillsScreen> {
                       }
                       final b = list[i];
                       return Card(
+                        margin: const EdgeInsets.only(bottom: 8),
                         child: ListTile(
                           title: Text('${b.billNo}  ·  ${b.customerName ?? tr('Walk-in')}', style: const TextStyle(fontWeight: FontWeight.w700)),
                           subtitle: Text('${fmtDateTime(b.createdAt)} · ${b.isGst ? 'GST' : 'Non-GST'}\n${tr('Received')} ${money(b.collected)} · ${tr('Balance due')} ${money(b.due)}'),
                           trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-                            Text(money(b.total), style: const TextStyle(fontWeight: FontWeight.w800)),
-                            Text(tr(b.status), style: TextStyle(color: b.due <= 0 ? const Color(0xff159447) : b.collected > 0 ? const Color(0xffc27305) : kRed, fontSize: 11, fontWeight: FontWeight.w700)),
+                            Text(money(b.total), style: heading(16)),
+                            const SizedBox(height: 4),
+                            Pill(tr(b.status), color: b.due <= 0 ? sea : b.collected > 0 ? kAmber : kRed),
                           ]),
                           onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BillPreviewScreen(billId: b.id))),
                         ),

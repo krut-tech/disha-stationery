@@ -1,3 +1,4 @@
+import '../../core/ui.dart';
 import '../../core/counter_preferences.dart';
 import '../../core/outline_icon.dart';
 import '../../core/language.dart';
@@ -482,7 +483,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     if (_loading && _prods.isEmpty) return const Center(child: CircularProgressIndicator());
     if (_err != null && _prods.isEmpty) return Padding(padding: const EdgeInsets.all(12), child: Text(_err!, style: const TextStyle(color: kRed)));
     final r = _results;
-    if (r.isEmpty) return Center(child: Text(tr('No items found')));
+    if (r.isEmpty) return EmptyState(tr('No items found'));
     if(list)return ListView.builder(itemCount:r.length,itemBuilder:(_,i){
       final p=r[i];
       return ListTile(leading:productImage(p,44),title:Text(p.name),subtitle:Text('${money(_d.rateFor(p))} · ${p.stock} ${p.unit}'),

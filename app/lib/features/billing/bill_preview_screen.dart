@@ -175,7 +175,7 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
           padding: EdgeInsets.only(top: 8),
           child: Text(
             tr(s.invoiceLink(b.bill)!=null?'Open the PDF code with the camera for the current UPI QR. Anyone with the link can see the balance for 7 days.':'WhatsApp sends a text bill. To send a PDF, tap Share PDF and choose WhatsApp.'),
-            style: TextStyle(fontSize: 12, color: Color(0xFF6B7688)),
+            style: TextStyle(fontSize: 12, color: muted),
           ),
         ),
       ]),

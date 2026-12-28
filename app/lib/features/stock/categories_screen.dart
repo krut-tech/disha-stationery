@@ -1,3 +1,4 @@
+import '../../core/ui.dart';
 import '../../core/language.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
@@ -109,7 +110,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> with ShopWatch<Cate
           : _err != null
               ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: const TextStyle(color: kRed))))
               : _list.isEmpty
-                  ? Center(child: Text(tr('No categories yet. Tap + Category to add one.'), textAlign: TextAlign.center))
+                  ? EmptyState(tr('No categories yet. Tap + Category to add one.'), icon: Icons.sell_outlined)
                   : ListView.builder(
                       padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
                       itemCount: _list.length,

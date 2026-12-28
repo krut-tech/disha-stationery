@@ -1,3 +1,4 @@
+import '../../core/ui.dart';
 import 'pickup.dart';
 import '../billing/upi.dart';
 import '../billing/bill_preview_screen.dart';
@@ -17,26 +18,22 @@ import '../../data/repo.dart' show errText;
 Color orderColor(String s) {
   switch (s) {
     case 'New':
-      return const Color(0xFFE8730C);
+      return kAmber;
     case 'Packed':
-      return const Color(0xFF2F7DE1);
+      return kBlue;
     case 'Shipped':
-      return const Color(0xFF7C5CFF);
+      return const Color(0xFF6D4BD8);
     case 'Delivered':
-      return const Color(0xFF2E9E6B);
+      return sea;
     case 'Return requested':
     case 'Returned':
       return kRed;
     default:
-      return const Color(0xFF9AA5B8);
+      return muted;
   }
 }
 
-Widget statusPill(String s) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(color: orderColor(s).withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
-      child: Text(tr(s), style: TextStyle(color: orderColor(s), fontWeight: FontWeight.w800, fontSize: 12)),
-    );
+Widget statusPill(String s) => Pill(tr(s), color: orderColor(s));
 
 /// Website orders. Tab on Home.
 class OrdersScreen extends StatefulWidget {
@@ -168,7 +165,7 @@ class _OrdersScreenState extends State<OrdersScreen> with ShopWatch<OrdersScreen
         child: () {
           if (_loading) return const Center(child: CircularProgressIndicator());
           if (_err != null) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: const TextStyle(color: kRed))));
-          if (_rows.isEmpty && _offset == 0) return Center(child: Text(tr('Koi order nahi')));
+          if (_rows.isEmpty && _offset == 0) return EmptyState(tr('Koi order nahi'), icon: Icons.shopping_cart_outlined);
           return RefreshIndicator(
             onRefresh: _load,
             child: ListView.builder(
@@ -401,13 +398,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
       child: Scaffold(
         appBar: AppBar(title: Text('Order #${o.id}')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          Row(children: [statusPill(_status), const Spacer(), Text(fmtDateTime(o.createdAt), style: const TextStyle(color: Color(0xFF6B7688)))]),
+          Row(children: [statusPill(_status), const Spacer(), Text(fmtDateTime(o.createdAt), style: const TextStyle(color: muted))]),
           const SizedBox(height: 12),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(tr('Customer and address'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: Color(0xFF6B7688))),
+                Text(tr('Customer and address'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: muted)),
                 const SizedBox(height: 6),
                 Text(o.custName ?? 'Customer', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 if (o.custPhone != null) Text(o.custPhone!),
@@ -422,7 +419,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(tr('ITEMS'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: Color(0xFF6B7688))),
+                Text(tr('ITEMS'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: muted)),
                 const SizedBox(height: 6),
                 if (_loading) const Center(child: CircularProgressIndicator()),
                 if (_err != null) Text(_err!, style: const TextStyle(color: kRed)),
@@ -438,11 +435,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
                 Row(children: [
                   Text(tr('Total'), style: TextStyle(fontWeight: FontWeight.w800)),
                   const Spacer(),
-                  Text(money(o.total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: kBlue)),
+                  Text(money(o.total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
                 ]),
                 if(advance>0)Text('${tr(refunded?"Advance refunded":"Advance")} · ${money(advance)} · ${advanceMode?.toUpperCase()}'),
                 if(advance>0&&!refunded&&_billId==null)Text('${tr("Balance due")} · ${money(r2(o.total-advance))}'),
-                if (o.paymentMode != null) Text('${tr('Payment')}: ${o.paymentMode}', style: const TextStyle(color: Color(0xFF6B7688))),
+                if (o.paymentMode != null) Text('${tr('Payment')}: ${o.paymentMode}', style: const TextStyle(color: muted)),
               ]),
             ),
           ),
@@ -480,7 +477,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
             FilledButton.icon(onPressed:_busy||_loading||_items.isEmpty||_err!=null?null:_checkout,icon:const Icon(Icons.receipt_long_outlined),label:Text(tr('Collect & bill'))),
           if(_billId!=null)OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BillPreviewScreen(billId:_billId!))),child:Text(tr('View bill'))),
           if (_next.isEmpty)
-            Center(child: Text(_status == 'Returned' ? 'Items returned to stock' : _status, style: const TextStyle(color: Color(0xFF6B7688))))
+            Center(child: Text(_status == 'Returned' ? 'Items returned to stock' : _status, style: const TextStyle(color: muted)))
           else
             for (final s in _next)
               Padding(

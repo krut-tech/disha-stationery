@@ -1,3 +1,4 @@
+import '../../core/ui.dart';
 import '../../core/outline_icon.dart';
 import '../../core/language.dart';
 import '../../data/shop_sync.dart';
@@ -65,7 +66,7 @@ class _CustomerPickerState extends State<_CustomerPicker> with ShopWatch<_Custom
               final list = snap.data!
                   .where((c) => _q.isEmpty || c.name.toLowerCase().contains(_q) || (c.phone ?? '').contains(_q))
                   .toList();
-              if (list.isEmpty) return Center(child: Text(tr('No customer found')));
+              if (list.isEmpty) return EmptyState(tr('No customer found'), icon: Icons.person_outline);
               return ListView.builder(
                 itemCount: list.length,
                 itemBuilder: (_, i) {

@@ -81,12 +81,12 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
               child: Card(child:Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 const Center(child: DishaLogo(size: 84)),
                 const SizedBox(height: 16),
-                const Text('Disha Stationery', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                Text('Disha Stationery', textAlign: TextAlign.center, style: heading(26, color: context.accent)),
                 const SizedBox(height: 6),
                 Text(
                   tr('Sign in to your shop counter'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFF6B7688)),
+                  style: TextStyle(color: muted),
                 ),
                 const SizedBox(height: 28),
                 TextField(
@@ -132,7 +132,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                 Text(
                   tr('Access is managed by the shop owner.'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Color(0xFF6B7688), fontSize: 12),
+                  style: TextStyle(color: muted, fontSize: 12),
                 ),
               ]))),
             ),

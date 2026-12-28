@@ -4,7 +4,7 @@ import '../../core/pin_store.dart';
 import '../../core/theme.dart';
 import 'pin_pad.dart';
 
-const _grey = TextStyle(color: Color(0xFF6B7688), fontSize: 13);
+const _grey = TextStyle(color: muted, fontSize: 13);
 
 /// Make a new PIN (asks twice). onSkip is optional (only on the first login offer).
 class PinSetScreen extends StatefulWidget {

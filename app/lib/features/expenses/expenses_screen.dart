@@ -1,3 +1,4 @@
+import '../../core/ui.dart';
 import '../../core/language.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
@@ -116,17 +117,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> with ShopWatch<Expenses
             IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
           ]),
         ),
-        Card(
-          margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(children: [
-              Text(tr('Monthly expenses'), style: TextStyle(fontWeight: FontWeight.w700)),
-              const Spacer(),
-              Text(money(_total), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: kRed)),
-            ]),
-          ),
-        ),
+        SummaryCard(label: tr('Monthly expenses'), value: money(_total), color: kRed),
         SizedBox(
           height: 44,
           child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
@@ -142,7 +133,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> with ShopWatch<Expenses
           child: () {
             if (_loading) return const Center(child: CircularProgressIndicator());
             if (_err != null) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: const TextStyle(color: kRed))));
-            if (_shown.isEmpty) return Center(child: Text(tr('No expenses this month')));
+            if (_shown.isEmpty) return EmptyState(tr('No expenses this month'), icon: Icons.wallet_outlined);
             return ListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
               itemCount: _shown.length,
@@ -155,7 +146,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> with ShopWatch<Expenses
                     title: Text(tr(e.category), style: const TextStyle(fontWeight: FontWeight.w800)),
                     subtitle: Text('${fmtDate(e.spentOn)}${e.mode != null ? ' · ${tr(e.mode == 'upi' ? 'UPI' : 'Cash')}' : ''}${e.note != null ? ' · ${e.note}' : ''}'),
                     trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Text(money(e.amount), style: const TextStyle(fontWeight: FontWeight.w800)),
+                      Text(money(e.amount), style: heading(16)),
                       IconButton(tooltip: tr('Delete'), icon: const Icon(Icons.delete_outline), onPressed: () => _delete(e)),
                     ]),
                   ),

@@ -237,7 +237,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   const SizedBox(width: 12),
                   Expanded(child: FittedBox(alignment: Alignment.centerRight, fit: BoxFit.scaleDown, child: Text(money(d.total), style: heading(30, color: context.accent)))),
                 ]),
-                if (d.gst) Text(tr('Prices include GST. CGST and SGST appear separately on the bill.'), style: TextStyle(fontSize: 12, color: Color(0xFF6B7688))),
+                if (d.gst) Text(tr('Prices include GST. CGST and SGST appear separately on the bill.'), style: TextStyle(fontSize: 12, color: muted)),
                 TextButton.icon(onPressed:()=>_discount(),icon:const Icon(Icons.percent),
                   label:Text('${tr('Bill')} ${d.percent}%  ·  ${tr('Total saved')} ${money(d.discount)}')),
                 if(d.cust!=null&&d.cust!.creditLimit>0)
@@ -295,7 +295,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   selected: {d.wsale},
                   onSelectionChanged: (s) => _msg(d.setWsale(s.first)),
                 ),
-                if (d.wsale) Padding(padding: EdgeInsets.only(top: 6), child: Text(tr('Items without a wholesale price use the retail price.'), style: TextStyle(fontSize: 12, color: Color(0xFF6B7688)))),
+                if (d.wsale) Padding(padding: EdgeInsets.only(top: 6), child: Text(tr('Items without a wholesale price use the retail price.'), style: TextStyle(fontSize: 12, color: muted))),
                 _section(tr('PAYMENT')),
                 SegmentedButton<String>(
                   showSelectedIcon:false,

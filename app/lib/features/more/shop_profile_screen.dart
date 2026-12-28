@@ -135,7 +135,7 @@ class _ShopProfileScreenState extends State<ShopProfileScreen> {
                   TextField(controller:_upi,readOnly:_saving,autocorrect:false,enableSuggestions:false,maxLength:100,
                     decoration:InputDecoration(labelText:tr('Shop UPI ID'),hintText:'shop@bank',prefixIcon:const Icon(Icons.qr_code))),
                   TextField(controller:_footer,maxLength:100,decoration:InputDecoration(labelText:tr('Invoice footer'))),
-                  Text(tr('These details appear on bills.'), style: TextStyle(color: Color(0xFF6B7688))),
+                  Text(tr('These details appear on bills.'), style: TextStyle(color: muted)),
                   const SizedBox(height: 12),
                   TextField(controller: _name, decoration: InputDecoration(labelText: tr('Shop ka naam'), border: OutlineInputBorder())),
                   const SizedBox(height: 12),

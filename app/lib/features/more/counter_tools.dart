@@ -1,3 +1,4 @@
+import '../../core/ui.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/language.dart';
@@ -59,7 +60,7 @@ class _Tools extends State<CounterTools>{
           Padding(padding:const EdgeInsets.only(left:8),child:ChoiceChip(label:Text(tr(f)),selected:filter==f,onSelected:(_)=>setState(()=>filter=f))),
       ])),
       if(filter=='Reorder')Padding(padding:const EdgeInsets.all(14),child:Text(tr('Minimum plus 7 days of sales less stock'))),
-      Expanded(child:rows.isEmpty?Center(child:Text(tr('No matches'))):ListView.builder(
+      Expanded(child:rows.isEmpty?EmptyState(tr('No matches')):ListView.builder(
         itemCount:rows.length,itemBuilder:(_,i){
           final p=rows[i];
           return Card(margin:const EdgeInsets.symmetric(horizontal:14,vertical:5),child:Padding(

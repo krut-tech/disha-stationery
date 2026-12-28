@@ -1,3 +1,4 @@
+import '../../core/ui.dart';
 import '../../core/language.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -35,7 +36,7 @@ class _ApprovalsState extends State<Approvals>{
     body:FutureBuilder<List<Map<String,dynamic>>>(future:pending,builder:(_,snap){
       if(snap.hasError)return Center(child:Text(errText(snap.error!)));
       if(!snap.hasData)return Center(child:CircularProgressIndicator());
-      if(snap.data!.isEmpty)return Center(child:Text(tr('No pending edits')));
+      if(snap.data!.isEmpty)return EmptyState(tr('No pending edits'), icon: Icons.fact_check_outlined);
       return ListView(padding:const EdgeInsets.all(16),children:[
         for(final r in snap.data!)Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(
           crossAxisAlignment:CrossAxisAlignment.start,children:[

@@ -282,7 +282,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               if (_gst == 0)
                 Padding(
                   padding: EdgeInsets.only(bottom: 14),
-                  child: Text(tr('Items with 0% GST appear on the bill of supply.'), style: TextStyle(color: Color(0xFF6B7688), fontSize: 12)),
+                  child: Text(tr('Items with 0% GST appear on the bill of supply.'), style: TextStyle(color: muted, fontSize: 12)),
                 ),
               Row(children: [
                 Expanded(child: _field('Kharid rate', _purchase, kb: _decimal, v: _optNum)),
@@ -341,7 +341,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               if (!isNew)
                 Padding(
                   padding: EdgeInsets.only(bottom: 10),
-                  child: Text(tr('Tap the quantity in the stock list to record an adjustment.'), style: TextStyle(color: Color(0xFF6B7688), fontSize: 12)),
+                  child: Text(tr('Tap the quantity in the stock list to record an adjustment.'), style: TextStyle(color: muted, fontSize: 12)),
                 ),
               _section('Website'),
               SwitchListTile(value: _web, onChanged: (v) => setState(() {

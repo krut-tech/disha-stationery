@@ -1,3 +1,4 @@
+import '../../core/ui.dart';
 import '../../core/language.dart';
 import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
@@ -146,9 +147,12 @@ class _UsersScreenState extends State<UsersScreen> with ShopWatch<UsersScreen> {
             Card(
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
-                leading: CircleAvatar(child: Icon(s.role == 'owner' ? Icons.verified_user_outlined : Icons.person_outline)),
+                leading: Initials(s.name ?? s.email ?? 'User', color: s.role == 'owner' ? kBlue : sea),
                 title: Text(s.name ?? s.email ?? 'User', style: const TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Text('${s.email ?? ''} · ${s.role == 'owner' ? 'Owner' : tr('Staff')}'),
+                subtitle: Padding(padding: const EdgeInsets.only(top: 4), child: Wrap(spacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  Pill(s.role == 'owner' ? 'Owner' : tr('Staff'), color: s.role == 'owner' ? kBlue : sea),
+                  Text(s.email ?? '', style: TextStyle(fontSize: 12, color: context.hint)),
+                ])),
                 trailing: s.role == 'owner' ? null : Wrap(children:[
                   IconButton(tooltip:'Permissions',icon: const Icon(Icons.tune),onPressed: () => _permissions(s)),
                   IconButton(icon: const Icon(Icons.person_remove_outlined), onPressed: () => _remove(s)),

@@ -31,7 +31,7 @@ class ComingSoon extends StatelessWidget {
           const SizedBox(height: 12),
           Text(tr(title), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          Text(tr('Screen coming soon'), style: TextStyle(color: Color(0xFF6B7688))),
+          Text(tr('Screen coming soon'), style: TextStyle(color: muted)),
         ]),
       );
 }
