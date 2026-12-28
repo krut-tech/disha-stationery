@@ -1,3 +1,4 @@
+import '../../core/packs.dart';
 import '../billing/upi.dart';
 import '../../core/outline_icon.dart';
 import '../../core/language.dart';
@@ -52,10 +53,9 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
   }
 
   Future<void> _editQty(CartLine l) async {
-    final v = await askNumber(context, '${l.product.name} - qty', '${l.qty}');
+    final v = await askPackQuantity(context, l.product, l.qty, l.rate);
     if (v == null || !mounted) return;
-    if(!v.isFinite||v<0||v!=v.round()){_msg(tr('Check quantity and available stock'));return;}
-    _msg(d.setQty(l, v.round()));
+    _msg(d.setQty(l, v));
   }
 
   Future<void> _editRate(CartLine l) async {
@@ -136,34 +136,35 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
         child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: .7, color: context.hint)),
       );
 
-  Widget _line(int i, CartLine l) => Card(
-        margin: const EdgeInsets.only(bottom: 8),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-          child: Row(children: [
-            Text('${i + 1}.', style: const TextStyle(color: Color(0xFF6B7688))),
+  Widget _line(int i, CartLine l) {
+    final packs = packSummary(l.product, l.qty);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 8, 6),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(child: Text('${i + 1}. ${l.product.name}', style: const TextStyle(fontWeight: FontWeight.w700))),
             const SizedBox(width: 8),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(l.product.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                InkWell(onTap:()=>_discount(l),child:Padding(padding:const EdgeInsets.symmetric(vertical:6),
-                  child:Text(tr('Item discount %'),style:TextStyle(fontSize:12,color:sea)))),
-                InkWell(
-                  onTap: () => _editRate(l),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text('${money(l.rate)} / ${l.product.unit}  ✎${d.gst && l.product.gstRate > 0 ? '  · GST ${l.product.gstRate.toStringAsFixed(0)}%' : ''}', style: TextStyle(color: context.accent, fontSize: 12.5, fontWeight: FontWeight.w600)),
-                  ),
-                ),
-              ]),
-            ),
-            IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.remove_circle_outline), onPressed: () => d.dec(l.product)),
-            InkWell(onTap: () => _editQty(l), child: Padding(padding: const EdgeInsets.all(6), child: Text('${l.qty}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)))),
-            IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.add_circle_outline), onPressed: () => _msg(d.add(l.product))),
-            SizedBox(width: 70, child: Text(money(l.amount), textAlign: TextAlign.right, style: const TextStyle(fontWeight: FontWeight.w800))),
+            Padding(padding: const EdgeInsets.only(right: 6), child: Text(money(l.amount), style: heading(16))),
           ]),
-        ),
-      );
+          if (packs.isNotEmpty) Text(packs, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.hint)),
+          Row(children: [
+            Expanded(child: Wrap(spacing: 14, crossAxisAlignment: WrapCrossAlignment.center, children: [
+              InkWell(onTap: () => _editRate(l), child: Padding(padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text('${money(l.rate)} / ${l.product.unit}  ✎${d.gst && l.product.gstRate > 0 ? '  · GST ${l.product.gstRate.toStringAsFixed(0)}%' : ''}',
+                  style: TextStyle(color: context.accent, fontSize: 12.5, fontWeight: FontWeight.w600)))),
+              InkWell(onTap: () => _discount(l), child: Padding(padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(tr('Item discount %'), style: const TextStyle(fontSize: 12, color: sea)))),
+            ])),
+            IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.remove_circle_outline), onPressed: () => d.dec(l.product)),
+            InkWell(onTap: () => _editQty(l), child: Padding(padding: const EdgeInsets.all(8), child: Text('${l.qty}', style: heading(17)))),
+            IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.add_circle_outline), onPressed: () => _msg(d.add(l.product))),
+          ]),
+        ]),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -173,7 +174,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
           Row(children:[Expanded(child:Text(tr(d.gst?'GST bill':'Non-GST bill'),style:Theme.of(context).textTheme.titleLarge)),
             IconButton(onPressed:_saving?null:()=>Navigator.pop(context),tooltip:tr('Back'),icon:const Icon(Icons.close))]),
           for(final l in d.netLines)ListTile(contentPadding:EdgeInsets.zero,
-            title:Text(l.product.name),subtitle:Text('${l.qty} × ${money(l.rate)}'),trailing:Text(money(l.amount))),
+            title:Text(l.product.name),subtitle:Text(['${l.qty} × ${money(l.rate)}',packSummary(l.product,l.qty)].where((t)=>t.isNotEmpty).join(' · ')),trailing:Text(money(l.amount))),
           const Divider(),
           Text(money(d.total),style:Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height:14),
@@ -217,6 +218,31 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
               child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
+                _section(tr('ITEMS')),
+                if (d.cart.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 20),
+                    child: Column(children: [
+                      Text(tr('No items left.')),
+                      TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Back to products'))),
+                    ]),
+                  )
+                else ...[
+                  for (var i = 0; i < d.cart.length; i++) _line(i, d.cart[i]),
+                  Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.add), label: Text(tr('Aur item jodo')))),
+                ],
+                const Divider(height: 24),
+                Row(children: [
+                  Text(tr('Total'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+                  const SizedBox(width: 12),
+                  Expanded(child: FittedBox(alignment: Alignment.centerRight, fit: BoxFit.scaleDown, child: Text(money(d.total), style: heading(30, color: context.accent)))),
+                ]),
+                if (d.gst) Text(tr('Prices include GST. CGST and SGST appear separately on the bill.'), style: TextStyle(fontSize: 12, color: Color(0xFF6B7688))),
+                TextButton.icon(onPressed:()=>_discount(),icon:const Icon(Icons.percent),
+                  label:Text('${tr('Bill')} ${d.percent}%  ·  ${tr('Total saved')} ${money(d.discount)}')),
+                if(d.cust!=null&&d.cust!.creditLimit>0)
+                  Text('${tr("Credit limit")} · ${money(r2(d.cust!.balance+d.due))} / ${money(d.cust!.creditLimit)}',
+                    style:TextStyle(color:r2(d.cust!.balance+d.due)>d.cust!.creditLimit?kRed:null)),
                 _section(tr('CUSTOMER')),
                 Card(
                   margin: EdgeInsets.zero,
@@ -270,31 +296,6 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   onSelectionChanged: (s) => _msg(d.setWsale(s.first)),
                 ),
                 if (d.wsale) Padding(padding: EdgeInsets.only(top: 6), child: Text(tr('Items without a wholesale price use the retail price.'), style: TextStyle(fontSize: 12, color: Color(0xFF6B7688)))),
-                _section(tr('ITEMS')),
-                if (d.cart.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 20),
-                    child: Column(children: [
-                      Text(tr('No items left.')),
-                      TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(tr('Back to products'))),
-                    ]),
-                  )
-                else ...[
-                  for (var i = 0; i < d.cart.length; i++) _line(i, d.cart[i]),
-                  Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.add), label: Text(tr('Aur item jodo')))),
-                ],
-                const Divider(height: 24),
-                Row(children: [
-                  Text(tr('Total'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                  const SizedBox(width: 12),
-                  Expanded(child: FittedBox(alignment: Alignment.centerRight, fit: BoxFit.scaleDown, child: Text(money(d.total), style: heading(30, color: context.accent)))),
-                ]),
-                if (d.gst) Text(tr('Prices include GST. CGST and SGST appear separately on the bill.'), style: TextStyle(fontSize: 12, color: Color(0xFF6B7688))),
-                TextButton.icon(onPressed:()=>_discount(),icon:const Icon(Icons.percent),
-                  label:Text('${tr('Bill')} ${d.percent}%  ·  ${tr('Total saved')} ${money(d.discount)}')),
-                if(d.cust!=null&&d.cust!.creditLimit>0)
-                  Text('${tr("Credit limit")} · ${money(r2(d.cust!.balance+d.due))} / ${money(d.cust!.creditLimit)}',
-                    style:TextStyle(color:r2(d.cust!.balance+d.due)>d.cust!.creditLimit?kRed:null)),
                 _section(tr('PAYMENT')),
                 SegmentedButton<String>(
                   showSelectedIcon:false,

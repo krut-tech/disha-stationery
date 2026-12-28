@@ -20,7 +20,9 @@ import 'bill_preview_screen.dart';
 import '../stock/product_form_screen.dart';
 import 'bill_review_screen.dart';
 
-/// New bill, step 1: pick items fast (category chips + product grid). "Review bill" opens the bill; the rest happens there.
+const _railColors = [Color(0xFF6D4BD8), Color(0xFF0F7B4F), kBlue, Color(0xFFB03A6E), Color(0xFF8A5200), Color(0xFF0B6E78)];
+
+/// New bill, step 1: pick items fast (category rail + product grid). "Review bill" opens the bill; the rest happens there.
 class BillingScreen extends StatefulWidget {
   const BillingScreen({super.key,this.canCreate=false});
   final bool canCreate;
@@ -225,28 +227,19 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     _msg(_d.setCustomer(c));
   }
 
+  /// Box, packet and loose pieces in one sheet; the line becomes their total.
   Future<void> _editQty(Product p) async {
-    String? pack;
-    if(p.packs.length>1){
-      pack=await showDialog<String>(context:context,builder:(ctx)=>SimpleDialog(title:Text(p.name),children:[
-        for(final e in p.packs.entries)SimpleDialogOption(onPressed:()=>Navigator.pop(ctx,e.key),
-          child:Text('${e.key} × ${e.value} ${p.unit}')),
-      ]));
-      if(pack==null||!mounted)return;
-    }
-    final factor=p.packs[pack]??1;
-    final v = await askNumber(context,'${pack??p.unit} × $factor',factor==1?'${_d.qtyOf(p.id)}':'1');
-    if (v == null || !mounted) return;
-    if(!v.isFinite||v<0||v!=v.round()||v*factor>p.stock){_msg(tr('Check quantity and available stock'));return;}
-    final q = v.round()*factor;
-    final i = _d.cart.indexWhere((l) => l.product.id == p.id);
-    if (i >= 0) {
-      _msg(_d.setQty(_d.cart[i], q));
-    } else if (q > 0) {
+    final at = _d.cart.indexWhere((l) => l.product.id == p.id);
+    final q = await askPackQuantity(context, p, _d.qtyOf(p.id), at < 0 ? _d.rateFor(p) : _d.cart[at].rate);
+    if (q == null || !mounted) return;
+    var i = _d.cart.indexWhere((l) => l.product.id == p.id);
+    if (i < 0) {
+      if (q == 0) return;
       _msg(_d.add(p));
-      final j = _d.cart.indexWhere((l) => l.product.id == p.id);
-      if (j >= 0 && q > 1) _msg(_d.setQty(_d.cart[j], q));
+      i = _d.cart.indexWhere((l) => l.product.id == p.id);
+      if (i < 0) return;
     }
+    _msg(_d.setQty(_d.cart[i], q));
   }
 
   Future<void> _quickPay()async{
@@ -383,67 +376,96 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     }).toList();
   }
 
-  Widget _categories() {
-    final chips = <(String,String?)>[
-      (tr('All'), null),
-      for (final c in _cats) (c.name, c.id),
-      if (_prods.any((p) => p.categoryId == null)) (tr('Other'), '_none'),
-    ];
-    return SizedBox(height: 46, child: ListView.separated(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      itemCount: chips.length,
-      separatorBuilder: (_, i) => const SizedBox(width: 8),
-      itemBuilder: (_, i) => Center(child: ChoiceChip(
-        showCheckmark: false,
-        label: Text(chips[i].$1),
-        selected: _catId == chips[i].$2,
-        onSelected: (_) => setState(() => _catId = chips[i].$2),
+  Widget _railItem(String label, String? id, Color color) {
+    final sel = _catId == id;
+    final short = label.characters.take(2).toString();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Semantics(button: true, selected: sel, child: Material(
+        color: sel ? (context.night ? const Color(0xFF26354F) : ink) : context.panel,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: context.line)),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => setState(() => _catId = id),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Container(width: 40, height: 40, alignment: Alignment.center,
+                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(13)),
+                child: Text(short, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14))),
+              const SizedBox(height: 5),
+              Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11, height: 1.2, fontWeight: FontWeight.w700, color: sel ? Colors.white : context.hint)),
+            ]),
+          ),
+        ),
       )),
-    ));
+    );
   }
+
+  Widget _rail() => SizedBox(width: 80, child: ListView(
+    padding: const EdgeInsets.fromLTRB(10, 4, 0, 8),
+    children: [
+      _railItem(tr('All'), null, muted),
+      for (var i = 0; i < _cats.length; i++) _railItem(_cats[i].name, _cats[i].id, _railColors[i % _railColors.length]),
+      if (_prods.any((p) => p.categoryId == null)) _railItem(tr('Other'), '_none', muted),
+    ],
+  ));
 
   Widget _productCard(Product p) {
     final q = _d.qtyOf(p.id);
     final sel = q > 0;
     final out = p.stock <= 0;
+    final packed = p.pieces && (p.packetSize != null || p.boxSize != null);
+    final picture = (p.imageUrl ?? '').startsWith('https://');
     return InkWell(
       borderRadius: BorderRadius.circular(18),
       onTap: () => _msg(_d.add(p)),
       onLongPress: out ? null : () => _editQty(p),
       child: Container(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: out ? (context.night ? const Color(0xFF232830) : const Color(0xFFECE9E2)) : context.panel,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: sel ? context.accent : context.line, width: sel ? 2 : 1),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children:[
-            Expanded(child:Center(child:productImage(p,48))),
-            if(p.packs.length>1)IconButton(tooltip:tr('Pack / quantity'),icon:const OutlineIcon(Icons.inventory_2_outlined),
-              onPressed:out?null:()=>_editQty(p)),
-          ]),
-          Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: out ? context.hint : Theme.of(context).colorScheme.onSurface)),
+          if (picture) Center(child: productImage(p, 44)),
+          Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, height: 1.2, fontWeight: FontWeight.w600, color: out ? context.hint : Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 2),
-          Text(out ? tr('Out of stock') : '${tr('Stock')} ${p.stock}${_d.gst && p.gstRate > 0 ? ' · GST ${p.gstRate.toStringAsFixed(0)}%' : ''}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: out ? context.tone(kRedSoft,kRedText).$2 : context.hint)),
+          Text(out ? tr('Out of stock') : '${tr('Stock')} ${p.stock}${_d.gst && p.gstRate > 0 ? ' · GST ${p.gstRate.toStringAsFixed(0)}%' : ''}',
+            maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: out ? context.tone(kRedSoft,kRedText).$2 : context.hint)),
           const Spacer(),
-          Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Expanded(child: FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(money(_d.rateFor(p)), style: heading(18)))),
-            if (sel)
-              GestureDetector(
-                onTap: () => _d.dec(p),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(16)),
-                  child: Text('× $q', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
-                ),
-              ),
-          ]),
+          if (packed && !out) Padding(padding: const EdgeInsets.only(bottom: 4), child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => _editQty(p),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(color: context.tone(kBlueSoft, kBlue).$1, borderRadius: BorderRadius.circular(8)),
+              child: FittedBox(fit: BoxFit.scaleDown, child: Text(
+                [if (p.boxSize != null) '${tr('Box')} ${p.boxSize}', if (p.packetSize != null) '${tr('Packet')} ${p.packetSize}'].join(' · '),
+                style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: context.tone(kBlueSoft, kBlue).$2))),
+            ),
+          )),
+          SizedBox(height: 22, width: double.infinity, child: FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown,
+            child: Text(money(_d.rateFor(p)), style: heading(18)))),
+          if (sel) Padding(padding: const EdgeInsets.only(top: 4), child: Row(children: [
+            Expanded(child: _stepButton(Icons.remove, tr('Remove'), () => _d.dec(p))),
+            Expanded(flex: 2, child: InkWell(onTap: () => _editQty(p), child: SizedBox(height: 34,
+              child: Center(child: FittedBox(child: Text('× $q', style: heading(16, color: context.accent))))))),
+            Expanded(child: _stepButton(Icons.add, tr('Aur item jodo'), () => _msg(_d.add(p)))),
+          ])),
         ]),
       ),
     );
   }
+
+  Widget _stepButton(IconData icon, String label, VoidCallback tap) => Semantics(button: true, label: label,
+    child: Material(color: kBlue, borderRadius: BorderRadius.circular(11), child: InkWell(
+      borderRadius: BorderRadius.circular(11), onTap: tap,
+      child: SizedBox(height: 34, child: Icon(icon, size: 18, color: Colors.white)))));
 
   bool list=counterPrefs[Opt.billingView]=='List';
   String _view=counterPrefs[Opt.billingView];
@@ -468,8 +490,8 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
         trailing:TextButton(onPressed:()=>_editQty(p),child:Text('Qty ${_d.qtyOf(p.id)}')));
     });
     return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 220, mainAxisExtent: 206, crossAxisSpacing: 10, mainAxisSpacing: 10),
+      padding: const EdgeInsets.fromLTRB(8, 4, 12, 12),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 200, mainAxisExtent: 214, crossAxisSpacing: 8, mainAxisSpacing: 8),
       itemCount: r.length,
       itemBuilder: (_, i) => _productCard(r[i]),
     );
@@ -570,8 +592,10 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
           IconButton(tooltip: tr('Remove all items'), onPressed: n == 0 ? null : _confirmClear, icon: const Icon(Icons.delete_sweep_outlined)),
         ]),
       ),
-      _categories(),
-      Expanded(child: _grid()),
+      Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        _rail(),
+        Expanded(child: _grid()),
+      ])),
       if(!wide&&counterPrefs.enabled(Opt.quickSale)&&_d.quickEligible)
         Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:SizedBox(width:double.infinity,height:48,
           child:FilledButton.tonalIcon(onPressed:_quickPay,icon:const Icon(Icons.bolt_outlined),
@@ -628,12 +652,12 @@ class CartPanel extends StatelessWidget {
               Text(money(item.amount),style:const TextStyle(fontWeight:FontWeight.w800)),
             ]),
             Row(children:[
-              Expanded(child:Text(money(item.rate),style:TextStyle(color:context.hint))),
+              Expanded(child:Text([money(item.rate),packSummary(item.product,item.qty)].where((t)=>t.isNotEmpty).join(' · '),style:TextStyle(color:context.hint))),
               IconButton(onPressed:()=>draft.dec(item.product),icon:const Icon(Icons.remove_circle_outline)),
               TextButton(onPressed:()async{
-                final v=await askNumber(context,'${item.product.name} - ${tr('Quantity')}','${item.qty}');
-                if(v==null||!context.mounted||v<0||v>2147483647||v!=v.roundToDouble())return;
-                final msg=draft.setQty(item,v.toInt());
+                final v=await askPackQuantity(context,item.product,item.qty,item.rate);
+                if(v==null||!context.mounted)return;
+                final msg=draft.setQty(item,v);
                 if(msg!=null)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(msg)));
               },child:Text('${item.qty}')),
               IconButton(onPressed:item.qty>=item.product.stock?null:()=>draft.add(item.product),icon:const Icon(Icons.add_circle_outline)),
