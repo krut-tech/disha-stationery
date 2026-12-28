@@ -86,6 +86,19 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
     }).toList();
   }
 
+  String get _summary {
+    final active = _all.where((p) => p.active);
+    final value = active.fold<double>(0, (s, p) => s + (p.stock > 0 ? p.stock * p.purchasePrice : 0));
+    return ['${active.length} ${tr('items')}', if (value > 0) '${tr('Stock value')} ${money(value)}'].join(' · ');
+  }
+
+  int _count(String filter) => _all.where((p) => p.active &&
+      (filter == 'all' || (filter == 'low' ? p.isLow : p.stock <= 0))).length;
+
+  /// Green = enough, amber = running low, red = finished.
+  (Color, Color) _tone(Product p) => p.stock <= 0 ? context.tone(kRedSoft, kRedText)
+      : p.isLow ? context.tone(kAmberSoft, kAmber) : context.tone(kGreenSoft, sea);
+
   String _catName(String? id) {
     for (final c in _cats) {
       if (c.id == id) return c.name;
@@ -233,17 +246,19 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
       ),
       body: Column(children: [
         if (_err != null && _all.isNotEmpty) TextButton(onPressed:_load,child:const Text("Last loaded stock · Retry")),
+        if (_all.isNotEmpty) Padding(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 0),
+          child: Align(alignment: Alignment.centerLeft, child: Text(_summary,
+            style: TextStyle(fontSize: 12.5, color: context.hint))),
+        ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
           child: TextField(
             onChanged: (v) => setState(() => _q = v),
             decoration: InputDecoration(
               suffixIcon:IconButton(icon:OutlineIcon(grid?Icons.view_list:Icons.grid_view),tooltip:tr('Grid / list'),onPressed:()=>setState(()=>grid=!grid)),
               hintText: tr('Naam, brand ya barcode search karo'),
               prefixIcon: const OutlineIcon(Icons.search),
-              filled: true,
-              fillColor: context.panel,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
             ),
           ),
         ),
@@ -282,7 +297,8 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: ChoiceChip(
-                  label: Text(tr(f.$2)),
+                  label: Text(const ['all','low','empty'].contains(f.$1) && _all.isNotEmpty ? '${tr(f.$2)}  ${_count(f.$1)}' : tr(f.$2)),
+                  showCheckmark: false,
                   selected: _filter == f.$1,
                   onSelected: (_) => setState(() => _filter = f.$1),
                 ),
@@ -328,31 +344,33 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                                 final p = items[i];
                                 final cat = _catName(p.categoryId);
                                 final sub = [if ((p.brand ?? '').isNotEmpty) p.brand!, if (cat.isNotEmpty) cat, money(p.retailPrice)].join(' · ');
+                                final (soft, strong) = _tone(p);
                                 return Card(
+                                  margin: const EdgeInsets.only(bottom: 8),
                                   child: ListTile(
+                                    contentPadding: const EdgeInsets.only(left: 8, right: 12),
                                     onTap: () => _openForm(p),
                                     leading: IconButton(tooltip:'Generate / print barcode',
                                       icon:(p.imageUrl??'').startsWith('https://')?Badge(
                                         label:const OutlineIcon(Icons.qr_code_2,size:12),backgroundColor:context.panel,
-                                        child:productImage(p,32)):const OutlineIcon(Icons.qr_code_2),
+                                        child:productImage(p,32)):OutlineIcon(Icons.qr_code_2,color:context.hint),
                                       onPressed:()=>barcodeLabel(context,p)),
-
-                                    title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                    title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                                     subtitle: Text(p.isLow && p.active
                                       ? '$sub · Reorder ${p.minStock > 0 ? p.minStock * 2 - p.stock : 1} ${p.unit}'
-                                      : '$sub · GST ${p.gstRate}%'),
+                                      : '$sub · GST ${p.gstRate}%',
+                                      style: TextStyle(fontSize: 12,
+                                        color: p.stock <= 0 || p.isLow ? strong : context.hint)),
                                     trailing: InkWell(
                                       onTap: () => _adjust(p),
-                                      borderRadius: BorderRadius.circular(10),
+                                      borderRadius: BorderRadius.circular(12),
                                       child: Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                                        decoration: BoxDecoration(
-                                          color: p.isLow ? const Color(0xFFFDE8EA) : const Color(0xFFEAF0FB),
-                                          borderRadius: BorderRadius.circular(10),
-                                        ),
+                                        constraints: const BoxConstraints(minWidth: 58),
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                        decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(12)),
                                         child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                          Text('${p.stock}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: p.isLow ? kRed : kBlue)),
-                                          Text(p.unit, style: const TextStyle(fontSize: 10, color: Color(0xFF6B7688))),
+                                          Text('${p.stock}', style: heading(17, color: strong)),
+                                          Text(p.unit, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: strong)),
                                         ]),
                                       ),
                                     ),

@@ -11,10 +11,14 @@ import '../../core/theme.dart';
 import '../../data/models.dart';
 import '../../data/repo.dart';
 import '../udhar/udhar_screen.dart';
+import '../purchase/purchase_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key, required this.onGoTab});
+  const DashboardScreen({super.key, required this.onGoTab, this.onOrders,
+    this.canPurchase = false, this.canBill = true, this.canCredit = true});
   final void Function(int tab) onGoTab;
+  final VoidCallback? onOrders;
+  final bool canPurchase, canBill, canCredit;
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
 }
@@ -51,12 +55,16 @@ class _DashboardScreenState extends State<DashboardScreen> with ShopWatch<Dashbo
           Container(height:h,margin:const EdgeInsets.only(top:16),decoration:BoxDecoration(
             color:context.line,borderRadius:BorderRadius.circular(20))),
       ]);
-      return Overview(data:snap.data!,go:widget.onGoTab,credit:_openUdhar,reload:_reload);
+      return Overview(data:snap.data!,go:widget.onGoTab,credit:_openUdhar,reload:_reload,
+        orders:widget.onOrders,canPurchase:widget.canPurchase,canBill:widget.canBill,canCredit:widget.canCredit);
     }));
 }
 
 class Overview extends StatefulWidget {
-  const Overview({super.key,required this.data,required this.go,required this.credit,required this.reload});
+  const Overview({super.key,required this.data,required this.go,required this.credit,required this.reload,
+    this.orders,this.canPurchase=false,this.canBill=true,this.canCredit=true});
+  final VoidCallback? orders;
+  final bool canPurchase,canBill,canCredit;
   final DashData data;
   final ValueChanged<int> go;
   final VoidCallback credit,reload;
@@ -84,48 +92,67 @@ class _OverviewState extends State<Overview>{
   }
 
   Widget _sales(BuildContext context) => Container(
-    padding:const EdgeInsets.all(22),
-    decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),
-      gradient:const LinearGradient(colors:[Color(0xff082757),Color(0xff0958C6)],end:Alignment.bottomRight)),
-    child:Stack(children:[
-      for (final r in [170.0,220.0,270.0])
-        Positioned(top:-r*.57,right:-r*.35,child:Container(width:r,height:r,
-          decoration:BoxDecoration(shape:BoxShape.circle,border:Border.all(width:12,color:Colors.white.withAlpha(13))))),
-      Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Row(children:[
-          Expanded(child:Align(alignment:Alignment.centerLeft,child:FittedBox(
-            fit:BoxFit.scaleDown,child:Text(tr('Today’s sales'),style:TextStyle(color:Colors.white,fontWeight:FontWeight.w600))))),
-          const SizedBox(width:8),
-          DecoratedBox(decoration:BoxDecoration(color:Colors.white.withAlpha(35),borderRadius:BorderRadius.circular(20)),
-            child:Padding(padding:const EdgeInsets.symmetric(horizontal:12,vertical:5),
-              child:Text('${data.bills} bills',style:const TextStyle(color:Colors.white,fontSize:12)))),
-        ]),
-        FittedBox(child:Text(money(data.sale),style:const TextStyle(color:Colors.white,fontSize:36,fontWeight:FontWeight.w800,letterSpacing:-1))),
-        const Divider(color:Colors.white30,height:26),
-        Row(children:[
-          for (final p in [('Cash',data.cash),('Online',data.online),('Credit',data.udhar)])
-            Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text(tr(p.$1),style:const TextStyle(color:Colors.white70,fontSize:12)),
-              FittedBox(child:Text(money(p.$2),style:const TextStyle(color:Colors.white,fontSize:16,fontWeight:FontWeight.bold))),
-            ])),
-        ]),
+    padding:const EdgeInsets.fromLTRB(20,18,20,18),
+    decoration:BoxDecoration(borderRadius:BorderRadius.circular(24),color:kBlue),
+    child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Row(children:[
+        Expanded(child:Text(tr('Today’s sales'),style:const TextStyle(color:Color(0xD9FFFFFF),fontSize:13,fontWeight:FontWeight.w500))),
+        const SizedBox(width:8),
+        Text('${data.bills} bills',style:const TextStyle(color:Color(0xD9FFFFFF),fontSize:13)),
+      ]),
+      const SizedBox(height:4),
+      FittedBox(fit:BoxFit.scaleDown,child:Text(money(data.sale),style:heading(40,color:Colors.white))),
+      const SizedBox(height:14),
+      Row(children:[
+        for (final (i,p) in [('Cash',data.cash),('Online',data.online),('Credit',data.udhar)].indexed) ...[
+          if(i>0) const SizedBox(width:8),
+          Expanded(child:Container(
+            padding:const EdgeInsets.symmetric(horizontal:10,vertical:8),
+            decoration:BoxDecoration(color:Colors.white.withAlpha(36),borderRadius:BorderRadius.circular(14)),
+            child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+              Text(tr(p.$1),maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(color:Color(0xD9FFFFFF),fontSize:11)),
+              FittedBox(fit:BoxFit.scaleDown,child:Text(money(p.$2),style:heading(16,color:Colors.white))),
+            ]))),
+        ],
       ]),
     ]));
 
-  Widget _tasks(BuildContext context) => Card(margin:EdgeInsets.zero,child:Column(children:[
-    for (final item in <(IconData,String,String,Color,VoidCallback)>[
-      (Icons.shopping_cart_outlined,'New orders','${data.pendingOrders}',kBlue,()=>go(3)),
-      (Icons.inventory_2_outlined,'Low stock','${data.lowStock}',const Color(0xffAD5700),()=>go(2)),
-      (Icons.account_balance_wallet_outlined,'Udhar due',money(data.totalDue),kRed,credit),
-    ]) ListTile(contentPadding:const EdgeInsets.symmetric(horizontal:14),minVerticalPadding:10,
-      leading:CircleAvatar(backgroundColor:Color.alphaBlend(item.$4.withAlpha(26),Colors.white),
-        child:OutlineIcon(item.$1,color:item.$4,size:20)),
+  Widget _actions(BuildContext context) => Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+    if(widget.canBill) FilledButton.icon(
+      style:FilledButton.styleFrom(backgroundColor:kRed,foregroundColor:Colors.white,
+        minimumSize:const Size.fromHeight(56),shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),
+        textStyle:const TextStyle(fontFamily:'Inter',fontSize:17,fontWeight:FontWeight.w700)),
+      onPressed:()=>go(1),icon:const Icon(Icons.add),label:Text(tr('New bill'))),
+    if(widget.canCredit||widget.canPurchase) Padding(padding:const EdgeInsets.only(top:10),child:Row(children:[
+      if(widget.canCredit) Expanded(child:OutlinedButton.icon(
+        style:OutlinedButton.styleFrom(minimumSize:const Size.fromHeight(52)),
+        onPressed:credit,icon:Icon(Icons.currency_rupee,size:18,color:context.accent),
+        label:Text(tr('Payment lo'),maxLines:1,overflow:TextOverflow.ellipsis))),
+      if(widget.canCredit&&widget.canPurchase) const SizedBox(width:10),
+      if(widget.canPurchase) Expanded(child:OutlinedButton.icon(
+        style:OutlinedButton.styleFrom(minimumSize:const Size.fromHeight(52)),
+        onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const PurchaseScreen())),
+        icon:OutlineIcon(Icons.inventory_2_outlined,size:18,color:context.accent),
+        label:Text(tr('Purchase invoice'),maxLines:1,overflow:TextOverflow.ellipsis))),
+    ])),
+  ]);
+
+  Widget _tasks(BuildContext context) => Column(children:[
+    for (final item in <(IconData,String,String,Color,Color,VoidCallback?)>[
+      (Icons.inventory_2_outlined,'Low stock','${data.lowStock}',kAmberSoft,kAmber,()=>go(2)),
+      (Icons.account_balance_wallet_outlined,'Udhar due',money(data.totalDue),kRedSoft,kRedText,credit),
+      (Icons.shopping_cart_outlined,'New orders','${data.pendingOrders}',kBlueSoft,kBlue,widget.orders??()=>go(4)),
+    ]) Card(margin:const EdgeInsets.only(bottom:8),child:ListTile(
+      contentPadding:const EdgeInsets.symmetric(horizontal:14),minVerticalPadding:10,
+      leading:Container(width:38,height:38,alignment:Alignment.center,
+        decoration:BoxDecoration(color:context.tone(item.$4,item.$5).$1,borderRadius:BorderRadius.circular(12)),
+        child:OutlineIcon(item.$1,color:context.tone(item.$4,item.$5).$2,size:20)),
       title:Text(tr(item.$2),style:const TextStyle(fontWeight:FontWeight.w600,fontSize:14)),
-      subtitle:item.$2=='Udhar due'?Text('${data.overdue} overdue · ${data.dueCustomers} accounts',style:const TextStyle(fontSize:11)):null,
-      trailing:ConstrainedBox(constraints:const BoxConstraints(maxWidth:96),
-        child:FittedBox(fit:BoxFit.scaleDown,child:Text(item.$3,style:const TextStyle(fontWeight:FontWeight.w800,fontSize:17)))),
-      onTap:item.$5),
-  ]));
+      subtitle:item.$2=='Udhar due'?Text('${data.overdue} overdue · ${data.dueCustomers} accounts',style:TextStyle(fontSize:12,color:context.hint)):null,
+      trailing:ConstrainedBox(constraints:const BoxConstraints(maxWidth:110),
+        child:FittedBox(fit:BoxFit.scaleDown,child:Text(item.$3,style:heading(17)))),
+      onTap:item.$6)),
+  ]);
 
   Widget _chart(BuildContext context) {
     final series = [('sale','Sales',context.night?const Color(0xff7FB5FF):kBlue),
@@ -179,30 +206,36 @@ class _OverviewState extends State<Overview>{
   Widget build(BuildContext context) => LayoutBuilder(builder:(context,c) {
     Localizations.localeOf(context);
     final wide=c.maxWidth>=810;
-    return ListView(physics:const AlwaysScrollableScrollPhysics(),padding:EdgeInsets.all(wide?26:14),children:[
+    final sales=!hidden.contains('Sales'),tasks=!hidden.contains('Tasks');
+    final today=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+      if(sales)...[_sales(context),const SizedBox(height:12)],
+      _actions(context),
+    ]);
+    final attention=Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
       Row(children:[
-        Expanded(child:Align(alignment:Alignment.centerLeft,child:FittedBox(fit:BoxFit.scaleDown,
-          child:Text(tr('Overview'),style:TextStyle(fontSize:24,fontWeight:FontWeight.w800,letterSpacing:-.7))))),
-        IconButton(tooltip:tr('Dashboard widgets'),onPressed:()=>editDashboard(context),icon:const Icon(Icons.dashboard_customize_outlined)),
-        IconButton(tooltip:'Refresh',onPressed:reload,icon:const Icon(Icons.refresh_rounded)),
-        FilledButton.icon(onPressed:()=>go(1),icon:const Icon(Icons.add),label:Text(tr('New bill'))),
+        Expanded(child:Text(tr('Needs attention'),maxLines:1,overflow:TextOverflow.ellipsis,style:heading(17))),
+        IconButton(tooltip:tr('Dashboard widgets'),onPressed:()=>editDashboard(context),icon:const Icon(Icons.dashboard_customize_outlined,size:20)),
+        IconButton(tooltip:'Refresh',onPressed:reload,icon:const Icon(Icons.refresh_rounded,size:20)),
       ]),
-      const SizedBox(height:16),
-      if (wide&&!hidden.contains("Sales")&&!hidden.contains("Tasks")) Row(children:[
-        Expanded(flex:6,child:_sales(context)),const SizedBox(width:18),
-        Expanded(flex:5,child:_tasks(context)),
-      ]) else ...[if(!hidden.contains('Sales'))_sales(context),const SizedBox(height:14),if(!hidden.contains('Tasks'))_tasks(context)],
-      const SizedBox(height:18),
-      if(!hidden.contains('Insights')&&data.extra.isNotEmpty)_Insights(data.extra),
+      if(tasks)_tasks(context),
+    ]);
+    return ListView(physics:const AlwaysScrollableScrollPhysics(),padding:EdgeInsets.all(wide?26:16),children:[
+      if(wide) Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Expanded(flex:6,child:today),const SizedBox(width:18),
+        Expanded(flex:5,child:attention),
+      ]) else ...[today,const SizedBox(height:8),attention],
+      const SizedBox(height:12),
       if(!hidden.contains('Last 7 days')&&data.chart.isNotEmpty) _chart(context),
-      const SizedBox(height:18),
-      if(!hidden.contains('Shortcuts'))_QuickLinks(go,credit),
+      const SizedBox(height:14),
+      if(!hidden.contains('Insights')&&data.extra.isNotEmpty)_Insights(data.extra),
+      if(!hidden.contains('Shortcuts'))_QuickLinks(go,credit,widget.orders),
     ]);
   });
 }
 
 class _QuickLinks extends StatefulWidget{
-  const _QuickLinks(this.go,this.credit);
+  const _QuickLinks(this.go,this.credit,this.orders);
+  final VoidCallback? orders;
   final ValueChanged<int> go;
   final VoidCallback credit;
   @override
@@ -222,7 +255,7 @@ class _QuickState extends State<_QuickLinks>{
       (Icons.receipt_outlined,'Bills',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const BillsScreen()))),
       (Icons.inventory_2_outlined,'Stock',()=>widget.go(2)),
       (Icons.menu_book_outlined,'Udhar',widget.credit),
-      (Icons.local_shipping_outlined,'Orders',()=>widget.go(3)),
+      if(widget.orders!=null)(Icons.local_shipping_outlined,'Orders',widget.orders!),
       (Icons.grid_view,'More',()=>widget.go(4)),
     ];
     return Wrap(spacing:8,children:[

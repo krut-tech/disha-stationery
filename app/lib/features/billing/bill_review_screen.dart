@@ -133,7 +133,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
 
   Widget _section(String t) => Padding(
         padding: const EdgeInsets.only(top: 14, bottom: 6),
-        child: Text(t, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1, color: Color(0xFF6B7688))),
+        child: Text(t, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: .7, color: context.hint)),
       );
 
   Widget _line(int i, CartLine l) => Card(
@@ -152,7 +152,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   onTap: () => _editRate(l),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Text('${money(l.rate)} / ${l.product.unit}  ✎${d.gst && l.product.gstRate > 0 ? '  · GST ${l.product.gstRate.toStringAsFixed(0)}%' : ''}', style: const TextStyle(color: kBlue, fontSize: 13)),
+                    child: Text('${money(l.rate)} / ${l.product.unit}  ✎${d.gst && l.product.gstRate > 0 ? '  · GST ${l.product.gstRate.toStringAsFixed(0)}%' : ''}', style: TextStyle(color: context.accent, fontSize: 12.5, fontWeight: FontWeight.w600)),
                   ),
                 ),
               ]),
@@ -199,6 +199,20 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
             absorbing: _saving,
             child: Scaffold(
           appBar: AppBar(title: Text(tr('Review bill'))),
+          bottomNavigationBar: SafeArea(child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+            decoration: BoxDecoration(color: context.panel, border: Border(top: BorderSide(color: context.line))),
+            child: Center(heightFactor: 1, child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 608),
+              child: SizedBox(width: double.infinity, height: 56, child: FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: kRed, foregroundColor: Colors.white, shape: const StadiumBorder()),
+                onPressed: _saving || d.cart.isEmpty ? null : _save,
+                icon: const Icon(Icons.check_rounded),
+                label: FittedBox(child: Text(_saving ? tr('Bill ban raha hai...') : '${tr('Bill banao')} ${money(d.total)}',
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+              )),
+            )),
+          )),
           body: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
@@ -272,8 +286,8 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                 const Divider(height: 24),
                 Row(children: [
                   Text(tr('Total'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-                  const Spacer(),
-                  Text(money(d.total), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: kBlue)),
+                  const SizedBox(width: 12),
+                  Expanded(child: FittedBox(alignment: Alignment.centerRight, fit: BoxFit.scaleDown, child: Text(money(d.total), style: heading(30, color: context.accent)))),
                 ]),
                 if (d.gst) Text(tr('Prices include GST. CGST and SGST appear separately on the bill.'), style: TextStyle(fontSize: 12, color: Color(0xFF6B7688))),
                 TextButton.icon(onPressed:()=>_discount(),icon:const Icon(Icons.percent),
@@ -333,16 +347,8 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                     '${tr(tender!>=d.paid?"Change":"Short")} · ${money((tender!-d.paid).abs())}':null)),
                 if(d.mode=='upi'&&d.paid>0&&d.paid<=d.total)
                   OutlinedButton.icon(onPressed:()=>showUpi(context,d.paid),icon:const Icon(Icons.qr_code),label:Text('UPI QR · ${money(d.paid)}')),
-                const SizedBox(height: 18),
-                Text(tr('Offline bills stay pending on this device until the server confirms them.')),
-                SizedBox(
-                  height: 52,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: kRed),
-                    onPressed: _saving || d.cart.isEmpty ? null : _save,
-                    child: Text(_saving ? tr('Bill ban raha hai...') : '${tr('Bill banao')} ${money(d.total)}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                  ),
-                ),
+                const SizedBox(height: 14),
+                Text(tr('Offline bills stay pending on this device until the server confirms them.'), style: TextStyle(fontSize: 12, color: context.hint)),
               ]),
             ),
           ),

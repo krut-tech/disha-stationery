@@ -121,7 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
       switch(id) {
         case 'orders': case 'low': case 'stock':
           // Leave unsaved forms intact above the selected tab.
-          _goTab(id=='orders'?3:2);break;
+          if(id=='orders'){_openOrders();}else{_goTab(2);}break;
         case 'sale': _open(const BillsScreen());break;
         case 'login': _open(const ShopSecurity());break;
         case 'approval': _open(const Approvals());break;
@@ -164,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
     (Icons.home_outlined, Icons.home, 'Home'),
     (Icons.receipt_long_outlined, Icons.receipt_long, 'Billing'),
     (Icons.inventory_2_outlined, Icons.inventory_2, 'Stock'),
-    (Icons.shopping_cart_outlined, Icons.shopping_cart, 'Orders'),
+    (Icons.menu_book_outlined, Icons.menu_book, 'Udhar'),
     (Icons.grid_view_outlined, Icons.grid_view, 'More'),
   ];
 
@@ -220,13 +220,15 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _pages() {
-    const requirements = ['', 'billing', 'stock', 'orders', ''];
+    const requirements = ['', 'billing', 'stock', 'credit', ''];
     final pages = <Widget>[
-      if (_tab == 0) DashboardScreen(key: ValueKey(_dashVer), onGoTab: _goTab) else const SizedBox.shrink(),
+      if (_tab == 0) DashboardScreen(key: ValueKey(_dashVer), onGoTab: _goTab,
+        onOrders: _can('orders') ? _openOrders : null, canPurchase: _can('stock'),
+        canBill: _can('billing'), canCredit: _can('credit')) else const SizedBox.shrink(),
       BillingScreen(canCreate:_can('stock')),
       const StockScreen(),
-      const OrdersScreen(),
-      MoreScreen(can:_can,owner:_profile?['role']=='owner',stock:_can('stock'),onGoTab: _goTab, onPinChanged: widget.onPinChanged),
+      const UdharScreen(embedded: true),
+      MoreScreen(can:_can,owner:_profile?['role']=='owner',stock:_can('stock'),onGoTab: _goTab, onOrders: _openOrders, onPinChanged: widget.onPinChanged),
     ];
     return IndexedStack(index: _tab, children: [
       for (var i = 0; i < pages.length; i++)
@@ -239,10 +241,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
   bool _compact=false;
   bool _pending=false;
+  String get _hello {
+    final name=(_profile?['name']??_profile?['full_name'])?.toString().trim()??'';
+    return name.isEmpty?tr('Namaste'):'${tr('Namaste')}, $name';
+  }
+  void _openOrders() => _open(Scaffold(appBar:AppBar(title:Text(tr('Orders'))),
+    body:_can('orders')?const OrdersScreen():Center(child:Text(tr('Ask the owner for access to this feature.')))));
   void _open(Widget screen) => Navigator.of(context).push(MaterialPageRoute(builder:(_)=>screen));
   List<(IconData,String,VoidCallback)> get _links => [
     if (_can('billing')) (Icons.history_rounded,'Bills',()=>_open(const BillsScreen())),
-    if (_can('credit')) (Icons.menu_book_outlined,'Udhar',()=>_open(const UdharScreen())),
+    if (_can('orders')) (Icons.shopping_cart_outlined,'Orders',_openOrders),
     if (_can('reports')) (Icons.insights,'Reports & GST',()=>_open(const ReportsScreen())),
     if (_can('expenses')) (Icons.wallet_outlined,'Expenses',()=>_open(const ExpensesScreen())),
     if (_profile?['role']=='owner') (Icons.group_outlined,'Staff',()=>_open(const UsersScreen())),
@@ -315,18 +323,22 @@ class _HomeScreenState extends State<HomeScreen> {
       body:SafeArea(child:Row(children:[
         if(!phone) _side(_compact||width<1120),
         Expanded(child:Column(children:[
-          Container(height:66,padding:const EdgeInsets.symmetric(horizontal:12),
-            decoration:BoxDecoration(color:context.panel,border:Border(bottom:BorderSide(color:context.line))),
+          Container(height:64,padding:const EdgeInsets.symmetric(horizontal:14),
             child:Row(children:[
-              if(phone) const DishaLogo(size:36)
+              if(phone&&_tab==0) const DishaLogo(size:38)
               else if(width>=1120) IconButton(tooltip:'Toggle sidebar',onPressed:()=>setState(()=>_compact=!_compact),icon:const Icon(Icons.menu)),
               const SizedBox(width:8),
-              Expanded(child:Text(phone?'Disha Stationery':tr(_dests[_tab].$3),maxLines:1,overflow:TextOverflow.ellipsis,
-                style:const TextStyle(fontSize:18,fontWeight:FontWeight.w800))),
+              Expanded(child:phone&&_tab==0
+                ? Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    Text(_hello,maxLines:1,overflow:TextOverflow.ellipsis,
+                      style:TextStyle(fontSize:12,fontWeight:FontWeight.w500,color:context.hint)),
+                    FittedBox(fit:BoxFit.scaleDown,child:Text('Disha Stationery',style:heading(19,color:context.accent))),
+                  ])
+                : Text(tr(_dests[_tab].$3),maxLines:1,overflow:TextOverflow.ellipsis,style:heading(22))),
               if(width>=960) IconButton(tooltip:'Keyboard shortcuts',icon:const Icon(Icons.keyboard_alt_outlined),
                 onPressed:()=>showDialog<void>(context:context,builder:(ctx)=>const AlertDialog(
                   title:Text('Keyboard shortcuts'),content:Text('Ctrl + 1–5    Home to More\nCtrl + K    Search screens\nCtrl + ,    Settings\nCtrl + L    Lock (PIN enabled)\n\nBilling\nF2    Search product\nF4    Customer\nF8    Review bill\nF9    Clear cart')))),
-              if(!phone) TextButton.icon(onPressed:_search,icon:const OutlineIcon(Icons.search),label:Text(tr('Find a screen')))
+              if(width>=900) TextButton.icon(onPressed:_search,icon:const OutlineIcon(Icons.search),label:Text(tr('Find a screen')))
               else IconButton(tooltip:'Find a screen',onPressed:_search,icon:const OutlineIcon(Icons.search)),
               ValueListenableBuilder<bool?>(valueListenable:ShopSync.online,builder:(_,online,child)=>
                 IconButton(tooltip:_pending?'Pending entries':online==true?'Connected':online==false?'Offline / sync unavailable':'Checking connection',
@@ -341,8 +353,9 @@ class _HomeScreenState extends State<HomeScreen> {
           Expanded(child:_pages()),
         ])),
       ])),
-      bottomNavigationBar:phone?NavigationBar(selectedIndex:_tab,onDestinationSelected:_goTab,
-        destinations:[for(final d in _dests) NavigationDestination(icon:OutlineIcon(d.$1,color:Theme.of(context).colorScheme.onSurface),selectedIcon:OutlineIcon(d.$2,color:Theme.of(context).colorScheme.onSurface),label:tr(d.$3))]):null,
+      bottomNavigationBar:phone?DecoratedBox(position:DecorationPosition.foreground,
+        decoration:BoxDecoration(border:Border(top:BorderSide(color:context.line))),child:NavigationBar(selectedIndex:_tab,onDestinationSelected:_goTab,
+        destinations:[for(final d in _dests) NavigationDestination(icon:OutlineIcon(d.$1,color:context.hint),selectedIcon:OutlineIcon(d.$2,color:context.accent),label:tr(d.$3))])):null,
     )));
   }
 }

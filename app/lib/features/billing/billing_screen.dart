@@ -20,11 +20,7 @@ import 'bill_preview_screen.dart';
 import '../stock/product_form_screen.dart';
 import 'bill_review_screen.dart';
 
-const _orange = Color(0xFFFF7A1A);
-const _navy = Color(0xFF14142B);
-const _palette = [Color(0xFF7C5CFF), Color(0xFF2E9E6B), Color(0xFF2F7DE1), Color(0xFFE0568A), Color(0xFFE09B2D), Color(0xFF16A0A8)];
-
-/// New bill, step 1: pick items fast (category rail + product grid). "Review bill" opens the bill; the rest happens there.
+/// New bill, step 1: pick items fast (category chips + product grid). "Review bill" opens the bill; the rest happens there.
 class BillingScreen extends StatefulWidget {
   const BillingScreen({super.key,this.canCreate=false});
   final bool canCreate;
@@ -387,52 +383,24 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     }).toList();
   }
 
-  String _initials(String n) {
-    final t = n.trim();
-    if (t.isEmpty) return '?';
-    return t.length == 1 ? t.toUpperCase() : '${t[0].toUpperCase()}${t[1].toLowerCase()}';
-  }
-
-  Widget _railItem(String label, String? id, Color color) {
-    final sel = _catId == id;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: () => setState(() => _catId = id),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-          decoration: BoxDecoration(
-            color: sel ? kBlue : context.panel,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: sel ? _navy : const Color(0xFFE6E2DA)),
-          ),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              width: 44,
-              height: 44,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(14)),
-              child: Text(_initials(label), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
-            ),
-            const SizedBox(height: 6),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: sel ? Colors.white : context.hint)),
-          ]),
-        ),
-      ),
-    );
-  }
-
-  Widget _rail() {
-    final hasNone = _prods.any((p) => p.categoryId == null);
-    return SizedBox(
-      width: 84,
-      child: ListView(padding: const EdgeInsets.fromLTRB(8, 0, 4, 8), children: [
-        _railItem('All', null, const Color(0xFF7A7A8C)),
-        for (var i = 0; i < _cats.length; i++) _railItem(_cats[i].name, _cats[i].id, _palette[i % _palette.length]),
-        if (hasNone) _railItem('Other', '_none', const Color(0xFF7A7A8C)),
-      ]),
-    );
+  Widget _categories() {
+    final chips = <(String,String?)>[
+      (tr('All'), null),
+      for (final c in _cats) (c.name, c.id),
+      if (_prods.any((p) => p.categoryId == null)) (tr('Other'), '_none'),
+    ];
+    return SizedBox(height: 46, child: ListView.separated(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      itemCount: chips.length,
+      separatorBuilder: (_, i) => const SizedBox(width: 8),
+      itemBuilder: (_, i) => Center(child: ChoiceChip(
+        showCheckmark: false,
+        label: Text(chips[i].$1),
+        selected: _catId == chips[i].$2,
+        onSelected: (_) => setState(() => _catId = chips[i].$2),
+      )),
+    ));
   }
 
   Widget _productCard(Product p) {
@@ -446,7 +414,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: out ? Theme.of(context).colorScheme.surfaceContainerHighest : context.panel,
+          color: out ? (context.night ? const Color(0xFF232830) : const Color(0xFFECE9E2)) : context.panel,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: sel ? context.accent : context.line, width: sel ? 2 : 1),
         ),
@@ -456,18 +424,18 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
             if(p.packs.length>1)IconButton(tooltip:tr('Pack / quantity'),icon:const OutlineIcon(Icons.inventory_2_outlined),
               onPressed:out?null:()=>_editQty(p)),
           ]),
-          Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: out ? context.hint : Theme.of(context).colorScheme.onSurface)),
+          Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: out ? context.hint : Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 2),
-          Text(out ? tr('Out of stock') : '${tr('Stock')} ${p.stock}${_d.gst && p.gstRate > 0 ? ' · GST ${p.gstRate.toStringAsFixed(0)}%' : ''}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: out ? kRed : const Color(0xFF7A7A8C))),
+          Text(out ? tr('Out of stock') : '${tr('Stock')} ${p.stock}${_d.gst && p.gstRate > 0 ? ' · GST ${p.gstRate.toStringAsFixed(0)}%' : ''}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: out ? context.tone(kRedSoft,kRedText).$2 : context.hint)),
           const Spacer(),
           Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            Expanded(child: FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(money(_d.rateFor(p)), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: context.accent)))),
+            Expanded(child: FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown, child: Text(money(_d.rateFor(p)), style: heading(18)))),
             if (sel)
               GestureDetector(
                 onTap: () => _d.dec(p),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(color: _orange, borderRadius: BorderRadius.circular(14)),
+                  decoration: BoxDecoration(color: kBlue, borderRadius: BorderRadius.circular(16)),
                   child: Text('× $q', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
                 ),
               ),
@@ -500,8 +468,8 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
         trailing:TextButton(onPressed:()=>_editQty(p),child:Text('Qty ${_d.qtyOf(p.id)}')));
     });
     return GridView.builder(
-      padding: const EdgeInsets.fromLTRB(4, 0, 12, 12),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 210, mainAxisExtent: 206, crossAxisSpacing: 10, mainAxisSpacing: 10),
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 220, mainAxisExtent: 206, crossAxisSpacing: 10, mainAxisSpacing: 10),
       itemCount: r.length,
       itemBuilder: (_, i) => _productCard(r[i]),
     );
@@ -546,12 +514,8 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
                 prefixIcon: const OutlineIcon(Icons.search),
                 suffixIcon:IconButton(onPressed:()=>setState(()=>list=!list),icon:OutlineIcon(list?Icons.grid_view:Icons.view_list),tooltip:tr('Grid / list')),
                 hintText: tr('Search item or scan barcode'),
-                filled: true,
-                fillColor: context.panel,
                 isDense: true,
                 contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: Color(0xFFE6E2DA))),
-                enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: const BorderSide(color: Color(0xFFE6E2DA))),
               ),
               onChanged: (v) => setState(() => _q = v),
               onSubmitted: _onSearchSubmit,
@@ -566,7 +530,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
               if(widget.canCreate) PopupMenuItem(value:'new',child:Text(tr('Naya product'))),
             ]),
           FloatingActionButton.small(
-            heroTag:null,tooltip:tr('Scan barcode'),onPressed:_scan,backgroundColor:kBlue,
+            heroTag:null,tooltip:tr('Scan barcode'),onPressed:_scan,backgroundColor:ink,
             foregroundColor:Colors.white,child:const OutlineIcon(Icons.qr_code_scanner)),
         ]),
       ),
@@ -574,10 +538,9 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
         padding: const EdgeInsets.fromLTRB(12, 0, 12, 6),
         child: Card(
           margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: const BorderSide(color: Color(0xFFE6E2DA))),
           child: ListTile(
             dense: true,
-            leading: const CircleAvatar(backgroundColor: Color(0xFFE8EEFF), child: OutlineIcon(Icons.person_outline, color: kBlue)),
+            leading: CircleAvatar(radius: 17, backgroundColor: context.tone(kBlueSoft,kBlue).$1, child: OutlineIcon(Icons.person_outline, size: 18, color: context.tone(kBlueSoft,kBlue).$2)),
             title: Text(_d.cust?.name ?? tr('Walk-in'), style: const TextStyle(fontWeight: FontWeight.w800)),
             subtitle: Text('${_d.cust == null ? tr('Cash sale') : [if (_d.cust!.phone != null) _d.cust!.phone!, if (_d.cust!.wholesale) tr('Wholesale')].join(' · ')} · ${_d.gst ? 'CGST + SGST' : 'Non-GST'}'),
             trailing: _d.cust == null
@@ -607,12 +570,8 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
           IconButton(tooltip: tr('Remove all items'), onPressed: n == 0 ? null : _confirmClear, icon: const Icon(Icons.delete_sweep_outlined)),
         ]),
       ),
-      Expanded(
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _rail(),
-          Expanded(child: _grid()),
-        ]),
-      ),
+      _categories(),
+      Expanded(child: _grid()),
       if(!wide&&counterPrefs.enabled(Opt.quickSale)&&_d.quickEligible)
         Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:SizedBox(width:double.infinity,height:48,
           child:FilledButton.tonalIcon(onPressed:_quickPay,icon:const Icon(Icons.bolt_outlined),
@@ -622,12 +581,12 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
         decoration: BoxDecoration(color: context.panel, border: Border(top: BorderSide(color: context.line))),
         child: Row(children: [
           Expanded(child:Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            Text('$n item${n == 1 ? '' : 's'}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF7A7A8C))),
-            FittedBox(child:Text(money(_d.total), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: context.accent))),
+            Text('$n item${n == 1 ? '' : 's'}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.hint)),
+            FittedBox(child:Text(money(_d.total), style: heading(26))),
           ])),
           const SizedBox(width:6),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: _navy, minimumSize: const Size(120, 50), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
+            style: FilledButton.styleFrom(backgroundColor: context.night ? context.accent : ink, minimumSize: const Size(160, 54), shape: const StadiumBorder()),
             onPressed: n == 0 ? null : _review,
             child: Text(tr('Review bill'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
           ),

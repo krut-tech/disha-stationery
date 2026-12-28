@@ -37,7 +37,8 @@ class ComingSoon extends StatelessWidget {
 }
 
 class MoreScreen extends StatelessWidget {
-  const MoreScreen({super.key, required this.onGoTab, required this.onPinChanged,this.can,this.owner=false,this.stock=false});
+  const MoreScreen({super.key, required this.onGoTab, required this.onPinChanged,this.can,this.owner=false,this.stock=false,this.onOrders});
+  final VoidCallback? onOrders;
   final bool owner,stock;
   final bool Function(String)? can;
   bool allows(String key)=>owner||can?.call(key)==true;
@@ -50,45 +51,39 @@ class MoreScreen extends StatelessWidget {
       ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(tr('Feature coming soon'))));
 
   Widget _tile(BuildContext c, IconData icon, String label, VoidCallback? onTap) {
-    final colors = Theme.of(c).colorScheme;
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
+    final (soft, strong) = c.tone(kBlueSoft, kBlue);
+    return Card(margin: EdgeInsets.zero, child: InkWell(
       onTap: onTap ?? () => _soon(c),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
         child: Column(children: [
           Container(
-            width: 48,
-            height: 48,
+            width: 40,
+            height: 40,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: colors.primary.withAlpha(20),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: OutlineIcon(icon, size: 26,
-                color: onTap == null ? Theme.of(c).disabledColor : colors.primary),
+            decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(12)),
+            child: OutlineIcon(icon, size: 22,
+                color: onTap == null ? Theme.of(c).disabledColor : strong),
           ),
-          const SizedBox(height: 7),
+          const SizedBox(height: 8),
           Text(tr(label), textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 12.5, height: 1.25, fontWeight: FontWeight.w600)),
         ]),
       ),
-    );
+    ));
   }
 
   Widget _group(String title, List<Widget> tiles) => tiles.isEmpty?const SizedBox.shrink():Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 18, 0, 8),
-          child: Text(tr(title), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF6B7688))),
+          child: Text(tr(title), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: .6, color: muted)),
         ),
         LayoutBuilder(builder: (context, constraints) {
-          const gap = 6.0;
+          const gap = 8.0;
           final scale = MediaQuery.textScalerOf(context).scale(12.5) / 12.5;
-          final available = ((constraints.maxWidth + gap) / (76 * scale.clamp(1, 2) + gap)).floor();
-          var columns = available.clamp(1, tiles.length).toInt();
-          if (tiles.length == 4 && columns == 3) columns = 2;
-          final width = ((constraints.maxWidth + gap) / columns - gap).clamp(0.0, 132.0).toDouble();
-          return Wrap(spacing: gap, runSpacing: 6, children: [
+          final columns = ((constraints.maxWidth + gap) / (96 * scale.clamp(1, 2) + gap)).floor().clamp(2, 5).toInt();
+          final width = ((constraints.maxWidth + gap) / columns - gap).clamp(0.0, 150.0).toDouble();
+          return Wrap(spacing: gap, runSpacing: gap, children: [
             for (final tile in tiles) SizedBox(width: width, child: tile),
           ]);
         }),
@@ -103,7 +98,7 @@ class MoreScreen extends StatelessWidget {
         items:[for(final l in languages.entries)DropdownMenuItem(value:l.key,child:Text(l.value))],
         onChanged:(v){if(v!=null)chooseLanguage(v);})),
       const SizedBox(height:16),
-      Text(tr('Workspace'), style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+      Text(tr('Workspace'), style: heading(22)),
       _group('SALES & CREDIT', [
         if(allows('billing')) _tile(context, Icons.receipt_long, 'New Bill', () => onGoTab(1)),
         if(allows('billing')) _tile(context, Icons.history, 'Bills', () => _push(context, const BillsScreen())),
@@ -122,7 +117,7 @@ class MoreScreen extends StatelessWidget {
         if(allows('reports')) _tile(context, Icons.bar_chart, 'Reports', () => _push(context, const ReportsScreen())),
         if(allows('reports')) _tile(context, Icons.percent, 'GST', () => _push(context, const ReportsScreen())),
         if(allows('expenses')) _tile(context, Icons.payments_outlined, 'Kharcha', () => _push(context, const ExpensesScreen())),
-        if(allows('orders')) _tile(context, Icons.shopping_cart_outlined, 'Orders', () => onGoTab(3)),
+        if(allows('orders')) _tile(context, Icons.shopping_cart_outlined, 'Orders', () => onOrders?.call()),
       ]),
       _group('SETTINGS', [
         if(Platform.isAndroid||Platform.isWindows) _tile(context, Icons.notifications_outlined,notificationTitle,()=>_push(context,const NotificationSettings())),

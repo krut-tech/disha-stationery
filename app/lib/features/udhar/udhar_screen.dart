@@ -12,8 +12,10 @@ import 'khata_pdf.dart';
 
 /// Udhar khata: all customers with what they owe.
 class UdharScreen extends StatefulWidget {
-  const UdharScreen({super.key, this.dueOnly = true});
+  const UdharScreen({super.key, this.dueOnly = true, this.embedded = false});
   final bool dueOnly;
+  /// Shown as a bottom tab: the shell already has the title bar.
+  final bool embedded;
   @override
   State<UdharScreen> createState() => _UdharScreenState();
 }
@@ -40,15 +42,23 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
     if (c != null && mounted) _reload();
   }
 
+  String _initials(String name) {
+    final words = name.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2);
+    if (words.isEmpty) return '?';
+    return words.map((w) => String.fromCharCode(w.runes.first).toUpperCase()).join();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final dateActions=[
+      if(dueOn!=null)TextButton(onPressed:()=>setState(()=>dueOn=null),child:Text('${fmtDate(dueOn!)} ×')),
+      IconButton(tooltip:tr('Due date'),icon:const Icon(Icons.calendar_month_outlined),onPressed:()async{
+        final date=await showDatePicker(context:context,initialDate:dueOn??DateTime.now(),firstDate:DateTime(2000),lastDate:DateTime(2100));
+        if(date!=null&&mounted)setState((){dueOn=date;days=0;});
+      })];
     return Scaffold(
-      appBar: AppBar(title: Text(tr('Udhar khata')),actions:[
-        if(dueOn!=null)TextButton(onPressed:()=>setState(()=>dueOn=null),child:Text('${fmtDate(dueOn!)} ×')),
-        IconButton(tooltip:tr('Due date'),icon:const Icon(Icons.calendar_month_outlined),onPressed:()async{
-          final date=await showDatePicker(context:context,initialDate:dueOn??DateTime.now(),firstDate:DateTime(2000),lastDate:DateTime(2100));
-          if(date!=null&&mounted)setState((){dueOn=date;days=0;});
-        })]),
+      backgroundColor: widget.embedded ? Colors.transparent : null,
+      appBar: widget.embedded ? null : AppBar(title: Text(tr('Udhar khata')), actions: dateActions),
       floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.person_add_alt_1), label: Text(tr('Naya customer'))),
       body: FutureBuilder<List<Customer>>(
         future: _f,
@@ -84,22 +94,26 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 720),
               child: Column(children: [
-                Container(
-                  margin: const EdgeInsets.all(16),
-                  padding: const EdgeInsets.all(16),
-                  width: double.infinity,
-                  decoration: BoxDecoration(color: kRed, borderRadius: BorderRadius.circular(18)),
-                  child: Row(children: [
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(tr('Total udhar baaki'), style: TextStyle(color: Color(0xDDFFFFFF))),
-                    Text(money(due), style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800)),
-                    Text('${all.where((c) => c.balance > 0).length} ${tr('customers')}', style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 12)),
-                    ])),
-                    IconButton(tooltip: 'All outstanding PDF', color: Colors.white,
-                      onPressed: () => exportKhata(context, KhataReport.outstanding(all)),
-                      icon: const Icon(Icons.picture_as_pdf_outlined)),
-                  ]),
-                ),
+                Builder(builder: (context) {
+                  final (soft, strong) = context.tone(kAmberSoft, kAmber);
+                  return Container(
+                    margin: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                    padding: const EdgeInsets.fromLTRB(18, 14, 8, 14),
+                    width: double.infinity,
+                    decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(22)),
+                    child: Row(children: [
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(tr('Total udhar baaki'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: strong)),
+                        FittedBox(fit: BoxFit.scaleDown, child: Text(money(due), style: heading(32, color: strong))),
+                        Text('${all.where((c) => c.balance > 0).length} ${tr('customers')}', style: TextStyle(color: strong, fontSize: 12, fontWeight: FontWeight.w600)),
+                      ])),
+                      if (widget.embedded) ...dateActions,
+                      IconButton(tooltip: 'All outstanding PDF', color: strong,
+                        onPressed: () => exportKhata(context, KhataReport.outstanding(all)),
+                        icon: const Icon(Icons.picture_as_pdf_outlined)),
+                    ]),
+                  );
+                }),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(children: [
@@ -128,15 +142,20 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
                             final c = list[i];
                             final latePayment=c.balance>0 && c.dueDate!=null &&
                               c.dueDate!.isBefore(DateUtils.dateOnly(DateTime.now()));
+                            final (soft, strong) = latePayment ? context.tone(kRedSoft, kRedText)
+                              : c.balance > 0 ? context.tone(kBlueSoft, kBlue) : context.tone(kGreenSoft, sea);
                             return Card(
+                              margin: const EdgeInsets.only(bottom: 8),
                               child: ListTile(
-                                leading:CircleAvatar(backgroundColor:latePayment?const Color(0xffffe4e9):const Color(0xffe1ecff),
-                                  child:OutlineIcon(latePayment?Icons.schedule:Icons.person_outline,color:latePayment?kRed:kBlue)),
-                                title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                                subtitle: Text([if(latePayment) 'OVERDUE',if (c.dueDate != null && c.balance > 0) '${tr('Due date')} ${fmtDate(c.dueDate!)}', if (c.phone != null) c.phone!, if (c.wholesale) tr('Wholesale')].join(' · ')),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                                leading: CircleAvatar(radius: 21, backgroundColor: soft,
+                                  child: Text(_initials(c.name), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: strong))),
+                                title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                subtitle: Text([if(latePayment) 'OVERDUE',if (c.dueDate != null && c.balance > 0) '${tr('Due date')} ${fmtDate(c.dueDate!)}', if (c.phone != null) c.phone!, if (c.wholesale) tr('Wholesale')].join(' · '),
+                                  style: TextStyle(fontSize: 12, color: latePayment ? strong : context.hint)),
                                 trailing: Text(
                                   c.balance > 0 ? money(c.balance) : tr('Clear'),
-                                  style: TextStyle(fontWeight: FontWeight.w800, color: latePayment ? (context.night?Colors.redAccent.shade100:kRed) : c.balance>0 ? context.accent : const Color(0xFF16A34A)),
+                                  style: heading(17, color: c.balance > 0 ? (latePayment ? strong : null) : strong),
                                 ),
                                 onTap: () => _open(c),
                               ),
