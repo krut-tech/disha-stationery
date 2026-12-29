@@ -76,7 +76,7 @@ class MoreScreen extends StatelessWidget {
   Widget _group(String title, List<Widget> tiles) => tiles.isEmpty?const SizedBox.shrink():Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 18, 0, 8),
-          child: Text(tr(title), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: .6, color: context.hint)),
+          child: Builder(builder: (context) => Text(tr(title), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: .6, color: context.hint))),
         ),
         LayoutBuilder(builder: (context, constraints) {
           const gap = 8.0;
