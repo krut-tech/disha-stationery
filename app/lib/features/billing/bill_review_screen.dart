@@ -151,15 +151,16 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
           if (packs.isNotEmpty) Text(packs, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: context.hint)),
           Row(children: [
             Expanded(child: Wrap(spacing: 14, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              InkWell(onTap: () => _editRate(l), child: Padding(padding: const EdgeInsets.symmetric(vertical: 8),
+              InkWell(onTap: () => _editRate(l), child: Padding(padding: const EdgeInsets.symmetric(vertical: 15),
                 child: Text('${money(l.rate)} / ${l.product.unit}  ✎${d.gst && l.product.gstRate > 0 ? '  · GST ${l.product.gstRate.toStringAsFixed(0)}%' : ''}',
                   style: TextStyle(color: context.accent, fontSize: 12.5, fontWeight: FontWeight.w600)))),
-              InkWell(onTap: () => _discount(l), child: Padding(padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(tr('Item discount %'), style: const TextStyle(fontSize: 12, color: sea)))),
+              InkWell(onTap: () => _discount(l), child: Padding(padding: const EdgeInsets.symmetric(vertical: 15),
+                child: Text(tr('Item discount %'), style: TextStyle(fontSize: 12, color: context.good)))),
             ])),
-            IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.remove_circle_outline), onPressed: () => d.dec(l.product)),
-            InkWell(onTap: () => _editQty(l), child: Padding(padding: const EdgeInsets.all(8), child: Text('${l.qty}', style: heading(17)))),
-            IconButton(visualDensity: VisualDensity.compact, icon: const Icon(Icons.add_circle_outline), onPressed: () => _msg(d.add(l.product))),
+            IconButton(tooltip: tr('Remove'), icon: const Icon(Icons.remove_circle_outline), onPressed: () => d.dec(l.product)),
+            InkWell(onTap: () => _editQty(l), child: Container(constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              alignment: Alignment.center, child: Text('${l.qty}', style: heading(17)))),
+            IconButton(tooltip: tr('Aur item jodo'), icon: const Icon(Icons.add_circle_outline), onPressed: () => _msg(d.add(l.product))),
           ]),
         ]),
       ),
@@ -237,7 +238,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   const SizedBox(width: 12),
                   Expanded(child: FittedBox(alignment: Alignment.centerRight, fit: BoxFit.scaleDown, child: Text(money(d.total), style: heading(30, color: context.accent)))),
                 ]),
-                if (d.gst) Text(tr('Prices include GST. CGST and SGST appear separately on the bill.'), style: TextStyle(fontSize: 12, color: muted)),
+                if (d.gst) Text(tr('Prices include GST. CGST and SGST appear separately on the bill.'), style: TextStyle(fontSize: 12, color: context.hint)),
                 TextButton.icon(onPressed:()=>_discount(),icon:const Icon(Icons.percent),
                   label:Text('${tr('Bill')} ${d.percent}%  ·  ${tr('Total saved')} ${money(d.discount)}')),
                 if(d.cust!=null&&d.cust!.creditLimit>0)
@@ -252,7 +253,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                     subtitle: Text(d.cust == null
                         ? tr('Udhar ya wholesale ke liye customer chuno')
                         : [if (d.cust!.phone != null) d.cust!.phone!, if (d.cust!.wholesale) tr('Wholesale customer'), if (d.cust!.balance > 0) '${tr('Balance due')} ${money(d.cust!.balance)}'].join(' · ')),
-                    trailing: d.cust == null ? const Icon(Icons.chevron_right) : IconButton(icon: const Icon(Icons.close), onPressed: () => _msg(d.setCustomer(null))),
+                    trailing: d.cust == null ? const Icon(Icons.chevron_right) : IconButton(tooltip: tr('Remove customer'), icon: const Icon(Icons.close), onPressed: () => _msg(d.setCustomer(null))),
                     onTap: _pickCustomer,
                   ),
                 ),
@@ -295,7 +296,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                   selected: {d.wsale},
                   onSelectionChanged: (s) => _msg(d.setWsale(s.first)),
                 ),
-                if (d.wsale) Padding(padding: EdgeInsets.only(top: 6), child: Text(tr('Items without a wholesale price use the retail price.'), style: TextStyle(fontSize: 12, color: muted))),
+                if (d.wsale) Padding(padding: EdgeInsets.only(top: 6), child: Text(tr('Items without a wholesale price use the retail price.'), style: TextStyle(fontSize: 12, color: context.hint))),
                 _section(tr('PAYMENT')),
                 SegmentedButton<String>(
                   showSelectedIcon:false,
@@ -325,7 +326,7 @@ class _BillReviewScreenState extends State<BillReviewScreen> {
                 if (!d.full && d.due > 0)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
-                    child: Text('${tr('Balance due')}: ${money(d.due)}${d.cust == null ? '  (${tr('Select customer')})' : ''}', style: const TextStyle(color: kRed, fontWeight: FontWeight.w700)),
+                    child: Text('${tr('Balance due')}: ${money(d.due)}${d.cust == null ? '  (${tr('Select customer')})' : ''}', style: TextStyle(color: context.danger, fontWeight: FontWeight.w700)),
                   ),
                 const SizedBox(height: 10),
                 if(!d.full&&d.paid>0)Wrap(spacing: 8, children: [

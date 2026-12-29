@@ -27,11 +27,11 @@ class ComingSoon extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          OutlineIcon(icon, size: 48, color: kBlue),
+          OutlineIcon(icon, size: 48, color: context.accent),
           const SizedBox(height: 12),
           Text(tr(title), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          Text(tr('Screen coming soon'), style: TextStyle(color: muted)),
+          Text(tr('Screen coming soon'), style: TextStyle(color: context.hint)),
         ]),
       );
 }
@@ -76,7 +76,7 @@ class MoreScreen extends StatelessWidget {
   Widget _group(String title, List<Widget> tiles) => tiles.isEmpty?const SizedBox.shrink():Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 18, 0, 8),
-          child: Text(tr(title), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: .6, color: muted)),
+          child: Text(tr(title), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: .6, color: context.hint)),
         ),
         LayoutBuilder(builder: (context, constraints) {
           const gap = 8.0;

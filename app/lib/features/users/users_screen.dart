@@ -120,7 +120,7 @@ class _UsersScreenState extends State<UsersScreen> with ShopWatch<UsersScreen> {
         title: Text('${tr('Remove')} ${s.name ?? s.email}?'),
         content: Text(tr('App access will be removed. The Supabase account will remain.')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('No'))),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('Cancel'))),
           FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr('Remove'))),
         ],
       ),
@@ -141,7 +141,7 @@ class _UsersScreenState extends State<UsersScreen> with ShopWatch<UsersScreen> {
       floatingActionButton: FloatingActionButton.extended(onPressed: _add, icon: const Icon(Icons.person_add_alt), label: Text(tr('Add staff'))),
       body: () {
         if (_loading) return const Center(child: CircularProgressIndicator());
-        if (_err != null) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: const TextStyle(color: kRed))));
+        if (_err != null) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: TextStyle(color: context.danger))));
         return ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 90), children: [
           for (final s in _rows)
             Card(
@@ -155,7 +155,7 @@ class _UsersScreenState extends State<UsersScreen> with ShopWatch<UsersScreen> {
                 ])),
                 trailing: s.role == 'owner' ? null : Wrap(children:[
                   IconButton(tooltip:'Permissions',icon: const Icon(Icons.tune),onPressed: () => _permissions(s)),
-                  IconButton(icon: const Icon(Icons.person_remove_outlined), onPressed: () => _remove(s)),
+                  IconButton(tooltip: tr('Remove staff'), icon: const Icon(Icons.person_remove_outlined), onPressed: () => _remove(s)),
                 ]),
               ),
             ),

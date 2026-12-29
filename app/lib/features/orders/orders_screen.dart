@@ -164,7 +164,7 @@ class _OrdersScreenState extends State<OrdersScreen> with ShopWatch<OrdersScreen
       Expanded(
         child: () {
           if (_loading) return const Center(child: CircularProgressIndicator());
-          if (_err != null) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: const TextStyle(color: kRed))));
+          if (_err != null) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: TextStyle(color: context.danger))));
           if (_rows.isEmpty && _offset == 0) return EmptyState(tr('Koi order nahi'), icon: Icons.shopping_cart_outlined);
           return RefreshIndicator(
             onRefresh: _load,
@@ -398,13 +398,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
       child: Scaffold(
         appBar: AppBar(title: Text('Order #${o.id}')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
-          Row(children: [statusPill(_status), const Spacer(), Text(fmtDateTime(o.createdAt), style: const TextStyle(color: muted))]),
+          Row(children: [statusPill(_status), const Spacer(), Text(fmtDateTime(o.createdAt), style: TextStyle(color: context.hint))]),
           const SizedBox(height: 12),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(tr('Customer and address'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: muted)),
+                Text(tr('Customer and address'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: context.hint)),
                 const SizedBox(height: 6),
                 Text(o.custName ?? 'Customer', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                 if (o.custPhone != null) Text(o.custPhone!),
@@ -419,10 +419,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(tr('ITEMS'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: muted)),
+                Text(tr('ITEMS'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: context.hint)),
                 const SizedBox(height: 6),
                 if (_loading) const Center(child: CircularProgressIndicator()),
-                if (_err != null) Text(_err!, style: const TextStyle(color: kRed)),
+                if (_err != null) Text(_err!, style: TextStyle(color: context.danger)),
                 for (final i in _items)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 3),
@@ -439,7 +439,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
                 ]),
                 if(advance>0)Text('${tr(refunded?"Advance refunded":"Advance")} · ${money(advance)} · ${advanceMode?.toUpperCase()}'),
                 if(advance>0&&!refunded&&_billId==null)Text('${tr("Balance due")} · ${money(r2(o.total-advance))}'),
-                if (o.paymentMode != null) Text('${tr('Payment')}: ${o.paymentMode}', style: const TextStyle(color: muted)),
+                if (o.paymentMode != null) Text('${tr('Payment')}: ${o.paymentMode}', style: TextStyle(color: context.hint)),
               ]),
             ),
           ),
@@ -477,7 +477,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> with ShopWatch<Or
             FilledButton.icon(onPressed:_busy||_loading||_items.isEmpty||_err!=null?null:_checkout,icon:const Icon(Icons.receipt_long_outlined),label:Text(tr('Collect & bill'))),
           if(_billId!=null)OutlinedButton(onPressed:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>BillPreviewScreen(billId:_billId!))),child:Text(tr('View bill'))),
           if (_next.isEmpty)
-            Center(child: Text(_status == 'Returned' ? 'Items returned to stock' : _status, style: const TextStyle(color: muted)))
+            Center(child: Text(_status == 'Returned' ? 'Items returned to stock' : _status, style: TextStyle(color: context.hint)))
           else
             for (final s in _next)
               Padding(

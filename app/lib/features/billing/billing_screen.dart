@@ -350,8 +350,8 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
       builder: (ctx) => AlertDialog(
         title: Text(tr('Remove all items?')),
         actions: [
-          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('No'))),
-          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr('Remove'))),
+          TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: Text(tr('Cancel'))),
+          FilledButton(onPressed: () => Navigator.of(ctx).pop(true), child: Text(tr('Remove all items'))),
         ],
       ),
     );
@@ -396,7 +396,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
                 child: Text(short, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14))),
               const SizedBox(height: 5),
               Text(label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 11, height: 1.2, fontWeight: FontWeight.w700, color: sel ? Colors.white : context.hint)),
+                style: TextStyle(fontSize: 12, height: 1.2, fontWeight: FontWeight.w700, color: sel ? Colors.white : context.hint)),
             ]),
           ),
         ),
@@ -443,6 +443,8 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
             onTap: () => _editQty(p),
             child: Container(
               width: double.infinity,
+              constraints: const BoxConstraints(minHeight: 36),
+              alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(color: context.tone(kBlueSoft, kBlue).$1, borderRadius: BorderRadius.circular(8)),
               child: FittedBox(fit: BoxFit.scaleDown, child: Text(
@@ -453,10 +455,10 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
           SizedBox(height: 22, width: double.infinity, child: FittedBox(alignment: Alignment.centerLeft, fit: BoxFit.scaleDown,
             child: Text(money(_d.rateFor(p)), style: heading(18)))),
           if (sel) Padding(padding: const EdgeInsets.only(top: 4), child: Row(children: [
-            Expanded(child: _stepButton(Icons.remove, tr('Remove'), () => _d.dec(p))),
-            Expanded(flex: 2, child: InkWell(onTap: () => _editQty(p), child: SizedBox(height: 34,
+            SizedBox(width: 48, child: _stepButton(Icons.remove, tr('Remove'), () => _d.dec(p))),
+            Expanded(child: InkWell(onTap: () => _editQty(p), child: SizedBox(height: 48,
               child: Center(child: FittedBox(child: Text('× $q', style: heading(16, color: context.accent))))))),
-            Expanded(child: _stepButton(Icons.add, tr('Aur item jodo'), () => _msg(_d.add(p)))),
+            SizedBox(width: 48, child: _stepButton(Icons.add, tr('Aur item jodo'), () => _msg(_d.add(p)))),
           ])),
         ]),
       ),
@@ -466,7 +468,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
   Widget _stepButton(IconData icon, String label, VoidCallback tap) => Semantics(button: true, label: label,
     child: Material(color: kBlue, borderRadius: BorderRadius.circular(11), child: InkWell(
       borderRadius: BorderRadius.circular(11), onTap: tap,
-      child: SizedBox(height: 34, child: Icon(icon, size: 18, color: Colors.white)))));
+      child: SizedBox(height: 48, child: Icon(icon, size: 22, color: Colors.white)))));
 
   bool list=counterPrefs[Opt.billingView]=='List';
   String _view=counterPrefs[Opt.billingView];
@@ -481,9 +483,10 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
 
   Widget _grid() {
     if (_loading && _prods.isEmpty) return const Center(child: CircularProgressIndicator());
-    if (_err != null && _prods.isEmpty) return Padding(padding: const EdgeInsets.all(12), child: Text(_err!, style: const TextStyle(color: kRed)));
+    if (_err != null && _prods.isEmpty) return Padding(padding: const EdgeInsets.all(12), child: Text(_err!, style: TextStyle(color: context.danger)));
     final r = _results;
-    if (r.isEmpty) return EmptyState(tr('No items found'));
+    if (r.isEmpty) return EmptyState(tr('No items found'), action: _q.isEmpty && _catId == null ? null : OutlinedButton(
+      onPressed: () => setState(() { _search.clear(); _q = ''; _catId = null; }), child: Text(tr('Clear search'))));
     if(list)return ListView.builder(itemCount:r.length,itemBuilder:(_,i){
       final p=r[i];
       return ListTile(leading:productImage(p,44),title:Text(p.name),subtitle:Text('${money(_d.rateFor(p))} · ${p.stock} ${p.unit}'),
@@ -492,7 +495,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     });
     return GridView.builder(
       padding: const EdgeInsets.fromLTRB(8, 4, 12, 12),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 200, mainAxisExtent: 214, crossAxisSpacing: 8, mainAxisSpacing: 8),
+      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 200, mainAxisExtent: context.tall(240), crossAxisSpacing: 8, mainAxisSpacing: 8),
       itemCount: r.length,
       itemBuilder: (_, i) => _productCard(r[i]),
     );
@@ -568,7 +571,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
             subtitle: Text('${_d.cust == null ? tr('Cash sale') : [if (_d.cust!.phone != null) _d.cust!.phone!, if (_d.cust!.wholesale) tr('Wholesale')].join(' · ')} · ${_d.gst ? 'CGST + SGST' : 'Non-GST'}'),
             trailing: _d.cust == null
                 ? const Icon(Icons.chevron_right)
-                : IconButton(icon: const Icon(Icons.close), onPressed: () => _msg(_d.setCustomer(null))),
+                : IconButton(tooltip: tr('Remove customer'), icon: const Icon(Icons.close), onPressed: () => _msg(_d.setCustomer(null))),
             onTap: _pickCustomer,
           ),
         ),
@@ -578,7 +581,6 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
         child: Row(children: [
           Expanded(
             child: SegmentedButton<bool>(
-              style: const ButtonStyle(visualDensity: VisualDensity.compact),
               segments: [
                 ButtonSegment(value: true, label: Text(tr('GST bill'))),
                 ButtonSegment(value: false, label: Text(tr('Non-GST bill'))),
@@ -654,14 +656,14 @@ class CartPanel extends StatelessWidget {
             ]),
             Row(children:[
               Expanded(child:Text([money(item.rate),packSummary(item.product,item.qty)].where((t)=>t.isNotEmpty).join(' · '),style:TextStyle(color:context.hint))),
-              IconButton(onPressed:()=>draft.dec(item.product),icon:const Icon(Icons.remove_circle_outline)),
+              IconButton(tooltip:tr('Remove'),onPressed:()=>draft.dec(item.product),icon:const Icon(Icons.remove_circle_outline)),
               TextButton(onPressed:()async{
                 final v=await askPackQuantity(context,item.product,item.qty,item.rate);
                 if(v==null||!context.mounted)return;
                 final msg=draft.setQty(item,v);
                 if(msg!=null)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(msg)));
               },child:Text('${item.qty}')),
-              IconButton(onPressed:item.qty>=item.product.stock?null:()=>draft.add(item.product),icon:const Icon(Icons.add_circle_outline)),
+              IconButton(tooltip:tr('Aur item jodo'),onPressed:item.qty>=item.product.stock?null:()=>draft.add(item.product),icon:const Icon(Icons.add_circle_outline)),
             ]),
           ]);
         })),

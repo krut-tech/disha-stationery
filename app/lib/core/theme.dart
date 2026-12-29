@@ -28,9 +28,17 @@ Future<void> setNight(bool night) async {
 
 extension Surface on BuildContext {
   bool get night => Theme.of(this).brightness == Brightness.dark;
+  /// A fixed tile height that grows with the phone's large-text setting.
+  double tall(double base) {
+    final scale = MediaQuery.textScalerOf(this).scale(14) / 14;
+    return scale > 1 ? base + (scale - 1) * 110 : base;
+  }
   Color get accent => night ? const Color(0xFF9DBDF5) : kBlue;
   Color get panel => Theme.of(this).colorScheme.surface;
   Color get hint => night ? const Color(0xFFA9B1C0) : muted;
+  /// Error/due and success text that stays readable on dark surfaces.
+  Color get danger => night ? const Color(0xFFFF9AA6) : kRed;
+  Color get good => night ? const Color(0xFF6FD3A6) : sea;
   Color get line => night ? const Color(0xFF2E3540) : kLine;
   /// Soft badge background and its readable text colour.
   (Color,Color) tone(Color soft, Color strong) =>

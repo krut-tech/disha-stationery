@@ -117,7 +117,7 @@ class _PickupFormState extends State<PickupForm>{
         SwitchListTile(title:Text(tr('Wholesale')),value:bulk,onChanged:(v)=>setState(()=>bulk=v)),
         for(final p in cart.keys)Card(child:ListTile(onTap:()=>quantity(p),title:Text(p.name),
           subtitle:Text('${cart[p]} × ${money(pickupRate(p,bulk))} · ${money(cart[p]!*pickupRate(p,bulk))}${cart[p]!>p.stock?" · ${tr('Short')} ${cart[p]!-p.stock}":""}'),
-          trailing:IconButton(icon:const Icon(Icons.delete_outline),onPressed:()=>setState(()=>cart.remove(p))))),
+          trailing:IconButton(tooltip:tr('Remove'),icon:const Icon(Icons.delete_outline),onPressed:()=>setState(()=>cart.remove(p))))),
         const SizedBox(height:12),
         TextField(onChanged:(v)=>setState(()=>search=v.trim().toLowerCase()),decoration:InputDecoration(
           prefixIcon:const Icon(Icons.search),labelText:tr('Select product'))),

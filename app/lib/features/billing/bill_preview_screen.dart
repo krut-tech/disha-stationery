@@ -131,7 +131,7 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
               await showUpi(context,current.bill.due,note:'Bill ${current.bill.billNo}',shop:shop);
             })),
         FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFF25D366), foregroundColor: Colors.white, minimumSize: const Size.fromHeight(48)),
+          style: FilledButton.styleFrom(backgroundColor: sea, foregroundColor: Colors.white, minimumSize: const Size.fromHeight(48)),
           onPressed: _busy ? null : () async {
             if(s.invoiceLink(b.bill)!=null){
               final pdf=await showModalBottomSheet<bool>(context:context,showDragHandle:true,builder:(ctx)=>SafeArea(child:Column(
@@ -175,7 +175,7 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
           padding: EdgeInsets.only(top: 8),
           child: Text(
             tr(s.invoiceLink(b.bill)!=null?'Open the PDF code with the camera for the current UPI QR. Anyone with the link can see the balance for 7 days.':'WhatsApp sends a text bill. To send a PDF, tap Share PDF and choose WhatsApp.'),
-            style: TextStyle(fontSize: 12, color: muted),
+            style: TextStyle(fontSize: 12, color: context.hint),
           ),
         ),
       ]),
@@ -198,7 +198,7 @@ class _BillPreviewScreenState extends State<BillPreviewScreen> with ShopWatch<Bi
           ),
           body: () {
             if (!snap.hasData && snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-            if (snap.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('${tr('Could not load bill')}:\n${errText(snap.error!)}', style: const TextStyle(color: kRed))));
+            if (snap.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('${tr('Could not load bill')}:\n${errText(snap.error!)}', style: TextStyle(color: context.danger))));
             final (b, s, pt) = snap.data!;
             return ListView(padding: const EdgeInsets.all(12), children: [
               Center(

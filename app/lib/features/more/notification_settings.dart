@@ -91,7 +91,7 @@ class _Settings extends State<NotificationSettings> {
               leading:Icon(ok?Icons.cloud_done_outlined:Icons.cloud_off_outlined),
               title:Text(ok?_t(('Device registered for push','पुश के लिए डिवाइस पंजीकृत है','પુશ માટે ઉપકરણ નોંધાયું છે')):
                 _t(('Push registration pending','पुश पंजीकरण बाकी है','પુશ નોંધણી બાકી છે'))),
-              trailing:IconButton(icon:const Icon(Icons.refresh),onPressed:working?null:()=>run(load)))),
+              trailing:IconButton(tooltip:tr('Refresh'),icon:const Icon(Icons.refresh),onPressed:working?null:()=>run(load)))),
           if(Platform.isWindows)Text(_t((
             'Alerts appear while Disha is open or minimised. They stop when the app is closed.',
             'Disha खुला या छोटा किया हो तब सूचनाएँ आती हैं। ऐप बंद करने पर नहीं आतीं।',

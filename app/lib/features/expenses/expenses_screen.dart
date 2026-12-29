@@ -112,9 +112,9 @@ class _ExpensesScreenState extends State<ExpensesScreen> with ShopWatch<Expenses
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
           child: Row(children: [
-            IconButton(onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
+            IconButton(tooltip: tr('Previous month'), onPressed: () => _shift(-1), icon: const Icon(Icons.chevron_left)),
             Expanded(child: Center(child: Text('${_mn[_month.month - 1]} ${_month.year}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)))),
-            IconButton(onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
+            IconButton(tooltip: tr('Next month'), onPressed: () => _shift(1), icon: const Icon(Icons.chevron_right)),
           ]),
         ),
         SummaryCard(label: tr('Monthly expenses'), value: money(_total), color: kRed),
@@ -132,7 +132,7 @@ class _ExpensesScreenState extends State<ExpensesScreen> with ShopWatch<Expenses
         Expanded(
           child: () {
             if (_loading) return const Center(child: CircularProgressIndicator());
-            if (_err != null) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: const TextStyle(color: kRed))));
+            if (_err != null) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: TextStyle(color: context.danger))));
             if (_shown.isEmpty) return EmptyState(tr('No expenses this month'), icon: Icons.wallet_outlined);
             return ListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 90),
@@ -237,7 +237,7 @@ class _AddExpenseState extends State<_AddExpense> {
           TextField(controller: _note, decoration: InputDecoration(labelText: tr('Note (optional)'), border: OutlineInputBorder())),
           const SizedBox(height: 10),
           OutlinedButton.icon(onPressed: _pickDate, icon: const Icon(Icons.calendar_today), label: Text('${tr('Date')}: ${fmtDate(_date)}')),
-          if (_err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_err!, style: const TextStyle(color: kRed))),
+          if (_err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_err!, style: TextStyle(color: context.danger))),
           const SizedBox(height: 12),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),

@@ -58,7 +58,7 @@ class _PinPadState extends State<PinPad> {
           ),
         ),
       ),
-      SizedBox(height: 28, child: Center(child: Text(_err ?? '', style: const TextStyle(color: kRed, fontSize: 13)))),
+      SizedBox(height: 28, child: Center(child: Text(_err ?? '', style: TextStyle(color: context.danger, fontSize: 13)))),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 44),
         child: GridView.count(

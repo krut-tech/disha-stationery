@@ -4,7 +4,7 @@ import '../../core/pin_store.dart';
 import '../../core/theme.dart';
 import 'pin_pad.dart';
 
-const _grey = TextStyle(color: muted, fontSize: 13);
+TextStyle _grey(BuildContext context) => TextStyle(color: context.hint, fontSize: 13);
 
 /// Make a new PIN (asks twice). onSkip is optional (only on the first login offer).
 class PinSetScreen extends StatefulWidget {
@@ -38,7 +38,7 @@ class _PinSetScreenState extends State<PinSetScreen> {
                   child: Text(
                     tr('This PIN unlocks the app on this device. You can disable it in Settings.'),
                     textAlign: TextAlign.center,
-                    style: _grey,
+                    style: _grey(context),
                   ),
                 ),
                 const SizedBox(height: 22),
@@ -108,7 +108,7 @@ class PinLockScreen extends StatelessWidget {
                 const SizedBox(height: 16),
                 const Text('Disha Stationery', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
                 const SizedBox(height: 6),
-                Text(tr(title), style: _grey),
+                Text(tr(title), style: _grey(context)),
                 const SizedBox(height: 26),
                 PinPad(onDone: (pin) async {
                   final r = await PinStore.verify(pin);

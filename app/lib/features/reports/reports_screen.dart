@@ -114,7 +114,7 @@ class _ReportsScreenState extends State<ReportsScreen> with ShopWatch<ReportsScr
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: muted)),
+            Text(title, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1, color: context.hint)),
             const SizedBox(height: 6),
             ...kids,
           ]),
@@ -158,10 +158,10 @@ class _ReportsScreenState extends State<ReportsScreen> with ShopWatch<ReportsScr
         _kv(tr('Cash'), money(numD(b['cash']))),
         _kv(tr('Online (UPI/Card/Bank)'), money(numD(b['online']))),
         _kv(tr('Total received'), money(paid), bold: true),
-        _kv(tr('Credit issued this period'), money(r2(sale - paid)), color: kRed),
+        _kv(tr('Credit issued this period'), money(r2(sale - paid)), color: context.danger),
       ]),
       _card(tr('Estimated profit before returns'), [
-        _kv(tr('Kharcha'), money(exp), color: kRed),
+        _kv(tr('Kharcha'), money(exp), color: context.danger),
         _kv(tr('Profit before expenses'), tWithCost > 0 ? money(profit) : '—'),
         _kv(tr('Profit after expenses'), tWithCost > 0 ? money(profit - exp) : '—', bold: true),
         Padding(
@@ -170,7 +170,7 @@ class _ReportsScreenState extends State<ReportsScreen> with ShopWatch<ReportsScr
             tWithCost > 0
                 ? '${tr('Profit excludes tax and uses only items with known costs. Sales covered')} ${coverage.toStringAsFixed(0)}%'
                 : tr('Enter purchase costs to see profit.'),
-            style: const TextStyle(fontSize: 12, color: muted),
+            style: TextStyle(fontSize: 12, color: context.hint),
           ),
         ),
       ]),
@@ -209,7 +209,7 @@ class _ReportsScreenState extends State<ReportsScreen> with ShopWatch<ReportsScr
               PopupMenuItem(value:'pdf',child: Text('PDF')),
               PopupMenuItem(value:'xlsx',child: Text('Excel (.xlsx)')),
             ]),
-        IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+        IconButton(tooltip: tr('Refresh'), onPressed: _load, icon: const Icon(Icons.refresh)),
       ]),
       body: Column(children: [
         SizedBox(
@@ -234,7 +234,7 @@ class _ReportsScreenState extends State<ReportsScreen> with ShopWatch<ReportsScr
         Expanded(
           child: () {
             if (_loading) return const Center(child: CircularProgressIndicator());
-            if (_err != null) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: const TextStyle(color: kRed))));
+            if (_err != null) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: TextStyle(color: context.danger))));
             return _body();
           }(),
         ),

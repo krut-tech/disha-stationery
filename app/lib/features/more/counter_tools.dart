@@ -40,7 +40,7 @@ class _Tools extends State<CounterTools>{
   @override
   Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:Text(tr(widget.drawer?'Day closing':'Stock planning')),actions:[
-      IconButton(onPressed:busy?null:reload,icon:const Icon(Icons.refresh))]),
+      IconButton(tooltip:tr('Refresh'),onPressed:busy?null:reload,icon:const Icon(Icons.refresh))]),
     body:SafeArea(child:FutureBuilder<dynamic>(future:task,builder:(_,s){
       if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(s.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Text(errText(s.error!))));

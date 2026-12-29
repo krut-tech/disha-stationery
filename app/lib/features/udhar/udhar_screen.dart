@@ -69,7 +69,7 @@ class _UdharScreenState extends State<UdharScreen> with ShopWatch<UdharScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(errText(snap.error!), style: const TextStyle(color: kRed)),
+                  Text(errText(snap.error!), style: TextStyle(color: context.danger)),
                   const SizedBox(height: 12),
                   FilledButton(onPressed: _reload, child: Text(tr('Try again'))),
                 ]),

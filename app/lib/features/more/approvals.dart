@@ -32,7 +32,7 @@ class _ApprovalsState extends State<Approvals>{
   }
   @override
   Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(tr('Approvals')),actions:[IconButton(icon:const Icon(Icons.refresh),onPressed:()=>setState((){pending=load();}))]),
+    appBar:AppBar(title:Text(tr('Approvals')),actions:[IconButton(tooltip:tr('Refresh'),icon:const Icon(Icons.refresh),onPressed:()=>setState((){pending=load();}))]),
     body:FutureBuilder<List<Map<String,dynamic>>>(future:pending,builder:(_,snap){
       if(snap.hasError)return Center(child:Text(errText(snap.error!)));
       if(!snap.hasData)return Center(child:CircularProgressIndicator());

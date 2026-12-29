@@ -13,9 +13,9 @@ class Pill extends StatelessWidget {
   Widget build(BuildContext context) {
     final (soft, strong) = context.tone(Color.alphaBlend(color.withAlpha(30), Colors.white), color);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(20)),
-      child: Text(text, style: TextStyle(color: strong, fontWeight: FontWeight.w700, fontSize: 11.5)),
+      child: Text(text, style: TextStyle(color: strong, fontWeight: FontWeight.w700, fontSize: 12)),
     );
   }
 }
@@ -66,9 +66,11 @@ class Initials extends StatelessWidget {
 
 /// What an empty list shows instead of a lone line of text.
 class EmptyState extends StatelessWidget {
-  const EmptyState(this.text, {super.key, this.icon = Icons.inventory_2_outlined});
+  const EmptyState(this.text, {super.key, this.icon = Icons.inventory_2_outlined, this.action});
   final String text;
   final IconData icon;
+  /// What to do next, when there is something to do.
+  final Widget? action;
   @override
   Widget build(BuildContext context) {
     final (soft, strong) = context.tone(kBlueSoft, kBlue);
@@ -78,6 +80,7 @@ class EmptyState extends StatelessWidget {
         child: OutlineIcon(icon, size: 30, color: strong)),
       const SizedBox(height: 14),
       Text(text, textAlign: TextAlign.center, style: TextStyle(color: context.hint, fontSize: 14, fontWeight: FontWeight.w600)),
+      if (action != null) Padding(padding: const EdgeInsets.only(top: 14), child: action!),
     ])));
   }
 }

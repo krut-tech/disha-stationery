@@ -208,7 +208,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         child: Padding(
           padding: EdgeInsets.fromLTRB(16, 8, 16, 12 + MediaQuery.of(context).viewInsets.bottom),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            if (_err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_err!, style: const TextStyle(color: kRed))),
+            if (_err != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_err!, style: TextStyle(color: context.danger))),
             SizedBox(
               height: 52,
               width: double.infinity,
@@ -282,7 +282,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               if (_gst == 0)
                 Padding(
                   padding: EdgeInsets.only(bottom: 14),
-                  child: Text(tr('Items with 0% GST appear on the bill of supply.'), style: TextStyle(color: muted, fontSize: 12)),
+                  child: Text(tr('Items with 0% GST appear on the bill of supply.'), style: TextStyle(color: context.hint, fontSize: 12)),
                 ),
               Row(children: [
                 Expanded(child: _field('Kharid rate', _purchase, kb: _decimal, v: _optNum)),
@@ -341,7 +341,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               if (!isNew)
                 Padding(
                   padding: EdgeInsets.only(bottom: 10),
-                  child: Text(tr('Tap the quantity in the stock list to record an adjustment.'), style: TextStyle(color: muted, fontSize: 12)),
+                  child: Text(tr('Tap the quantity in the stock list to record an adjustment.'), style: TextStyle(color: context.hint, fontSize: 12)),
                 ),
               _section('Website'),
               SwitchListTile(value: _web, onChanged: (v) => setState(() {

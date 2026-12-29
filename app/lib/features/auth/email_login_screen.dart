@@ -86,7 +86,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                 Text(
                   tr('Sign in to your shop counter'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: muted),
+                  style: TextStyle(color: context.hint),
                 ),
                 const SizedBox(height: 28),
                 TextField(
@@ -105,6 +105,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                     tr('Password'),
                     Icons.lock_outline,
                     suffix: IconButton(
+                      tooltip: tr(_hide ? 'Show password' : 'Hide password'),
                       icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                       onPressed: () => setState(() => _hide = !_hide),
                     ),
@@ -117,7 +118,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                 if (_error != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: Text(_error!, style: const TextStyle(color: kRed)),
+                    child: Text(_error!, style: TextStyle(color: context.danger)),
                   ),
                 SizedBox(
                   height: 52,
@@ -132,7 +133,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                 Text(
                   tr('Access is managed by the shop owner.'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: muted, fontSize: 12),
+                  style: TextStyle(color: context.hint, fontSize: 12),
                 ),
               ]))),
             ),

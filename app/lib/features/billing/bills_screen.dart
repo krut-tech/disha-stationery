@@ -70,7 +70,7 @@ class _BillsScreenState extends State<BillsScreen> with ShopWatch<BillsScreen> {
                 future: _f,
                 builder: (context, snap) {
                   if (!snap.hasData && snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-                  if (snap.hasError) return Center(child: Text(errText(snap.error!), style: const TextStyle(color: kRed)));
+                  if (snap.hasError) return Center(child: Text(errText(snap.error!), style: TextStyle(color: context.danger)));
                   final list = snap.data!;
                   if (list.isEmpty && _offset == 0) return EmptyState(tr('No bills found'), icon: Icons.receipt_long_outlined);
                   return ListView.builder(

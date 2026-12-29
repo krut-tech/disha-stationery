@@ -62,7 +62,7 @@ class _CustomerPickerState extends State<_CustomerPicker> with ShopWatch<_Custom
             future: _f,
             builder: (context, snap) {
               if (!snap.hasData && snap.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-              if (snap.hasError) return Center(child: Text(errText(snap.error!), style: const TextStyle(color: kRed)));
+              if (snap.hasError) return Center(child: Text(errText(snap.error!), style: TextStyle(color: context.danger)));
               final list = snap.data!
                   .where((c) => _q.isEmpty || c.name.toLowerCase().contains(_q) || (c.phone ?? '').contains(_q))
                   .toList();
@@ -74,7 +74,7 @@ class _CustomerPickerState extends State<_CustomerPicker> with ShopWatch<_Custom
                   return ListTile(
                     title: Text(c.name),
                     subtitle: Text([if (c.phone != null) c.phone!, if (c.wholesale) tr('Wholesale')].join(' · ')),
-                    trailing: c.balance > 0 ? Text(money(c.balance), style: const TextStyle(color: kRed, fontWeight: FontWeight.w700)) : null,
+                    trailing: c.balance > 0 ? Text(money(c.balance), style: TextStyle(color: context.danger, fontWeight: FontWeight.w700)) : null,
                     onTap: () => Navigator.of(context).pop(c),
                   );
                 },
@@ -187,7 +187,7 @@ class _CustomerFormDialogState extends State<_CustomerFormDialog> {
             value: _wholesale,
             onChanged: (v) => setState(() => _wholesale = v),
           ),
-          if (_err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_err!, style: const TextStyle(color: kRed))),
+          if (_err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_err!, style: TextStyle(color: context.danger))),
         ]),
       ),
       actions: [

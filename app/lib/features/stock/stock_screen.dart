@@ -8,6 +8,7 @@ import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import '../../data/bill_models.dart' show money;
 import '../../core/theme.dart';
+import '../../core/ui.dart';
 import '../../data/models.dart';
 import '../../data/repo.dart';
 import 'product_form_screen.dart';
@@ -145,7 +146,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
             Text(p.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
             const SizedBox(height: 4),
             PackPicker(p,pack,(v)=>setS(()=>pack=v)),
-            Text('${tr('Current stock')}: ${p.stock} ${p.unit}', style: const TextStyle(color: muted)),
+            Text('${tr('Current stock')}: ${p.stock} ${p.unit}', style: TextStyle(color: context.hint)),
             const SizedBox(height: 14),
             SegmentedButton<String>(
               segments: [
@@ -181,7 +182,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                 ),
               ),
             ),
-            if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: kRed))),
+            if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: TextStyle(color: context.danger))),
             const SizedBox(height: 14),
             FilledButton(
               onPressed: busy
@@ -313,7 +314,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                       child: Padding(
                         padding: const EdgeInsets.all(24),
                         child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          Text('${tr('Could not load stock')}:\n$_err', textAlign: TextAlign.center, style: const TextStyle(color: kRed)),
+                          Text('${tr('Could not load stock')}:\n$_err', textAlign: TextAlign.center, style: TextStyle(color: context.danger)),
                           const SizedBox(height: 12),
                           FilledButton(onPressed: _load, child: Text(tr('Try again'))),
                         ]),
@@ -323,18 +324,19 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                       onRefresh: _load,
                       child: items.isEmpty
                           ? ListView(children: [
-                              SizedBox(height: 120),
-                              Center(child: Text(tr('No products found. Tap + Product to add one.'), textAlign: TextAlign.center)),
+                              const SizedBox(height: 60),
+                              EmptyState(tr('No products found. Tap + Product to add one.'), action: FilledButton.icon(
+                                onPressed: () => _openForm(null), icon: const Icon(Icons.add), label: Text(tr('Naya product')))),
                             ])
                           : grid?GridView.builder(padding:const EdgeInsets.fromLTRB(10,8,10,90),
-                              gridDelegate:const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:230,mainAxisExtent:216),
+                              gridDelegate:SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent:230,mainAxisExtent:context.tall(220)),
                               itemCount:items.length,itemBuilder:(_,i){
                                 final p=items[i];
                                 return Card(child:InkWell(onTap:()=>_openForm(p),child:Padding(padding:const EdgeInsets.all(10),child:Column(children:[
                                   Expanded(child:productImage(p,80)),
                                   Text(p.name,maxLines:1,overflow:TextOverflow.ellipsis,style:const TextStyle(fontWeight:FontWeight.bold)),
                                   Text(money(p.retailPrice)),
-                                  Row(children:[IconButton(onPressed:()=>barcodeLabel(context,p),icon:const OutlineIcon(Icons.qr_code_2)),
+                                  Row(children:[IconButton(tooltip:tr('Generate / print barcode'),onPressed:()=>barcodeLabel(context,p),icon:const OutlineIcon(Icons.qr_code_2)),
                                     Expanded(child:TextButton(onPressed:()=>_adjust(p),child:FittedBox(child:Text('${p.stock} ${p.unit}'))))]),
                                 ]))));
                               }):ListView.builder(
@@ -350,7 +352,7 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                                   child: ListTile(
                                     contentPadding: const EdgeInsets.only(left: 8, right: 12),
                                     onTap: () => _openForm(p),
-                                    leading: IconButton(tooltip:'Generate / print barcode',
+                                    leading: IconButton(tooltip:tr('Generate / print barcode'),
                                       icon:(p.imageUrl??'').startsWith('https://')?Badge(
                                         label:const OutlineIcon(Icons.qr_code_2,size:12),backgroundColor:context.panel,
                                         child:productImage(p,32)):OutlineIcon(Icons.qr_code_2,color:context.hint),
@@ -365,12 +367,12 @@ class _StockScreenState extends State<StockScreen> with ShopWatch<StockScreen> {
                                       onTap: () => _adjust(p),
                                       borderRadius: BorderRadius.circular(12),
                                       child: Container(
-                                        constraints: const BoxConstraints(minWidth: 58),
+                                        constraints: const BoxConstraints(minWidth: 58, minHeight: 48),
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                         decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(12)),
                                         child: Column(mainAxisSize: MainAxisSize.min, children: [
                                           Text('${p.stock}', style: heading(17, color: strong)),
-                                          Text(p.unit, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: strong)),
+                                          Text(p.unit, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: strong)),
                                         ]),
                                       ),
                                     ),

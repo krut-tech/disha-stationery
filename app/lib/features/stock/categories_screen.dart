@@ -108,7 +108,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> with ShopWatch<Cate
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _err != null
-              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: const TextStyle(color: kRed))))
+              ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(_err!, style: TextStyle(color: context.danger))))
               : _list.isEmpty
                   ? EmptyState(tr('No categories yet. Tap + Category to add one.'), icon: Icons.sell_outlined)
                   : ListView.builder(

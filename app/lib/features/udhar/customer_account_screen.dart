@@ -169,7 +169,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
           title: Text('${tr('Payment lo')} - ${c.name}'),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${tr('Balance due')}: ${money(c.balance)}', style: const TextStyle(color: kRed, fontWeight: FontWeight.w700)),
+              Text('${tr('Balance due')}: ${money(c.balance)}', style: TextStyle(color: context.danger, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               TextField(
                 controller: amount,
@@ -282,7 +282,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
         if (snap.hasError) {
           return Scaffold(
             appBar: AppBar(title: Text(tr('Customer'))),
-            body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(errText(snap.error!), style: const TextStyle(color: kRed)))),
+            body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(errText(snap.error!), style: TextStyle(color: context.danger)))),
           );
         }
         final (c, rows) = snap.data!;
@@ -314,10 +314,10 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
                     padding: const EdgeInsets.all(16),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text([if (c.phone != null) c.phone!, if (c.wholesale) tr('Wholesale'), if (c.creditLimit > 0) 'Limit ${money(c.creditLimit)}'].join(' · '),
-                          style: const TextStyle(color: muted)),
+                          style: TextStyle(color: context.hint)),
                       const SizedBox(height: 6),
                       if ((c.address ?? '').isNotEmpty) Text(c.address!),
-                      if (overdue) Text('${tr('OVERDUE')} · ${fmtDate(c.dueDate!)}', style: const TextStyle(color: kRed)),
+                      if (overdue) Text('${tr('OVERDUE')} · ${fmtDate(c.dueDate!)}', style: TextStyle(color: context.danger)),
                       if (c.creditLimit > 0) _line(tr('Available credit'), money(r2(c.creditLimit - c.balance).clamp(0, c.creditLimit))),
                       Text(tr('Outstanding balance'), style: TextStyle(fontSize: 13)),
                       Text(money(c.balance), style: heading(34, color: c.balance > 0 ? context.tone(kRedSoft, kRedText).$2 : context.tone(kGreenSoft, sea).$2)),
@@ -382,7 +382,7 @@ class _CustomerAccountScreenState extends State<CustomerAccountScreen> with Shop
                       trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
                         Text('${e.$1.kind == 'bill'||e.$1.amount<0 ? '+' : '-'}${money(e.$1.amount.abs())}',
                             style: TextStyle(fontWeight: FontWeight.w800, color: e.$1.kind == 'bill' ? kRed : sea)),
-                        Text('${tr('Balance due')} ${money(e.$2)}', style: const TextStyle(fontSize: 11, color: muted)),
+                        Text('${tr('Balance due')} ${money(e.$2)}', style: TextStyle(fontSize: 11, color: context.hint)),
                       ]),
                     ),
                   ),
