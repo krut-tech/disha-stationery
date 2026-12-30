@@ -118,6 +118,7 @@ class BillRow {
     this.mode,
     required this.createdAt,
     this.customerName,
+    this.customerPhone,
     this.priceType = 'retail',
   });
   final String id;
@@ -127,7 +128,7 @@ class BillRow {
   final double paid;
   final String? mode;
   final DateTime createdAt;
-  final String? customerName;
+  final String? customerName, customerPhone;
   final String priceType;
   // paid is immutable checkout history. received includes later khata payments.
   final double? received;
@@ -152,6 +153,7 @@ class BillRow {
         mode: m['payment_mode'] as String?,
         createdAt: DateTime.parse(m['created_at'] as String),
         customerName: (m['customer_name'] as String?) ?? ((m['customers'] as Map?)?['name'] as String?) ?? (m['walk_in_name'] as String?),
+        customerPhone: (m['customer_phone'] as String?) ?? ((m['customers'] as Map?)?['phone'] as String?),
       );
 }
 

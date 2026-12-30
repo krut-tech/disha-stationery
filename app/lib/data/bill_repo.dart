@@ -91,6 +91,17 @@ class BillRepo {
     return r.map(BillRow.fromMap).toList();
   }
 
+  /// Every bill, newest first, for filtering and grouping by name.
+  static Future<List<BillRow>> allBills() async {
+    final all = <BillRow>[];
+    for (var offset = 0; ; offset += 500) {
+      final r = await _db.from('bill_status').select().order('created_at', ascending: false)
+          .order('id', ascending: false).range(offset, offset + 499);
+      all.addAll(r.map(BillRow.fromMap));
+      if (r.length < 500) return all;
+    }
+  }
+
   static Future<BillFull> billFull(String id) async {
     final (b, items) = await (
       _db.from('bill_status').select().eq('id', id).single().then((v) => v),
