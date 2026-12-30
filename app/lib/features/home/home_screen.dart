@@ -41,7 +41,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
   final _visited = <int>{0};
-  Timer? _retry;
+  Timer? _retry, _fresh;
   final _changes = ShopSync();
   late final AppLifecycleListener _life;
   RealtimeChannel? _alerts;
@@ -102,6 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     ShopAlerts.tap.removeListener(_alertTap);
+    _fresh?.cancel();
     _retry?.cancel();
     _stopAlerts();
     _life.dispose();
@@ -187,11 +188,14 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _profile = p;
         _retry?.cancel();
+        _fresh?.cancel();
         _retry = null;
         _stopAlerts();
         if (p != null && p['challenge'] == null) {
           _alertTap();
           _retry = Timer.periodic(const Duration(seconds: 30), (_) => _sync());
+          // A small "has anything changed?" check, so lists update soon after another device saves.
+          _fresh = Timer.periodic(const Duration(seconds: 10), (_) => _changes.check());
           _startAlerts();
           _sync(ask:true);
         }

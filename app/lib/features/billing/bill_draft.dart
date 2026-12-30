@@ -54,6 +54,11 @@ class BillDraft extends ChangeNotifier {
     if (p.stock <= 0) return '${p.name}: ${tr('Out of stock')}';
     final i = cart.indexWhere((l) => l.product.id == p.id);
     String? msg;
+    // A taxed item can only go on a GST bill. Prices include GST, so the total stays the same.
+    if (!gst && p.gstRate > 0) {
+      gst = true;
+      msg = tr('GST item added. Bill changed to GST.');
+    }
     if (i >= 0) {
       if (cart[i].qty >= p.stock) {
         msg = '${p.name}: ${tr('Available quantity')} ${p.stock}';

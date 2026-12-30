@@ -1,3 +1,4 @@
+import '../../data/shop_sync.dart';
 import 'dart:io' show Platform;
 import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../core/language.dart';
@@ -156,11 +157,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     try {
       if(widget.forSale&&widget.product==null){
         final item=await Repo.createForSale(data);
+        ShopSync.changed();
         if(mounted)Navigator.of(context).pop(item);
         return;
       }
       final applied=await Repo.saveProduct(data, id: widget.product?.id);
       if(mounted&&!applied) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Edit pending. Check More > Approvals.')));
+      Repo.clearCatalog();
+      ShopSync.changed();
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {

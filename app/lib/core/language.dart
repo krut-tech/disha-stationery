@@ -345,6 +345,7 @@ const _labels=<String,(String,String,String)>{
   'Theme colour':('Theme colour','थीम का रंग','થીમનો રંગ'),
   'Remove customer':('Remove customer','ग्राहक हटाएँ','ગ્રાહક દૂર કરો'),
   'Generate / print barcode':('Generate / print barcode','बारकोड बनाएँ / प्रिंट करें','બારકોડ બનાવો / પ્રિન્ટ કરો'),
+  'GST item added. Bill changed to GST.':('GST item added. Bill changed to GST.','GST वाला सामान जोड़ा। बिल GST कर दिया।','GST વાળી વસ્તુ ઉમેરી. બિલ GST કર્યું.'),
   'Cancel':('Cancel','रद्द करें','રદ કરો'),
   'Search item or scan barcode':('Search item or scan barcode','वस्तु या बारकोड','વસ્તુ અથવા બારકોડ'),
   'Naam, brand ya barcode search karo':('Name, brand or barcode','नाम, ब्रांड या बारकोड','નામ, બ્રાન્ડ કે બારકોડ'),

@@ -137,12 +137,9 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     if (code.isEmpty) return;
     final hit = _byBarcode[code];
     if (hit != null) {
-      if (!_d.gst && hit.gstRate > 0) {
-        _msg(tr('Select GST billing first'));
-        return;
-      }
+      final before=_d.qtyOf(hit.id);
       final error=_d.add(hit);
-      if(error==null){
+      if(_d.qtyOf(hit.id)>before){
         if(counterPrefs.enabled(Opt.scanSound))SystemSound.play(SystemSoundType.click);
         if(counterPrefs.enabled(Opt.vibration))HapticFeedback.selectionClick();
       }
@@ -195,7 +192,6 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
       if(action=='new'){
         final saved=await Navigator.push<Product>(context,MaterialPageRoute(builder:(_)=>ProductFormScreen(categories:_cats,forSale:true)));
         if(saved!=null&&mounted){
-          if(saved.gstRate>0&&!_d.gst){_d.setGst(true);_msg(tr('GST bill'));}
           _msg(_d.add(saved));
           await _load();
         }
@@ -208,7 +204,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
         if(!mounted)return;
         for(final row in rows){sold[row['id']]=row['units'];}
       }
-      final matches=_prods.where((p)=>p.stock>0&&(_d.gst||p.gstRate==0)&&
+      final matches=_prods.where((p)=>p.stock>0&&
         (price==null?sold.containsKey(p.id):_d.rateFor(p)==price)).toList()
         ..sort((a,b)=>(sold[b.id]??0).compareTo(sold[a.id]??0));
       if(matches.isEmpty){_msg(tr('No matches'));return;}
@@ -358,15 +354,14 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     if (ok == true) _d.clearCart();
   }
 
-  (List<Product>,String?,bool,String)? _lastFilter;
+  (List<Product>,String?,String)? _lastFilter;
   List<Product> _filtered = [];
   List<Product> get _results {
     final q = _q.trim().toLowerCase();
-    final key = (_prods,_catId,_d.gst,q);
+    final key = (_prods,_catId,q);
     if (key == _lastFilter) return _filtered;
     _lastFilter = key;
     return _filtered = _prods.where((p) {
-      if (!_d.gst && p.gstRate > 0) return false;
       if (_catId == '_none') {
         if (p.categoryId != null) return false;
       } else if (_catId != null && p.categoryId != _catId) {
@@ -434,7 +429,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
           if (picture) Center(child: productImage(p, 44)),
           Text(p.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, height: 1.2, fontWeight: FontWeight.w600, color: out ? context.hint : Theme.of(context).colorScheme.onSurface)),
           const SizedBox(height: 2),
-          Text(out ? tr('Out of stock') : '${tr('Stock')} ${p.stock}${_d.gst && p.gstRate > 0 ? ' · GST ${p.gstRate.toStringAsFixed(0)}%' : ''}',
+          Text(out ? tr('Out of stock') : '${tr('Stock')} ${p.stock}${p.gstRate > 0 ? ' · GST ${p.gstRate.toStringAsFixed(0)}%' : ''}',
             maxLines: 1, overflow: TextOverflow.ellipsis,
             style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: out ? context.tone(kRedSoft,kRedText).$2 : context.hint)),
           const Spacer(),
@@ -487,13 +482,14 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
     final r = _results;
     if (r.isEmpty) return EmptyState(tr('No items found'), action: _q.isEmpty && _catId == null ? null : OutlinedButton(
       onPressed: () => setState(() { _search.clear(); _q = ''; _catId = null; }), child: Text(tr('Clear search'))));
-    if(list)return ListView.builder(itemCount:r.length,itemBuilder:(_,i){
+    if(list)return ListView.builder(physics:const AlwaysScrollableScrollPhysics(),itemCount:r.length,itemBuilder:(_,i){
       final p=r[i];
       return ListTile(leading:productImage(p,44),title:Text(p.name),subtitle:Text('${money(_d.rateFor(p))} · ${p.stock} ${p.unit}'),
         onTap:()=>_msg(_d.add(p)),onLongPress:()=>_editQty(p),
         trailing:TextButton(onPressed:()=>_editQty(p),child:Text('Qty ${_d.qtyOf(p.id)}')));
     });
     return GridView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(8, 4, 12, 12),
       gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 200, mainAxisExtent: context.tall(240), crossAxisSpacing: 8, mainAxisSpacing: 8),
       itemCount: r.length,
@@ -597,7 +593,7 @@ class _BillingScreenState extends State<BillingScreen> with ShopWatch<BillingScr
       ),
       Expanded(child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         _rail(),
-        Expanded(child: _grid()),
+        Expanded(child: RefreshIndicator(onRefresh: _load, child: _grid())),
       ])),
       if(!wide&&counterPrefs.enabled(Opt.quickSale)&&_d.quickEligible)
         Padding(padding:const EdgeInsets.symmetric(horizontal:16),child:SizedBox(width:double.infinity,height:48,
