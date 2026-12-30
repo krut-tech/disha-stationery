@@ -7,6 +7,8 @@ import 'package:disha_app/features/billing/bill_review_screen.dart';
 import 'package:disha_app/features/billing/upi.dart';
 
 void main(){
+  final pen=Product(id:'1',name:'Blue pen',gstRate:0,purchasePrice:4,retailPrice:10,stock:5,
+      minStock:2,unit:'pcs',visibleOnWeb:false,active:true);
   test('A taxed item picked on a Non-GST bill moves the bill to GST',(){
     final taxed=Product(id:'9',name:'Gel pen',gstRate:18,purchasePrice:6,retailPrice:10,stock:5,
         minStock:0,unit:'pcs',visibleOnWeb:false,active:true);
@@ -15,8 +17,6 @@ void main(){
     d.add(taxed);expect(d.gst,true);expect(d.total,20);
     d.dispose();
   });
-  final pen=Product(id:'1',name:'Blue pen',gstRate:0,purchasePrice:4,retailPrice:10,stock:5,
-      minStock:2,unit:'pcs',visibleOnWeb:false,active:true);
   test('Small cash sale resets without carrying over to the next customer',(){
     final d=BillDraft();
     d.add(pen);expect(d.quickEligible,true);expect(d.total,10);
