@@ -1,3 +1,4 @@
+import '../../data/shop_sync.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../data/bill_models.dart';
@@ -12,7 +13,9 @@ class SupplierAccountsScreen extends StatefulWidget {
   State<SupplierAccountsScreen> createState() => _SupplierAccountsState();
 }
 
-class _SupplierAccountsState extends State<SupplierAccountsScreen> {
+class _SupplierAccountsState extends State<SupplierAccountsScreen> with ShopWatch<SupplierAccountsScreen> {
+  @override
+  void refreshShop() { if (!_loading) _load(); }
   SupabaseClient get _db => Supabase.instance.client;
   List<Map<String, dynamic>> _suppliers = [], _rows = [];
   bool _loading = true;

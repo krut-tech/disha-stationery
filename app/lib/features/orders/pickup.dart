@@ -22,7 +22,23 @@ class PickupForm extends StatefulWidget {
   State<PickupForm> createState()=>_PickupFormState();
 }
 
-class _PickupFormState extends State<PickupForm>{
+class _PickupFormState extends State<PickupForm> with ShopWatch<PickupForm>{
+  /// New stock and rates, keeping what is already in this order.
+  @override
+  void refreshShop()async{
+    if(busy||loading)return;
+    try{
+      final fresh=(await Repo.catalog()).$1;
+      if(!mounted||busy)return;
+      final byId={for(final p in fresh)p.id:p};
+      setState((){
+        final kept={for(final e in cart.entries)byId[e.key.id]??e.key:e.value};
+        cart..clear()..addAll(kept);
+        products=fresh;
+        offline=false;
+      });
+    }catch(_){/* Keep the list that is already shown. */}
+  }
   final name=TextEditingController(),phone=TextEditingController(),note=TextEditingController();
   final cart=<Product,int>{};
   bool bulk=false,busy=false,loading=false,offline=false;

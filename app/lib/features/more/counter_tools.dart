@@ -1,3 +1,4 @@
+import '../../data/shop_sync.dart';
 import '../../core/ui.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -16,7 +17,9 @@ class CounterTools extends StatefulWidget{
   State<CounterTools> createState()=>_Tools();
 }
 
-class _Tools extends State<CounterTools>{
+class _Tools extends State<CounterTools> with ShopWatch<CounterTools>{
+  @override
+  void refreshShop(){if(!busy)reload();}
   final db=Supabase.instance.client;
   final inputs=[for(var i=0;i<5;i++)TextEditingController()];
   late Future<dynamic> task=load();
@@ -42,7 +45,7 @@ class _Tools extends State<CounterTools>{
     appBar:AppBar(title:Text(tr(widget.drawer?'Day closing':'Stock planning')),actions:[
       IconButton(tooltip:tr('Refresh'),onPressed:busy?null:reload,icon:const Icon(Icons.refresh))]),
     body:SafeArea(child:FutureBuilder<dynamic>(future:task,builder:(_,s){
-      if(s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
+      if(!s.hasData&&s.connectionState!=ConnectionState.done)return const Center(child:CircularProgressIndicator());
       if(s.hasError)return Center(child:Padding(padding:const EdgeInsets.all(24),child:Text(errText(s.error!))));
       return widget.drawer?drawer(s.data as Map):stock(s.data as List);
     })));

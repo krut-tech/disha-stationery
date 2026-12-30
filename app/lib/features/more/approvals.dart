@@ -10,7 +10,9 @@ class Approvals extends StatefulWidget{
   @override
   State<Approvals> createState()=>_ApprovalsState();
 }
-class _ApprovalsState extends State<Approvals>{
+class _ApprovalsState extends State<Approvals> with ShopWatch<Approvals>{
+  @override
+  void refreshShop(){if(!busy)setState((){pending=load();});}
   final db=Supabase.instance.client;
   bool busy=false,owner=false;
   Future<List<Map<String,dynamic>>> load()async{
