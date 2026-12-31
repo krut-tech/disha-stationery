@@ -25,6 +25,43 @@ String suggestedCategory(String name){
   return '';
 }
 
+/// The shop's own category for a new item, so "Pens" does not sit beside "PEN".
+/// Order: category named in the item, then its kind (pen, book...), then where
+/// products starting with the same word already are, then a new suggestion.
+String pickCategory(String name,List<Product> products,List<Category> categories){
+  String key(String s)=>normalized(s).replaceAll(RegExp(r's$'),'');
+  List<String> words(String s)=>s.toLowerCase().split(RegExp(r'[^a-z0-9\u0900-\u097f\u0a80-\u0aff]+'))
+      .where((w)=>w.isNotEmpty).toList();
+  final own={for(final w in words(name))key(w)};
+  for(final c in categories){
+    if(own.contains(key(c.name)))return c.name;
+  }
+  final suggested=suggestedCategory(name);
+  const sameAs={'Notebooks':['notebook','book','copy'],'Paper & Sheets':['paper','sheet','paper&sheet']};
+  if(suggested.isNotEmpty){
+    final keys=sameAs[suggested]??[key(suggested)];
+    for(final k in keys){
+      for(final c in categories){
+        if(key(c.name)==k)return c.name;
+      }
+    }
+  }
+  final first=words(name).firstOrNull;
+  if(suggested.isEmpty&&first!=null&&first.length>=2){
+    final counts=<String,int>{};
+    var total=0;
+    for(final p in products){
+      if(p.categoryId==null||words(p.name).firstOrNull!=first)continue;
+      counts[p.categoryId!]=(counts[p.categoryId!]??0)+1;
+      total++;
+    }
+    for(final c in categories){
+      if((counts[c.id]??0)*3>=total*2&&total>0)return c.name;
+    }
+  }
+  return suggested;
+}
+
 const looseUnits=['Ream','Bundle','Set','Roll','Sheet'];
 const receiptUnits=['Piece','Packet','Dozen','Box',...looseUnits];
 class ReceiptLine {

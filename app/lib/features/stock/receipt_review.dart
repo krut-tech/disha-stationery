@@ -231,12 +231,28 @@ class _ReviewState extends State<ReceiptReview>{
           icon:const Icon(Icons.close),label:Text(tr('Remove'))),
       ]),
       if(p==null)...[
-        field('Product',item.name,(v)=>item.name=v),
+        field('Product',item.name,(v){
+          final auto=item.category.isEmpty||item.category==pickCategory(item.name,widget.products,widget.categories);
+          item.name=v;
+          if(auto){
+            item.category=pickCategory(v,widget.products,widget.categories);
+            categoryRevision[item]=item.category;
+          }
+        }),
         field('Category',item.category,(v)=>item.category=v,tag:categoryRevision[item]),
         if(category==null&&item.category.isNotEmpty)Text('+ ${tr('New category')} · ${item.category}'),
         if(widget.categories.isNotEmpty)Wrap(spacing:6,children:[
           for(final c in widget.categories.where((c)=>item.category.isEmpty||c.name.toLowerCase().contains(item.category.toLowerCase())).take(5))
-            ActionChip(label:Text(c.name),onPressed:()=>setState((){item.category=c.name;categoryRevision[item]=c.name;})),
+            ActionChip(label:Text(c.name),onPressed:()=>setState((){
+              // Also fill the other new items of the same series that have none.
+              final series=item.name.trim().split(' ').first.toLowerCase();
+              for(final i in items){
+                if(i==item||(series.length>=2&&i.product==null&&i.category.trim().isEmpty&&
+                    i.name.trim().split(' ').first.toLowerCase()==series)){
+                  i.category=c.name;categoryRevision[i]=c.name;
+                }
+              }
+            })),
         ]),
       ],
       Row(children:[
@@ -316,6 +332,9 @@ class _ReviewState extends State<ReceiptReview>{
   @override
   void initState(){
     super.initState();
+    for(final i in items){
+      if(i.product==null)i.category=pickCategory(i.name,widget.products,widget.categories);
+    }
     loadSuppliers();
     recall();
   }

@@ -6,6 +6,16 @@ import 'package:disha_app/features/stock/receipt_parser.dart';
 import 'package:disha_app/features/stock/receipt_review.dart';
 
 void main(){
+  test('A new item takes the shop category that already exists',(){
+    final cats=[Category(id:'p',name:'PEN',visibleOnWeb:false),Category(id:'c',name:'colours',visibleOnWeb:false)];
+    final have=[Product(id:'1',name:'FL Fighter',categoryId:'p',gstRate:18,purchasePrice:6,retailPrice:10,
+        stock:1,minStock:0,unit:'pcs',visibleOnWeb:false,active:true)];
+    expect(pickCategory('Blue gel pen',have,cats),'PEN');
+    expect(pickCategory('FL Writo Gold',have,cats),'PEN');
+    expect(pickCategory('Wax colours 12',have,cats),'colours');
+    expect(pickCategory('Octane',have,cats),'');
+    expect(pickCategory('Eraser small',have,cats),'Erasers');
+  });
   final pen=Product.fromMap({'name':'Cello Pen','id':'abc','stock':5,'purchase_price':4,
     'box_size':10,'barcode':'1234567890123'});
   test('Totals in words and tax columns are never new stock',(){
